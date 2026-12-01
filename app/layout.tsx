@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Korean Daily Tutor',
-  description: 'A short daily Korean quest: warm-up, a new level, roleplay, and feedback.',
+  title: 'Daily Language Tutor',
+  description: 'A short daily language quest: warm-up, a new lesson, roleplay, and feedback.',
 };
 
 // Sets the theme before the first paint, so the page never flashes the wrong colours.

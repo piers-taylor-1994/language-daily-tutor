@@ -8,6 +8,7 @@ import { playSfx } from '@/lib/sfx';
 import type { DeckCard } from '@/lib/types';
 import { FixCard } from './FixCard';
 import { SpeakButton } from './Speak';
+import { useTargetLanguage } from '@/lib/use-target-language';
 
 // flip: see the answer and self-grade (new cards)
 // choose: pick the English meaning from three options (learning cards)
@@ -30,6 +31,7 @@ function buildQueue(cards: DeckCard[], deck: DeckCard[], strict: boolean): Queue
 type Props = { cards: DeckCard[]; deck: DeckCard[]; strict: boolean; onDone: () => void };
 
 export function ReviewPhase({ cards, deck, strict, onDone }: Props) {
+  const language = useTargetLanguage();
   const [queue, setQueue] = useState<Queued[]>(() => buildQueue(cards, deck, strict));
   const [revealed, setRevealed] = useState(false);
   const [answer, setAnswer] = useState<{ ok: boolean; guess: string } | null>(null);
@@ -143,9 +145,9 @@ export function ReviewPhase({ cards, deck, strict, onDone }: Props) {
         >
           {card.emoji && <div className="emoji-big">{card.emoji}</div>}
           <p className="prompt">{card.english}</p>
-          <p className="muted small">Write it in Hangul</p>
+          <p className="muted small">{language === 'zh' ? 'Write it in Chinese characters' : 'Write it in Hangul'}</p>
           <div className="row">
-            <input className="grow" value={typed} onChange={(e) => setTyped(e.target.value)} disabled={!!answer} placeholder="한글로" autoFocus />
+            <input className="grow" value={typed} onChange={(e) => setTyped(e.target.value)} disabled={!!answer} placeholder={language === 'zh' ? '中文' : '한글로'} autoFocus />
             <button type="submit" className="primary" disabled={!!answer || !typed.trim()}>Check</button>
           </div>
         </form>

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { post } from '@/lib/api';
-import { speakKorean } from '@/lib/speech';
+import { speakLanguage } from '@/lib/speech';
+import { useTargetLanguage } from '@/lib/use-target-language';
 import type { ChatTurn, MessageFeedback, Pattern, RoleplayReply, Scenario } from '@/lib/types';
 import { MicButton, SpeakButton } from './Speak';
 import { Waiting } from './Waiting';
@@ -16,6 +17,7 @@ type Props = {
 };
 
 export function RoleplayPhase({ pattern, scenario, onDone }: Props) {
+  const language = useTargetLanguage();
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [feedbacks, setFeedbacks] = useState<MessageFeedback[]>([]);
   const [latest, setLatest] = useState<MessageFeedback | null>(null);
@@ -49,7 +51,7 @@ export function RoleplayPhase({ pattern, scenario, onDone }: Props) {
         setLatest(judged);
         setFeedbacks((f) => [...f, judged]);
       }
-      if (autoplay) speakKorean(data.reply.korean);
+      if (autoplay) speakLanguage(data.reply.korean, language);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -150,7 +152,7 @@ export function RoleplayPhase({ pattern, scenario, onDone }: Props) {
              className="grow"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Reply in Korean (or English if stuck)"
+             placeholder={`Reply in ${language === 'zh' ? 'Mandarin' : 'Korean'} (or English if stuck)`}
             disabled={busy}
           />
           <MicButton onText={(text) => setInput(text)} disabled={busy} />

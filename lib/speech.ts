@@ -28,14 +28,14 @@ export function speechInputSupported(): boolean {
 }
 
 // Returns a function that stops listening early.
-export function listenKorean(onText: (text: string) => void, onEnd: () => void): () => void {
+export function listenLanguage(language: 'ko' | 'zh', onText: (text: string) => void, onEnd: () => void): () => void {
   const Ctor = getRecognitionCtor();
   if (!Ctor) {
     onEnd();
     return () => undefined;
   }
   const recognition = new Ctor();
-  recognition.lang = 'ko-KR';
+  recognition.lang = language === 'zh' ? 'zh-CN' : 'ko-KR';
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
   recognition.onresult = (event) => onText(event.results[0][0].transcript);
@@ -45,8 +45,9 @@ export function listenKorean(onText: (text: string) => void, onEnd: () => void):
   return () => recognition.stop();
 }
 
-export function speakKorean(
+export function speakLanguage(
   text: string,
+  language: 'ko' | 'zh' = 'ko',
   onError?: (message: string) => void,
   onStatus?: (message: string) => void,
 ): void {
@@ -60,26 +61,28 @@ export function speakKorean(
   // Autoplay calls happen outside a user gesture; keep those on native speech
   // to respect browser autoplay rules. Clicked speaker buttons use generated audio.
   if (!navigator.userActivation?.isActive) {
-    speakWithBrowser(text, onError, onStatus);
+    speakWithBrowser(text, language, onError, onStatus);
     return;
   }
 
-  void playGeneratedAudio(text, requestId, onError, onStatus);
+  void playGeneratedAudio(text, language, requestId, onError, onStatus);
 }
 
 async function playGeneratedAudio(
   text: string,
+  language: 'ko' | 'zh',
   requestId: number,
   onError?: (message: string) => void,
   onStatus?: (message: string) => void,
 ) {
   try {
-    let pending = pendingAudio.get(text);
+    const cacheKey = `${language}:${text}`;
+    let pending = pendingAudio.get(cacheKey);
     if (!pending) {
       pending = fetch('/api/speech', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({ text, language }),
       }).then(async (response) => {
         if (!response.ok) {
           const data = await response.json().catch(() => null);
@@ -87,7 +90,7 @@ async function playGeneratedAudio(
         }
         return URL.createObjectURL(await response.blob());
       }).then((url) => {
-        audioUrls.set(text, url);
+        audioUrls.set(cacheKey, url);
         if (audioUrls.size > 50) {
           const oldest = audioUrls.entries().next().value as [string, string] | undefined;
           if (oldest) {
@@ -96,10 +99,10 @@ async function playGeneratedAudio(
           }
         }
         return url;
-      }).finally(() => pendingAudio.delete(text));
-      pendingAudio.set(text, pending);
+      }).finally(() => pendingAudio.delete(cacheKey));
+      pendingAudio.set(cacheKey, pending);
     }
-    const url = audioUrls.get(text) ?? await pending;
+    const url = audioUrls.get(cacheKey) ?? await pending;
     if (requestId !== playbackId) return;
     const audio = new Audio(url);
     activeAudio = audio;
@@ -110,12 +113,13 @@ async function playGeneratedAudio(
     await audio.play();
   } catch (error) {
     if (requestId !== playbackId) return;
-    onError?.((error as Error).message || 'Generated Korean audio could not be played.');
+    onError?.((error as Error).message || 'Generated speech audio could not be played.');
   }
 }
 
 function speakWithBrowser(
   text: string,
+  language: 'ko' | 'zh',
   onError?: (message: string) => void,
   onStatus?: (message: string) => void,
 ): void {
@@ -134,7 +138,7 @@ function speakWithBrowser(
       finished = true;
       window.clearTimeout(timer);
       synthesis.removeEventListener('voiceschanged', onVoicesChanged);
-      speakWithBrowser(text, onError, onStatus);
+      speakWithBrowser(text, language, onError, onStatus);
     };
     synthesis.addEventListener('voiceschanged', onVoicesChanged);
     timer = window.setTimeout(() => {
@@ -153,18 +157,19 @@ function speakWithBrowser(
   if (synthesis.paused) synthesis.resume();
   const utterance = new SpeechSynthesisUtterance(text);
   activeUtterance = utterance;
-  utterance.lang = 'ko-KR';
+  utterance.lang = language === 'zh' ? 'zh-CN' : 'ko-KR';
   utterance.rate = 0.9;
   const voices = loadedVoices;
-  const voice = voices.find((v) => v.lang.toLowerCase().startsWith('ko'));
+  const voice = voices.find((v) => v.lang.toLowerCase().startsWith(language === 'zh' ? 'zh' : 'ko'));
   const voicesReport = voices.map((v) => `${v.name} (${v.lang})`).join(', ') || 'none';
   // Keep ko-KR even when the browser has no explicitly listed Korean voice.
   if (voice) utterance.voice = voice;
+  const languageName = language === 'zh' ? 'Mandarin' : 'Korean';
   onStatus?.(voice
-    ? `Chrome selected Korean voice: ${voice.name} (${voice.lang}). Available voices: ${voicesReport}.`
-    : `Chrome reports no Korean voice. Available voices: ${voicesReport}.`);
+    ? `Chrome selected ${languageName} voice: ${voice.name} (${voice.lang}). Available voices: ${voicesReport}.`
+    : `Chrome reports no ${languageName} voice. Available voices: ${voicesReport}.`);
   const startTimer = window.setTimeout(() => {
-    onError?.(`Chrome did not start speech playback. Korean voice: ${voice ? `${voice.name} (${voice.lang})` : 'none'}. Available voices: ${voicesReport}.`);
+    onError?.(`Chrome did not start speech playback. ${languageName} voice: ${voice ? `${voice.name} (${voice.lang})` : 'none'}. Available voices: ${voicesReport}.`);
   }, 4000);
   utterance.onstart = () => {
     window.clearTimeout(startTimer);

@@ -5,6 +5,7 @@ import { readProgress } from '@/lib/progress';
 import { readStages, writeStages } from '@/lib/curriculum-file';
 import { allBlocks, BLOCK_KINDS, cleanBlocks, pathStatus } from '@/lib/path';
 import type { Block, LearningUnit, Stage } from '@/lib/types';
+import { hasTargetScript } from '@/lib/languages';
 
 export const runtime = 'nodejs';
 
@@ -43,7 +44,8 @@ function appendToStage(stage: Stage, additions: Block[]): Stage {
 
 // Offers three routes for the next stage. A request from the learner shapes all three.
 async function draftRoutes(request: string): Promise<Stage[]> {
-  const [progress, stages] = await Promise.all([readProgress(), readStages()]);
+  const progress = await readProgress();
+  const stages = await readStages(progress.settings.targetLanguage);
   const known = progress.pieces.map((piece) => `${piece.korean} = ${piece.english} (${piece.kind})`);
   const taken = new Set(allBlocks(stages).map((block) => block.korean));
 
@@ -52,6 +54,7 @@ async function draftRoutes(request: string): Promise<Stage[]> {
     : 'Offer three clearly different directions the learner might enjoy, for example feelings and dates, food and daily life, plans and places.';
 
   const prompt = draftRoutesPrompt({
+    language: progress.settings.targetLanguage,
     profile: learnerProfile(progress.settings),
     direction,
     known,
@@ -64,7 +67,7 @@ async function draftRoutes(request: string): Promise<Stage[]> {
   const routes = (Array.isArray(data.routes) ? data.routes : [])
     .slice(0, 3)
     .map((item: any, index): Stage => {
-      const blocks = cleanBlocks(item?.blocks, taken);
+      const blocks = cleanBlocks(item?.blocks, taken).filter((block) => hasTargetScript(block.korean, progress.settings.targetLanguage));
       return {
         id: `route-${index + 1}`,
         title: str(item?.title),
@@ -80,7 +83,8 @@ async function draftRoutes(request: string): Promise<Stage[]> {
 }
 
 export async function GET() {
-  return NextResponse.json({ stages: await readStages() });
+  const progress = await readProgress();
+  return NextResponse.json({ stages: await readStages(progress.settings.targetLanguage) });
 }
 
 export async function POST(request: Request) {
@@ -92,45 +96,50 @@ export async function POST(request: Request) {
     }
 
     if (body?.action === 'suggestions') {
-      const [progress, stages] = await Promise.all([readProgress(), readStages()]);
+      const progress = await readProgress();
+      const stages = await readStages(progress.settings.targetLanguage);
       const status = pathStatus(stages, progress.pieces);
       const known = progress.pieces.map((piece) => `${piece.korean} = ${piece.english}`);
       const upcoming = status.current?.blocks.filter((block) => !progress.pieces.some((piece) => piece.korean === block.korean)).slice(0, 8)
         .map((block) => `${block.korean} = ${block.english}`) ?? [];
       const taken = new Set(allBlocks(stages).map((block) => block.korean));
-      const data = await askJson<{ blocks?: unknown }>(suggestionsPrompt({ known, upcoming, taken: [...taken] }));
-      const blocks = cleanBlocks(data.blocks, taken).slice(0, 3);
+      const data = await askJson<{ blocks?: unknown }>(suggestionsPrompt({ language: progress.settings.targetLanguage, known, upcoming, taken: [...taken] }));
+      const blocks = cleanBlocks(data.blocks, taken)
+        .filter((block) => hasTargetScript(block.korean, progress.settings.targetLanguage))
+        .slice(0, 3);
       return NextResponse.json({ blocks });
     }
 
     if (body?.action === 'choose') {
       const route = body.route ?? {};
       const title = str(route.title);
-      const stages = await readStages();
-      const blocks = cleanBlocks(route.blocks, new Set(allBlocks(stages).map((block) => block.korean)));
+      const progress = await readProgress();
+      const stages = await readStages(progress.settings.targetLanguage);
+      const blocks = cleanBlocks(route.blocks, new Set(allBlocks(stages).map((block) => block.korean)))
+        .filter((block) => hasTargetScript(block.korean, progress.settings.targetLanguage));
       if (!title || blocks.length < 12) return NextResponse.json({ error: 'That route is incomplete.' }, { status: 400 });
 
       // Switching away from an unfinished stage keeps its learned blocks; the rest are set aside.
-      const progress = await readProgress();
       const { current, complete } = pathStatus(stages, progress.pieces);
       const leaving = !!current && !complete && current.blocks.some((block) => !progress.pieces.some((p) => p.korean === block.korean));
       const updated = stages.map((stage) => (leaving && stage.id === current?.id ? { ...stage, abandoned: true } : stage));
       const stage: Stage = { id: `stage-${stages.length + 1}`, title, summary: str(route.summary), blocks, units: cleanUnits(route.units, blocks) };
 
       const next = [...updated, stage];
-      await writeStages(next);
+      await writeStages(next, progress.settings.targetLanguage);
       return NextResponse.json({ stages: next });
     }
 
     if (body?.action === 'add-block') {
-      const stages = await readStages();
       const progress = await readProgress();
+      const stages = await readStages(progress.settings.targetLanguage);
       const stage = stages.find((s) => s.id === str(body.stageId));
-      const block = cleanBlocks([body.block], new Set(allBlocks(stages).map((item) => item.korean)))[0] as Block | undefined;
+      const block = cleanBlocks([body.block], new Set(allBlocks(stages).map((item) => item.korean)))
+        .filter((item) => hasTargetScript(item.korean, progress.settings.targetLanguage))[0] as Block | undefined;
       if (!stage || stage.abandoned || !block) return NextResponse.json({ error: 'That suggestion is no longer available.' }, { status: 400 });
       if (progress.pieces.some((piece) => piece.korean === block.korean)) return NextResponse.json({ error: 'You already know that block.' }, { status: 400 });
       const next = stages.map((item) => item.id === stage.id ? appendToStage(item, [block]) : item);
-      await writeStages(next);
+      await writeStages(next, progress.settings.targetLanguage);
       return NextResponse.json({ stages: next });
     }
 
@@ -141,8 +150,8 @@ export async function POST(request: Request) {
       const want = str(body.request).slice(0, 200);
       if (!stageId || !korean || !want) return NextResponse.json({ error: 'stageId, korean and request are required.' }, { status: 400 });
 
-      const stages = await readStages();
       const progress = await readProgress();
+      const stages = await readStages(progress.settings.targetLanguage);
       const stage = stages.find((s) => s.id === stageId);
       if (!stage || stage.abandoned) return NextResponse.json({ error: 'That route is not active.' }, { status: 400 });
       const index = stage.blocks.findIndex((block) => block.korean === korean);
@@ -155,11 +164,12 @@ export async function POST(request: Request) {
       // The replacement may reuse the old block's Korean only if it is the one being replaced, so drop it from the taken set.
       const taken = new Set(allBlocks(stages).map((block) => block.korean));
       taken.delete(korean);
-      const prompt = replaceBlocksPrompt({ profile: learnerProfile(progress.settings), old, want, stage, blockKinds: BLOCK_KINDS, taken: [...taken] });
+      const prompt = replaceBlocksPrompt({ language: progress.settings.targetLanguage, profile: learnerProfile(progress.settings), old, want, stage, blockKinds: BLOCK_KINDS, taken: [...taken] });
 
       // Nothing is dropped silently. If any piece is already in the course, the whole request is refused,
       // so the learner can write a different replacement.
-      const replacements = cleanBlocks((await askJson<{ blocks?: unknown }>(prompt)).blocks);
+      const replacements = cleanBlocks((await askJson<{ blocks?: unknown }>(prompt)).blocks)
+        .filter((block) => hasTargetScript(block.korean, progress.settings.targetLanguage));
       if (replacements.length === 0) {
         return NextResponse.json({ error: 'Could not find a usable piece. Try a different replacement.' }, { status: 400 });
       }
@@ -179,7 +189,7 @@ export async function POST(request: Request) {
               : unit),
           }
         : s));
-      await writeStages(next);
+      await writeStages(next, progress.settings.targetLanguage);
       return NextResponse.json({ stages: next });
     }
 
@@ -189,15 +199,16 @@ export async function POST(request: Request) {
       const want = str(body.request).slice(0, 200);
       if (!stageId || !want) return NextResponse.json({ error: 'stageId and request are required.' }, { status: 400 });
 
-      const stages = await readStages();
       const progress = await readProgress();
+      const stages = await readStages(progress.settings.targetLanguage);
       const stage = stages.find((s) => s.id === stageId);
       if (!stage || stage.abandoned) return NextResponse.json({ error: 'That route is not active.' }, { status: 400 });
 
       const taken = new Set(allBlocks(stages).map((block) => block.korean));
-      const prompt = addBlocksPrompt({ profile: learnerProfile(progress.settings), stage, want, blockKinds: BLOCK_KINDS, taken: [...taken] });
+      const prompt = addBlocksPrompt({ language: progress.settings.targetLanguage, profile: learnerProfile(progress.settings), stage, want, blockKinds: BLOCK_KINDS, taken: [...taken] });
 
-      const blocks = cleanBlocks((await askJson<{ blocks?: unknown }>(prompt)).blocks);
+      const blocks = cleanBlocks((await askJson<{ blocks?: unknown }>(prompt)).blocks)
+        .filter((block) => hasTargetScript(block.korean, progress.settings.targetLanguage));
       if (blocks.length === 0) {
         return NextResponse.json({ error: 'Could not find a usable piece. Try a different suggestion.' }, { status: 400 });
       }
@@ -209,7 +220,7 @@ export async function POST(request: Request) {
       }
 
       const next = stages.map((s) => (s.id === stageId ? appendToStage(s, blocks) : s));
-      await writeStages(next);
+      await writeStages(next, progress.settings.targetLanguage);
       return NextResponse.json({ stages: next });
     }
 
@@ -221,8 +232,8 @@ export async function POST(request: Request) {
       const direction = body.direction === 'up' ? -1 : body.direction === 'down' ? 1 : 0;
       if (!stageId || !korean || !direction) return NextResponse.json({ error: 'stageId, korean and direction are required.' }, { status: 400 });
 
-      const stages = await readStages();
       const progress = await readProgress();
+      const stages = await readStages(progress.settings.targetLanguage);
       const learned = new Set(progress.pieces.map((piece) => piece.korean));
       const stage = stages.find((s) => s.id === stageId);
       if (!stage || stage.abandoned) return NextResponse.json({ error: 'That route is not active.' }, { status: 400 });
@@ -238,7 +249,7 @@ export async function POST(request: Request) {
       blocks[moving.index] = swapWith.block;
       blocks[swapWith.index] = moving.block;
       const next = stages.map((s) => (s.id === stageId ? { ...s, blocks } : s));
-      await writeStages(next);
+      await writeStages(next, progress.settings.targetLanguage);
       return NextResponse.json({ stages: next });
     }
 

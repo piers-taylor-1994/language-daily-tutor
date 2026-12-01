@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { XP } from '@/lib/game';
 import { isCorrect, shuffle } from '@/lib/normalize';
 import { playSfx } from '@/lib/sfx';
-import { speakKorean } from '@/lib/speech';
+import { speakLanguage } from '@/lib/speech';
+import { useTargetLanguage } from '@/lib/use-target-language';
 import type { Vocab } from '@/lib/types';
 
 // Bonus games. Each one only reports words the learner got right. Those words join the library.
@@ -16,12 +17,12 @@ const ROUNDS = 4;
 const SPEED_MS = 25000;
 
 export const GAME_INFO: Record<GameKind, { title: string; help: string }> = {
-  memory: { title: 'Memory Match', help: 'Find the Korean and English pairs.' },
+  memory: { title: 'Memory Match', help: 'Find the target-language and English pairs.' },
   wordToPicture: { title: 'Which picture?', help: 'Read the word, then tap the matching picture.' },
   pictureToWord: { title: 'Which word?', help: 'Look at the picture, then tap the matching word.' },
   speed: { title: 'Speed Round', help: 'Pick the meaning before time runs out.' },
   listen: { title: 'Listen & Pick', help: 'Listen, then tap the meaning.' },
-  write: { title: 'Write It', help: 'See the meaning and type the Korean.' },
+  write: { title: 'Write It', help: 'See the meaning and type the answer.' },
 };
 
 // The bonus round is one active practice game; memory match is retained in code
@@ -169,6 +170,7 @@ function MemoryMatch({ vocab, onDone }: GameProps) {
 type QuizMode = Exclude<GameKind, 'memory' | 'speed'>;
 
 function QuizGame({ mode, vocab, onDone }: GameProps & { mode: QuizMode }) {
+  const language = useTargetLanguage();
   const rounds = useMemo(() => {
     return shuffle(vocab).slice(0, ROUNDS).map((target) => {
       const distractors = shuffle(vocab.filter((v) => v.korean !== target.korean)).slice(0, 3);
@@ -185,7 +187,7 @@ function QuizGame({ mode, vocab, onDone }: GameProps & { mode: QuizMode }) {
 
   // Listening round: say the word when each question appears.
   useEffect(() => {
-    if (mode === 'listen' && round) speakKorean(round.target.korean);
+    if (mode === 'listen' && round) speakLanguage(round.target.korean, language);
   }, [index, mode, round]);
 
   function pick(option: Vocab) {
@@ -226,7 +228,7 @@ function QuizGame({ mode, vocab, onDone }: GameProps & { mode: QuizMode }) {
       )}
       {mode === 'pictureToWord' && <div className="emoji-big">{round.target.emoji}</div>}
       {mode === 'listen' && (
-        <button className="listen-btn" onClick={() => speakKorean(round.target.korean)} aria-label="Play the word again">🔊</button>
+          <button className="listen-btn" onClick={() => speakLanguage(round.target.korean, language)} aria-label="Play the word again">🔊</button>
       )}
 
       <div className="choices">

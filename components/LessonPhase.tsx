@@ -9,6 +9,7 @@ import type { Drill, DrillKind, DrillResult, Lesson, Vocab } from '@/lib/types';
 import { GameKind, GameResult, GameRound, pickBonusGames } from './Games';
 import { SpeakButton } from './Speak';
 import { Waiting } from './Waiting';
+import { useTargetLanguage } from '@/lib/use-target-language';
 
 const LEVELS: { kind: DrillKind; label: string; icon: string }[] = [
   { kind: 'picture', label: 'Picture', icon: '🖼️' },
@@ -16,7 +17,7 @@ const LEVELS: { kind: DrillKind; label: string; icon: string }[] = [
   { kind: 'build', label: 'Build', icon: '🧩' },
   { kind: 'typeHint', label: 'Type', icon: '⌨️' },
   { kind: 'typeStrict', label: 'Strict', icon: '🔥' },
-  { kind: 'hangul', label: 'Hangul', icon: '한' },
+  { kind: 'hangul', label: 'Write', icon: '✍️' },
 ];
 
 type Item = { id: number; index: number; drill: Drill; attempts: number };
@@ -25,6 +26,7 @@ type Checked = { ok: boolean; guess: string; gained: number };
 type Props = { strict: boolean; repeatBlock?: string; onDone: (lesson: Lesson, result: DrillResult) => void; onActivity?: () => void };
 
 export function LessonPhase({ strict, repeatBlock, onDone, onActivity }: Props) {
+  const language = useTargetLanguage();
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [error, setError] = useState('');
   const [stage, setStage] = useState<'intro' | 'quest' | 'bonus' | 'done'>('intro');
@@ -201,7 +203,7 @@ export function LessonPhase({ strict, repeatBlock, onDone, onActivity }: Props) 
           {pattern.examples.map((ex) => (
             <li key={ex.korean}>
               <span><strong>{ex.korean}</strong><span className="muted"> — {ex.english}</span></span>
-              <SpeakButton text={ex.korean} />
+              <SpeakButton text={ex.korean} language={language} />
             </li>
           ))}
         </ul>
@@ -299,6 +301,7 @@ export function LessonPhase({ strict, repeatBlock, onDone, onActivity }: Props) 
           strict={strict}
           locked={!!checked || checking}
           checking={checking}
+          language={language}
           onSubmit={submit}
         />
       )}
@@ -311,7 +314,7 @@ export function LessonPhase({ strict, repeatBlock, onDone, onActivity }: Props) 
           {!checked.ok && (
             <div>
               Answer: <span className="korean">{current.drill.answer}</span>{' '}
-              <SpeakButton text={current.drill.answer} />
+              <SpeakButton text={current.drill.answer} language={language} />
               {current.attempts === 0 && <div className="muted small">This level comes back at the end.</div>}
             </div>
           )}
@@ -330,6 +333,7 @@ function DrillView({
   strict,
   locked,
   checking,
+  language,
   onSubmit,
 }: {
   drill: Drill;
@@ -337,6 +341,7 @@ function DrillView({
   strict: boolean;
   locked: boolean;
   checking: boolean;
+  language: 'ko' | 'zh';
   onSubmit: (guess: string) => void;
 }) {
   const [typed, setTyped] = useState('');
@@ -367,7 +372,7 @@ function DrillView({
   }
 
   if (kind === 'build') {
-    const guess = picked.map((i) => tiles[i]).join(' ');
+    const guess = picked.map((i) => tiles[i]).join(language === 'zh' ? '' : ' ');
     return (
       <div className="drill">
         <p className="prompt">{drill.prompt}</p>
@@ -420,13 +425,13 @@ function DrillView({
           className="grow"
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
-          placeholder={kind === 'hangul' ? '한글로 쓰기' : 'Type in Korean'}
+          placeholder={kind === 'hangul' ? (language === 'zh' ? '用汉字书写' : '한글로 쓰기') : `Type in ${language === 'zh' ? 'Chinese' : 'Korean'}`}
           disabled={locked}
           autoFocus
         />
         <button type="submit" className="primary" disabled={locked || !typed.trim()}>Check</button>
       </div>
-      {checking && <div className="checking-answer"><Waiting label="Checking your Korean…" /></div>}
+      {checking && <div className="checking-answer"><Waiting label={`Checking your ${language === 'zh' ? 'Mandarin' : 'Korean'}…`} /></div>}
     </form>
   );
 }

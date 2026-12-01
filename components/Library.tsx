@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { DeckCard, Progress } from '@/lib/types';
 import { FixCard } from './FixCard';
 import { SpeakButton } from './Speak';
+import { useTargetLanguage } from '@/lib/use-target-language';
 
 type Tab = 'blocks' | 'words' | 'lessons';
 
@@ -16,6 +17,7 @@ function stageOf(card: DeckCard): { label: string; className: string } {
 }
 
 export function Library({ progress, onClose }: { progress: Progress; onClose: () => void }) {
+  const language = useTargetLanguage();
   const [tab, setTab] = useState<Tab>('blocks');
   const [query, setQuery] = useState('');
   // Cards the learner has corrected here. Shown in place of the stored copy until the page reloads.
@@ -84,7 +86,7 @@ export function Library({ progress, onClose }: { progress: Progress; onClose: ()
 
         {tab === 'words' && (
           <>
-            <input placeholder="Search Korean, English or romanization" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input placeholder={`Search ${language === 'zh' ? 'Chinese' : 'Korean'}, English or ${language === 'zh' ? 'pinyin' : 'romanization'}`} value={query} onChange={(e) => setQuery(e.target.value)} />
             {words.length === 0 && (
               <p className="muted">{progress.deck.length ? 'Nothing matches that search.' : 'Finish a quest and your words will appear here.'}</p>
             )}

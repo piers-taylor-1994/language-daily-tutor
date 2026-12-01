@@ -7,7 +7,38 @@ A short daily Korean session with an AI teacher:
 3. **Roleplay** (about 7 min): a scenario with a character, with speech in and out.
 4. **Feedback** (about 2 min): what went well, what to fix, and one thing to remember.
 
+## Requirements
+
+You need **Git** to clone this repository and **Node.js with npm** to install dependencies and run the app. npm is included with the Node.js installer.
+
+### Install Git
+
+- **macOS:** Install [Xcode Command Line Tools](https://developer.apple.com/xcode/resources/) by running `xcode-select --install` in Terminal, or install Git with [Homebrew](https://git-scm.com/download/mac).
+- **Windows:** Download and run the installer from [git-scm.com](https://git-scm.com/download/win).
+- **Linux:** Install Git with your distribution's package manager, for example `sudo apt install git` on Ubuntu/Debian or `sudo dnf install git` on Fedora.
+
+### Install Node.js and npm
+
+Install the current LTS version of Node.js from [nodejs.org](https://nodejs.org/). The installer includes npm. Alternatively, use a Node.js version manager such as [nvm](https://github.com/nvm-sh/nvm) (macOS/Linux) or [nvm-windows](https://github.com/coreybutler/nvm-windows) (Windows).
+
+Verify both tools are available by running:
+
+```bash
+git --version
+node --version
+npm --version
+```
+
 ## Setup
+
+Clone the repository and enter its directory:
+
+```bash
+git clone <repository-url>
+cd language-daily-tutor
+```
+
+Then install the project dependencies:
 
 ```bash
 npm install

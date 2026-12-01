@@ -3,16 +3,17 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import { XP } from './game';
 import { addDays, applyReview, todayISO } from './srs';
-import type { Block, DeckCard, LessonMode, Phrase, Progress, Settings, SessionRecord, Summary } from './types';
+import type { Block, DeckCard, LessonMode, Phrase, Progress, Settings, SessionRecord, Summary, TargetLanguage } from './types';
 
 // Progress lives in a local JSON file (data/progress.json), created on first write.
 const FILE = path.join(process.cwd(), 'data', 'progress.json');
 
-export const DEFAULT_SETTINGS: Settings = { level: 'beginner', speechLevel: 'casual', strict: false };
+export const DEFAULT_SETTINGS: Settings = { level: 'beginner', speechLevel: 'casual', strict: false, targetLanguage: 'ko' };
 
 function emptyProgress(): Progress {
   return {
     settings: { ...DEFAULT_SETTINGS },
+    setupComplete: false,
     deck: [],
     patternsCovered: [],
     pieces: [],
@@ -26,11 +27,21 @@ function emptyProgress(): Progress {
 export async function readProgress(): Promise<Progress> {
   try {
     const raw = JSON.parse(await fs.readFile(FILE, 'utf8'));
-    return { ...emptyProgress(), ...raw, settings: { ...DEFAULT_SETTINGS, ...raw.settings } };
+    return {
+      ...emptyProgress(),
+      ...raw,
+      setupComplete: raw.setupComplete ?? true,
+      settings: { ...DEFAULT_SETTINGS, ...raw.settings, targetLanguage: raw.settings?.targetLanguage === 'zh' ? 'zh' : 'ko' },
+    };
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return emptyProgress();
     throw error;
   }
+}
+
+export function configureProgress(progress: Progress, targetLanguage: TargetLanguage) {
+  progress.settings = { ...DEFAULT_SETTINGS, ...progress.settings, targetLanguage };
+  progress.setupComplete = true;
 }
 
 // Writes are chained so two quick requests cannot overwrite each other.
@@ -121,7 +132,7 @@ export function finishSession(
 ) {
   const today = todayISO();
   recordActivity(progress, today);
-  const session: SessionRecord = { date: today, ...record };
+  const session: SessionRecord = { date: today, targetLanguage: progress.settings.targetLanguage, ...record };
   progress.sessions = [...progress.sessions, session].slice(-60);
   progress.xp += record.xp;
   if (!progress.patternsCovered.includes(record.patternTitle)) {

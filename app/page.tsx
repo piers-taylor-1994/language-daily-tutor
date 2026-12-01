@@ -8,10 +8,13 @@ import { LessonPhase } from '@/components/LessonPhase';
 import { ReviewPhase } from '@/components/ReviewPhase';
 import { RoleplayPhase } from '@/components/RoleplayPhase';
 import { SummaryPhase } from '@/components/SummaryPhase';
+import { Setup } from '@/components/Setup';
 import { api, post } from '@/lib/api';
 import { levelOf } from '@/lib/game';
 import { scenarioFor } from '@/lib/scenarios';
 import { dueCards } from '@/lib/srs';
+import { hasTargetScript } from '@/lib/languages';
+import { LANGUAGES } from '@/lib/languages';
 import type { ChatTurn, DeckCard, DrillResult, Lesson, MessageFeedback, Progress, Scenario, Stage } from '@/lib/types';
 
 type View = 'home' | 'review' | 'lesson' | 'roleplay' | 'summary';
@@ -45,6 +48,7 @@ export default function Page() {
       api<Progress>('/api/progress'),
       api<{ stages: Stage[] }>('/api/curriculum'),
     ]);
+    localStorage.setItem('korean-daily-tutor-language', next.settings.targetLanguage);
     setProgress(next);
     setStages(course.stages);
     return next;
@@ -100,7 +104,7 @@ export default function Page() {
           await post('/api/progress', { action: 'add-piece', korean: lesson.block.korean });
         }
       }
-      setSession((s) => ({ ...s, lesson, drills, scenario: scenarioFor(lesson) }));
+      setSession((s) => ({ ...s, lesson, drills, scenario: scenarioFor(lesson, progress?.settings.targetLanguage ?? 'ko') }));
       setView('roleplay');
     } catch (e) {
       setError((e as Error).message);
@@ -112,7 +116,7 @@ export default function Page() {
     // Sentences the learner produced correctly are things they know, so they join the library.
     // Summary suggestions are not added, since the learner did not say them.
     const produced = feedbacks
-      .filter((f) => f.ok && f.said && f.english && /[가-힣]/.test(f.said))
+      .filter((f) => f.ok && f.said && f.english && hasTargetScript(f.said, progress?.settings.targetLanguage ?? 'ko'))
       .map((f) => ({ korean: f.said as string, english: f.english as string }));
     if (produced.length && !session.repeatBlock) {
       try {
@@ -141,9 +145,9 @@ export default function Page() {
     <main className="wrap">
       <header className="top">
         <div>
-          <h1>Korean Daily Tutor</h1>
+          <h1>{progress ? `${LANGUAGES[progress.settings.targetLanguage].name} Daily Tutor` : 'Daily Language Tutor'}</h1>
           <p className="muted small">
-            안녕하세요! {progress && <span className="pill">Lv {levelOf(progress.xp)}</span>}
+            {progress?.settings.targetLanguage === 'zh' ? '你好！' : '안녕하세요!'} {progress && <span className="pill">Lv {levelOf(progress.xp)}</span>}
           </p>
         </div>
         <div className="top-actions">
@@ -167,6 +171,7 @@ export default function Page() {
       {error && <p className="error banner">{error}</p>}
 
       {view === 'home' && progress && (
+        !progress.setupComplete ? <Setup onComplete={(configured) => { setProgress(configured); setStages([]); }} /> :
         <Home
           progress={progress}
           stages={stages}
