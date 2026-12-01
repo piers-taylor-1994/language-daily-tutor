@@ -1,0 +1,106 @@
+'use client';
+
+import { useState } from 'react';
+import { post } from '@/lib/api';
+import { pathStatus } from '@/lib/path';
+import type { Progress, Settings, Stage } from '@/lib/types';
+import { Library } from './Library';
+import { PathPanel } from './PathPanel';
+
+type Props = {
+  progress: Progress;
+  stages: Stage[];
+  dueCount: number;
+  onStart: () => void;
+  onProgressChange: (progress: Progress) => void;
+  onRefresh: () => Promise<unknown>;
+  onRepeatLesson: (korean: string) => void;
+};
+
+export function Home({ progress, stages, dueCount, onStart, onProgressChange, onRefresh, onRepeatLesson }: Props) {
+  const [error, setError] = useState('');
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [pathOpen, setPathOpen] = useState(false);
+  const path = pathStatus(stages, progress.pieces);
+  const focus = path.focus;
+
+  async function setStrict(strict: boolean) {
+    setError('');
+    try {
+      onProgressChange(await post<Progress>('/api/progress', {
+        action: 'settings',
+        settings: { ...progress.settings, strict },
+      }));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  return (
+    <div className="home-page">
+      <section className="panel home-hero">
+        <div className="home-eyebrow"><span>YOUR NEXT CONVERSATION</span><span className="casual-badge">Casual-first · 반말</span></div>
+        <div className="home-focus">
+          <div className="home-focus-icon" aria-hidden="true">💬</div>
+          <div>
+            <h2>{focus?.title ?? 'Choose a learning path'}</h2>
+            <p className="muted">{focus?.goal ?? 'Pick a direction and build toward conversations you want to have.'}</p>
+          </div>
+        </div>
+
+        {focus && (
+          <>
+            <div className="unit-progress-line">
+              <span>{focus.learned} of {focus.total} steps in this focus</span>
+              <span>{focus.total ? Math.round((focus.learned / focus.total) * 100) : 0}%</span>
+            </div>
+            <div className="xp-bar unit-progress"><span style={{ width: `${focus.total ? (focus.learned / focus.total) * 100 : 0}%` }} /></div>
+            <div className="unit-steps">
+              {focus.blocks.slice(0, 4).map((korean) => {
+                const block = path.current?.blocks.find((item) => item.korean === korean);
+                const done = progress.pieces.some((piece) => piece.korean === korean);
+                return <span className={`unit-step${done ? ' done' : ''}`} key={korean}><strong>{done ? '✓' : '·'} {korean}</strong><small>{block?.english}</small></span>;
+              })}
+              {focus.blocks.length > 4 && <span className="unit-step more">+{focus.blocks.length - 4} more</span>}
+            </div>
+            {path.next && (
+              <div className="next-block">
+                <span className="next-block-label">NEXT STEP</span>
+                <strong className="korean">{path.next.korean}</strong>
+                <span className="muted">{path.next.english}</span>
+              </div>
+            )}
+          </>
+        )}
+
+        <div className="home-start-row">
+          <button className="primary big" onClick={onStart}>Start today&apos;s practice</button>
+          <span className="muted small">{dueCount ? `${dueCount} review${dueCount === 1 ? '' : 's'} + ` : ''}about 15 minutes</span>
+        </div>
+        {error && <p className="error">{error}</p>}
+      </section>
+
+      <section className="home-dashboard" aria-label="Your learning progress">
+        <div className="home-stat"><span className="home-stat-icon">🔥</span><strong>{progress.streak}</strong><span className="muted small">practice streak</span></div>
+        <div className="home-stat"><span className="home-stat-icon">🔁</span><strong>{dueCount}</strong><span className="muted small">reviews due</span></div>
+        <div className="home-stat"><span className="home-stat-icon">🧠</span><strong>{progress.deck.length}</strong><span className="muted small">saved phrases</span></div>
+      </section>
+
+      <div className="home-actions">
+        <button className="big-secondary" onClick={() => setPathOpen(true)}>🗺️ View learning path</button>
+        <button className="big-secondary" onClick={() => setLibraryOpen(true)}>📚 My library</button>
+      </div>
+
+      <details className="home-preferences">
+        <summary>Practice preferences</summary>
+        <label className="switch-row">
+          <input type="checkbox" checked={progress.settings.strict} onChange={(e) => setStrict(e.target.checked)} />
+          <span><strong>Challenge mode</strong><span className="muted small"> Hide hints and picture clues; make reviews typing-only.</span></span>
+        </label>
+      </details>
+
+      {pathOpen && <PathPanel stages={stages} progress={progress} onChanged={onRefresh} onRepeat={onRepeatLesson} onClose={() => setPathOpen(false)} />}
+      {libraryOpen && <Library progress={progress} onClose={() => setLibraryOpen(false)} />}
+    </div>
+  );
+}

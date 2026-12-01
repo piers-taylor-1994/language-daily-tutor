@@ -1,0 +1,136 @@
+export type Level = 'beginner' | 'elementary' | 'intermediate';
+export type SpeechLevel = 'polite' | 'casual';
+
+export type Settings = { level: Level; speechLevel: SpeechLevel; strict: boolean };
+
+// Optional visual-memory fields: an emoji picture and a sound-based mnemonic.
+export type Phrase = {
+  korean: string;
+  english: string;
+  romanization?: string;
+  emoji?: string;
+  mnemonic?: string;
+};
+
+export type DeckCard = Phrase & {
+  id: string;
+  box: number; // 0 = needs relearning, 1-6 = Leitner-style box
+  due: string; // YYYY-MM-DD
+  reps: number;
+  lapses: number;
+  addedOn: string;
+  source: 'lesson' | 'roleplay' | 'summary' | 'game';
+};
+
+// Building blocks: small pieces (a pronoun, a word, a verb stem, a particle, a form) taught one at a time.
+export type BlockKind = 'pronoun' | 'noun' | 'word' | 'stem' | 'verb' | 'particle' | 'form';
+export type Block = Phrase & { kind: BlockKind };
+export type Piece = Block & { addedOn: string };
+export type LearningUnit = { title: string; goal: string; blocks: string[] };
+
+// A route of about 16 blocks, stored in content/curriculum.json. abandoned: the learner switched to another route.
+export type Stage = { id: string; title: string; summary: string; blocks: Block[]; units?: LearningUnit[]; abandoned?: boolean };
+
+// "intro" teaches one new block. "puzzle" combines blocks the learner already knows.
+export type LessonMode = 'intro' | 'puzzle';
+
+export type Pattern = Phrase & {
+  title: string;
+  rule: string;
+  explanation: string;
+  examples: Phrase[];
+};
+
+// Six "levels" per lesson, easiest first.
+export type DrillKind = 'picture' | 'choose' | 'build' | 'typeHint' | 'typeStrict' | 'hangul';
+
+export type Drill = {
+  kind: DrillKind;
+  emoji: string;
+  romanization: string;
+  prompt: string;
+  hint: string; // hidden in strict mode
+  choices: string[];
+  answer: string;
+  alternatives: string[];
+  explanation: string;
+};
+
+// A basic word with a picture, used by the bonus games.
+export type Vocab = { korean: string; english: string; romanization: string; emoji: string };
+
+export type Lesson = {
+  mode: LessonMode;
+  block?: Block; // the new block (intro lessons)
+  combines: string[]; // the known blocks a puzzle puts together
+  pattern: Pattern;
+  drills: Drill[];
+  vocab: Vocab[];
+  learningUnit?: { title: string; goal: string; step: number; total: number };
+};
+
+export type DrillResult = {
+  correct: number;
+  total: number;
+  firstTry: number;
+  bestCombo: number;
+  xp: number;
+  misses: { prompt: string; answer: string; guess: string }[];
+  learned: Vocab[]; // words answered correctly in the bonus games
+  mastery: 'ready' | 'practice';
+};
+
+export type Scenario = { id: string; title: string; character: string; setting: string; goal: string };
+
+export type ChatTurn = { role: 'teacher' | 'learner'; text: string; english?: string };
+
+// said: the learner's own message. english: what it means, given when the message was judged ok.
+// When not ok: saidMeaning explains what their words mean, problem says what was wrong,
+// betterMeaning explains the suggested Korean, and whyBetter says why it is more correct.
+export type MessageFeedback = {
+  ok: boolean;
+  severity?: 'good' | 'awkward' | 'incorrect';
+  korean: string;
+  note: string;
+  english?: string;
+  said?: string;
+  saidMeaning?: string;
+  problem?: string;
+  betterMeaning?: string;
+  whyBetter?: string;
+};
+
+export type RoleplayReply = {
+  reply: { korean: string; english: string };
+  feedback: MessageFeedback | null;
+};
+
+export type Summary = {
+  wentWell: string;
+  toFix: string;
+  remember: string;
+  phrases: Phrase[];
+};
+
+export type SessionRecord = {
+  date: string;
+  mode?: LessonMode; // missing on sessions saved before puzzles existed
+  patternTitle: string;
+  patternKorean?: string;
+  patternEnglish?: string;
+  summary: Summary;
+  drillsCorrect: number;
+  drillsTotal: number;
+  xp: number;
+};
+
+export type Progress = {
+  settings: Settings;
+  deck: DeckCard[];
+  patternsCovered: string[];
+  pieces: Piece[]; // building blocks the learner has practised
+  sessions: SessionRecord[];
+  lastCompletedDate: string | null; // most recent day with meaningful practice
+  streak: number;
+  xp: number;
+};

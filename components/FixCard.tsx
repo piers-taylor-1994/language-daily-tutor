@@ -1,0 +1,106 @@
+'use client';
+
+import { useState, type FormEvent } from 'react';
+import { post } from '@/lib/api';
+import type { DeckCard } from '@/lib/types';
+import { Waiting } from './Waiting';
+
+type Proposal = { verdict: 'fix' | 'keep'; korean: string; english: string; mnemonic?: string; explanation: string };
+
+// Lets the learner say a card is wrong. The AI proposes a fix, and nothing is saved until they accept it.
+export function FixCard({ card, onSaved }: { card: DeckCard; onSaved: (card: DeckCard) => void }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState<'check' | 'save' | null>(null);
+  const [proposal, setProposal] = useState<Proposal | null>(null);
+  const [error, setError] = useState('');
+
+  function close() {
+    setOpen(false);
+    setText('');
+    setProposal(null);
+    setError('');
+  }
+
+  async function check(e: FormEvent) {
+    e.preventDefault();
+    if (!text.trim()) return;
+    setBusy('check');
+    setError('');
+    try {
+      const data = await post<Proposal>('/api/fix-card', {
+        card: { korean: card.korean, english: card.english, mnemonic: card.mnemonic },
+        correction: text,
+      });
+      setProposal(data);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function accept(p: Proposal) {
+    setBusy('save');
+    setError('');
+    try {
+      // Romanization belongs to the old Korean, so drop it if the Korean changed.
+      const romanization = p.korean === card.korean ? card.romanization : undefined;
+      await post('/api/progress', {
+        action: 'edit-card',
+        id: card.id,
+        card: { korean: p.korean, english: p.english, mnemonic: p.mnemonic, romanization, emoji: card.emoji },
+      });
+      onSaved({ ...card, korean: p.korean, english: p.english, mnemonic: p.mnemonic, romanization });
+      close();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  if (!open) return <button className="link" onClick={() => setOpen(true)}>This card is wrong</button>;
+
+  return (
+    <div className="fix-card">
+      {!proposal && (
+        <form onSubmit={check} className="stack">
+          <p className="muted small">What should this card mean? For example: &quot;Give me rice&quot;</p>
+          <div className="row">
+            <input className="grow" value={text} onChange={(e) => setText(e.target.value)} maxLength={300} autoFocus disabled={busy !== null} />
+            <button type="submit" className="primary" disabled={busy !== null || !text.trim()}>
+              {busy === 'check' ? <Waiting label="Checking…" /> : 'Check'}
+            </button>
+          </div>
+          <button type="button" className="link" onClick={close}>Cancel</button>
+        </form>
+      )}
+
+      {proposal?.verdict === 'keep' && (
+        <div className="stack">
+          <p className="small">The card looks right to me. {proposal.explanation}</p>
+          <button onClick={close}>OK</button>
+        </div>
+      )}
+
+      {proposal?.verdict === 'fix' && (
+        <div className="stack">
+          <p className="muted small">Proposed change</p>
+          <div className="korean">{proposal.korean}</div>
+          <div className="english">{proposal.english}</div>
+          {proposal.mnemonic && <div className="mnemonic">🧠 {proposal.mnemonic}</div>}
+          {proposal.explanation && <p className="small">{proposal.explanation}</p>}
+          <div className="row">
+            <button onClick={close} disabled={busy !== null}>Reject</button>
+            <button className="primary" onClick={() => accept(proposal)} disabled={busy !== null}>
+              {busy === 'save' ? <Waiting label="Saving…" /> : 'Accept'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {error && <p className="error">{error}</p>}
+    </div>
+  );
+}

@@ -1,0 +1,202 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { Controls } from '@/components/Controls';
+import { HelpChat } from '@/components/HelpChat';
+import { Home } from '@/components/Home';
+import { LessonPhase } from '@/components/LessonPhase';
+import { ReviewPhase } from '@/components/ReviewPhase';
+import { RoleplayPhase } from '@/components/RoleplayPhase';
+import { SummaryPhase } from '@/components/SummaryPhase';
+import { api, post } from '@/lib/api';
+import { levelOf } from '@/lib/game';
+import { scenarioFor } from '@/lib/scenarios';
+import { dueCards } from '@/lib/srs';
+import type { ChatTurn, DeckCard, DrillResult, Lesson, MessageFeedback, Progress, Scenario, Stage } from '@/lib/types';
+
+type View = 'home' | 'review' | 'lesson' | 'roleplay' | 'summary';
+
+const STEPS: { id: Exclude<View, 'home'>; label: string; minutes: number }[] = [
+  { id: 'review', label: 'Warm-up', minutes: 3 },
+  { id: 'lesson', label: 'New quest', minutes: 5 },
+  { id: 'roleplay', label: 'Roleplay', minutes: 7 },
+  { id: 'summary', label: 'Feedback', minutes: 2 },
+];
+
+type SessionData = {
+  due?: DeckCard[];
+  repeatBlock?: string;
+  lesson?: Lesson;
+  drills?: DrillResult;
+  scenario?: Scenario;
+  transcript?: ChatTurn[];
+  feedbacks?: MessageFeedback[];
+};
+
+export default function Page() {
+  const [progress, setProgress] = useState<Progress | null>(null);
+  const [stages, setStages] = useState<Stage[]>([]);
+  const [view, setView] = useState<View>('home');
+  const [session, setSession] = useState<SessionData>({});
+  const [error, setError] = useState('');
+
+  const refresh = useCallback(async () => {
+    const [next, course] = await Promise.all([
+      api<Progress>('/api/progress'),
+      api<{ stages: Stage[] }>('/api/curriculum'),
+    ]);
+    setProgress(next);
+    setStages(course.stages);
+    return next;
+  }, []);
+
+  useEffect(() => {
+    refresh().catch((e) => setError((e as Error).message));
+  }, [refresh]);
+
+  async function startSession() {
+    setError('');
+    try {
+      const current = await refresh();
+      const due = dueCards(current.deck);
+      setSession({ due });
+      setView(due.length ? 'review' : 'lesson');
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  function repeatLesson(korean: string) {
+    setError('');
+    setSession({ repeatBlock: korean });
+    setView('lesson');
+  }
+
+  async function recordPracticeActivity() {
+    try {
+      const updated = await post<Progress>('/api/progress', { action: 'activity' });
+      setProgress(updated);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  async function lessonDone(lesson: Lesson, drills: DrillResult) {
+    setError('');
+    try {
+      if (!session.repeatBlock) {
+        // Only normal lessons update the learner's deck and path progress.
+        if (drills.mastery === 'ready') {
+          await post('/api/progress', {
+            action: 'add-cards',
+            source: 'lesson',
+            cards: [{ ...lesson.pattern }],
+          });
+        }
+        if (drills.learned.length) {
+          await post('/api/progress', { action: 'add-cards', source: 'game', cards: drills.learned });
+        }
+        if (drills.mastery === 'ready' && lesson.mode === 'intro' && lesson.block) {
+          await post('/api/progress', { action: 'add-piece', korean: lesson.block.korean });
+        }
+      }
+      setSession((s) => ({ ...s, lesson, drills, scenario: scenarioFor(lesson) }));
+      setView('roleplay');
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  async function roleplayDone(transcript: ChatTurn[], feedbacks: MessageFeedback[]) {
+    setSession((s) => ({ ...s, transcript, feedbacks }));
+    // Sentences the learner produced correctly are things they know, so they join the library.
+    // Summary suggestions are not added, since the learner did not say them.
+    const produced = feedbacks
+      .filter((f) => f.ok && f.said && f.english && /[가-힣]/.test(f.said))
+      .map((f) => ({ korean: f.said as string, english: f.english as string }));
+    if (produced.length && !session.repeatBlock) {
+      try {
+        await post('/api/progress', { action: 'add-cards', source: 'roleplay', cards: produced });
+      } catch (e) {
+        setError((e as Error).message);
+      }
+    }
+    setView('summary');
+  }
+
+  async function finish() {
+    setSession({});
+    setView('home');
+    await refresh().catch((e) => setError((e as Error).message));
+  }
+
+  const dueCount = progress ? dueCards(progress.deck, undefined, Infinity).length : 0;
+  const inSession = view !== 'home';
+  const stepIndex = STEPS.findIndex((s) => s.id === view);
+  // Nothing was due, so the warm-up was skipped and must not look completed.
+  const warmupSkipped = session.due !== undefined && session.due.length === 0;
+  const strict = progress?.settings.strict ?? false;
+
+  return (
+    <main className="wrap">
+      <header className="top">
+        <div>
+          <h1>Korean Daily Tutor</h1>
+          <p className="muted small">
+            안녕하세요! {progress && <span className="pill">Lv {levelOf(progress.xp)}</span>}
+          </p>
+        </div>
+        <div className="top-actions">
+          <HelpChat />
+          <Controls />
+          {inSession && <button className="link" onClick={finish}>Leave</button>}
+        </div>
+      </header>
+
+      {inSession && (
+        <ol className="stepper">
+          {STEPS.map((step, i) => (
+            <li key={step.id} className={step.id === 'review' && warmupSkipped ? 'skipped' : i < stepIndex ? 'done' : i === stepIndex ? 'current' : ''}>
+              <span>{step.label}</span>
+              <small>{step.id === 'review' && warmupSkipped ? 'none due' : `${step.minutes} min`}</small>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {error && <p className="error banner">{error}</p>}
+
+      {view === 'home' && progress && (
+        <Home
+          progress={progress}
+          stages={stages}
+          dueCount={dueCount}
+          onStart={startSession}
+          onProgressChange={setProgress}
+          onRefresh={refresh}
+          onRepeatLesson={repeatLesson}
+        />
+      )}
+      {view === 'home' && !progress && !error && <p className="muted">Loading…</p>}
+
+      {view === 'review' && session.due && progress && (
+        <ReviewPhase cards={session.due} deck={progress.deck} strict={strict} onDone={() => setView('lesson')} />
+      )}
+      {view === 'lesson' && <LessonPhase strict={strict} repeatBlock={session.repeatBlock} onDone={lessonDone} onActivity={recordPracticeActivity} />}
+      {view === 'roleplay' && session.lesson && session.scenario && (
+        <RoleplayPhase pattern={session.lesson.pattern} scenario={session.scenario} onDone={roleplayDone} />
+      )}
+      {view === 'summary' && session.lesson && session.drills && session.transcript && session.feedbacks && (
+        <SummaryPhase
+          mode={session.lesson.mode}
+          pattern={session.lesson.pattern}
+          transcript={session.transcript}
+          feedbacks={session.feedbacks}
+          drills={session.drills}
+          repeat={!!session.repeatBlock}
+          onFinish={finish}
+        />
+      )}
+    </main>
+  );
+}
