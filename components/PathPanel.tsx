@@ -229,7 +229,7 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
                         Repeat lesson
                       </button>
                     )}
-                    {!learned.has(block.korean) && (replacing === block.korean ? (
+                    {replacing === block.korean && (
                       <form
                         className="stack"
                         onSubmit={(e) => {
@@ -247,24 +247,27 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
                         </div>
                         {error && <p className="error small">{error}</p>}
                       </form>
-                    ) : (
-                      <div className="row">
-                        <button className="link" onClick={() => { setReplacing(block.korean); setWant(''); setError(''); }}>
-                          Replace this block
-                        </button>
-                        <button className="link" onClick={() => dropBlock(current.id, block.korean)} disabled={dropping === block.korean}>
-                          {dropping === block.korean ? 'Dropping…' : 'Drop from path'}
-                        </button>
-                      </div>
-                    ))}
+                    )}
                   </div>
-                  {!learned.has(block.korean) && (
-                    <div className="row">
-                      <button className="icon-btn" aria-label={`Move ${block.korean} up`} onClick={() => moveBlock(current.id, block.korean, 'up')}>▲</button>
-                      <button className="icon-btn" aria-label={`Move ${block.korean} down`} onClick={() => moveBlock(current.id, block.korean, 'down')}>▼</button>
-                    </div>
-                  )}
-                  <SpeakButton text={block.korean} />
+                  <div className="path-row-actions">
+                    {!learned.has(block.korean) && (
+                      <>
+                        {replacing !== block.korean && (
+                          <>
+                            <button className="path-edit-button replace" onClick={() => { setReplacing(block.korean); setWant(''); setError(''); }}>
+                              <span aria-hidden="true">↻</span> Replace
+                            </button>
+                            <button className="path-edit-button drop" onClick={() => dropBlock(current.id, block.korean)} disabled={dropping === block.korean}>
+                              <span aria-hidden="true">{dropping === block.korean ? '…' : '×'}</span> {dropping === block.korean ? 'Dropping…' : 'Drop'}
+                            </button>
+                          </>
+                        )}
+                        <button className="icon-btn" aria-label={`Move ${block.korean} up`} onClick={() => moveBlock(current.id, block.korean, 'up')}>▲</button>
+                        <button className="icon-btn" aria-label={`Move ${block.korean} down`} onClick={() => moveBlock(current.id, block.korean, 'down')}>▼</button>
+                      </>
+                    )}
+                    <SpeakButton text={block.korean} />
+                  </div>
                 </li>
               ))}
             </ul>
