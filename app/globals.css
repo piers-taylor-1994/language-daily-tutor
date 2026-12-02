@@ -389,6 +389,8 @@ button.link { background: none; border: none; padding: 0.3rem 0; color: var(--mu
   border: 1px solid var(--line);
   border-radius: 14px;
 }
+.word-row[draggable="true"] { cursor: grab; }
+.word-row.dragging { opacity: 0.45; }
 .word-emoji { font-size: 1.8rem; line-height: 1; }
 .word-body { display: grid; gap: 0.2rem; min-width: 0; }
 .word-top { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline; }

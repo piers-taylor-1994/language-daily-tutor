@@ -193,6 +193,25 @@ export async function POST(request: Request) {
       return NextResponse.json({ stages: next });
     }
 
+    if (body?.action === 'remove-block') {
+      const stageId = str(body.stageId);
+      const korean = str(body.korean);
+      if (!stageId || !korean) return NextResponse.json({ error: 'stageId and block are required.' }, { status: 400 });
+      const progress = await readProgress();
+      const stages = await readStages(progress.settings.targetLanguage);
+      const stage = stages.find((s) => s.id === stageId);
+      if (!stage || stage.abandoned) return NextResponse.json({ error: 'That route is not active.' }, { status: 400 });
+      if (progress.pieces.some((piece) => piece.korean === korean)) return NextResponse.json({ error: 'Learned blocks cannot be removed.' }, { status: 400 });
+      if (!stage.blocks.some((block) => block.korean === korean)) return NextResponse.json({ error: 'That block is not in this route.' }, { status: 404 });
+      const next = stages.map((item) => item.id === stageId ? {
+        ...item,
+        blocks: item.blocks.filter((block) => block.korean !== korean),
+        units: item.units?.map((unit) => ({ ...unit, blocks: unit.blocks.filter((block) => block !== korean) })).filter((unit) => unit.blocks.length),
+      } : item);
+      await writeStages(next, progress.settings.targetLanguage);
+      return NextResponse.json({ stages: next });
+    }
+
     if (body?.action === 'add-blocks') {
       // Appends the learner's suggested pieces to the active route. Learned blocks are not touched.
       const stageId = str(body.stageId);
@@ -249,6 +268,27 @@ export async function POST(request: Request) {
       blocks[moving.index] = swapWith.block;
       blocks[swapWith.index] = moving.block;
       const next = stages.map((s) => (s.id === stageId ? { ...s, blocks } : s));
+      await writeStages(next, progress.settings.targetLanguage);
+      return NextResponse.json({ stages: next });
+    }
+
+    if (body?.action === 'reorder-blocks') {
+      const stageId = str(body.stageId);
+      const order: string[] = Array.isArray(body.order) ? body.order.map((value: unknown) => str(value)) : [];
+      if (!stageId) return NextResponse.json({ error: 'stageId is required.' }, { status: 400 });
+      const progress = await readProgress();
+      const stages = await readStages(progress.settings.targetLanguage);
+      const stage = stages.find((s) => s.id === stageId);
+      if (!stage || stage.abandoned) return NextResponse.json({ error: 'That route is not active.' }, { status: 400 });
+      const learned = new Set(progress.pieces.map((piece) => piece.korean));
+      const upcoming = stage.blocks.filter((block) => !learned.has(block.korean));
+      if (order.length !== upcoming.length || new Set(order).size !== upcoming.length || order.some((korean) => !upcoming.some((block) => block.korean === korean))) {
+        return NextResponse.json({ error: 'The new order must include each upcoming block exactly once.' }, { status: 400 });
+      }
+      const reordered = order.map((korean) => upcoming.find((block) => block.korean === korean)!);
+      let index = 0;
+      const blocks = stage.blocks.map((block) => learned.has(block.korean) ? block : reordered[index++]);
+      const next = stages.map((item) => item.id === stageId ? { ...item, blocks } : item);
       await writeStages(next, progress.settings.targetLanguage);
       return NextResponse.json({ stages: next });
     }

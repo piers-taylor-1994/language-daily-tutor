@@ -31,6 +31,8 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
   const [addError, setAddError] = useState('');
   const [suggestions, setSuggestions] = useState<Block[] | null>(null);
   const [suggesting, setSuggesting] = useState(false);
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [dropping, setDropping] = useState<string | null>(null);
   const learned = new Set(progress.pieces.map((p) => p.korean));
   const { current, currentLearned, currentTotal, complete } = pathStatus(stages, progress.pieces);
   const leaving = !!current && !complete && currentLearned < currentTotal;
@@ -71,6 +73,20 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
       setError((e as Error).message);
     } finally {
       setSwapping(false);
+    }
+  }
+
+  async function dropBlock(stageId: string, korean: string) {
+    setAddError('');
+    setDropping(korean);
+    try {
+      await post('/api/curriculum', { action: 'remove-block', stageId, korean });
+      await onChanged();
+      setReplacing(null);
+    } catch (e) {
+      setAddError((e as Error).message);
+    } finally {
+      setDropping(null);
     }
   }
 
@@ -126,6 +142,23 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
     }
   }
 
+  async function reorderBlocks(stageId: string, from: string, to: string) {
+    if (from === to) return;
+    const upcoming = current?.blocks.filter((block) => !learned.has(block.korean)).map((block) => block.korean) ?? [];
+    const fromIndex = upcoming.indexOf(from);
+    const toIndex = upcoming.indexOf(to);
+    if (fromIndex < 0 || toIndex < 0) return;
+    upcoming.splice(fromIndex, 1);
+    upcoming.splice(toIndex, 0, from);
+    setDragging(null);
+    try {
+      await post('/api/curriculum', { action: 'reorder-blocks', stageId, order: upcoming });
+      await onChanged();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   async function take(route: Stage) {
     setError('');
     setBusy('choose');
@@ -172,7 +205,16 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
             )}
             <ul className="word-list">
               {current.blocks.map((block) => (
-                <li key={block.korean} className="word-row">
+                <li
+                  key={block.korean}
+                  className={`word-row${dragging === block.korean ? ' dragging' : ''}`}
+                  draggable={!learned.has(block.korean)}
+                  title={learned.has(block.korean) ? undefined : 'Drag to reorder'}
+                  onDragStart={() => setDragging(block.korean)}
+                  onDragOver={(e) => { if (dragging && !learned.has(block.korean)) e.preventDefault(); }}
+                  onDrop={(e) => { e.preventDefault(); if (dragging) reorderBlocks(current.id, dragging, block.korean); }}
+                  onDragEnd={() => setDragging(null)}
+                >
                   <div className="word-emoji">{block.emoji || '🧱'}</div>
                   <div className="word-body">
                     <div className="word-top">
@@ -206,9 +248,14 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
                         {error && <p className="error small">{error}</p>}
                       </form>
                     ) : (
-                      <button className="link" onClick={() => { setReplacing(block.korean); setWant(''); setError(''); }}>
-                        I don&apos;t want to learn this
-                      </button>
+                      <div className="row">
+                        <button className="link" onClick={() => { setReplacing(block.korean); setWant(''); setError(''); }}>
+                          Replace this block
+                        </button>
+                        <button className="link" onClick={() => dropBlock(current.id, block.korean)} disabled={dropping === block.korean}>
+                          {dropping === block.korean ? 'Dropping…' : 'Drop from path'}
+                        </button>
+                      </div>
                     ))}
                   </div>
                   {!learned.has(block.korean) && (
