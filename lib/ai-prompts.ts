@@ -273,11 +273,11 @@ ${input.profile}
 The learner does not want to learn this block: "${input.old.korean}" (${input.old.english}, ${input.old.kind}).
 They want this instead: "${input.want}"
 
-Write the replacement blocks for the route "${input.stage.title}" (${input.stage.summary}). Each must be a single small piece, for example a word, a particle, an ending or a form. Usually this is one block. If the request needs more than one piece, write each piece as its own block.
+Write the replacement blocks for the route "${input.stage.title}" (${input.stage.summary}). Each must be a single small piece, for example a word, a particle, an ending or a form. Usually this is one block. If the request needs more than one piece, write each piece as its own block. The learner's request may be in English or ${lang}; understand the requested meaning, then write every block in the selected target language (${lang}).
 - kind must be one of: ${input.blockKinds.join(', ')}.
 - Include korean, english, ${romanization}, kind, ONE emoji, and a mnemonic (max 14 words) linking how the ${lang} sounds to its meaning.
 - The learner may give ${lang}, English, or both. Fill in whichever is missing and choose the most useful natural form.
-- For Mandarin, use Simplified characters and standard Mandarin. Include Hanyu Pinyin in romanization.
+- For Mandarin, use Simplified characters and standard Mandarin. Include Hanyu Pinyin in romanization. The JSON property is historically named "korean" but its VALUE must be Chinese characters, never Korean or English.
 - ${speechRule}
 - These pieces are already in the course, learned or planned. Do not write any of them: ${JSON.stringify(input.taken)}
 
@@ -296,10 +296,10 @@ export function addBlocksPrompt(input: {
 ${input.profile}
 
 The learner wants to add this to the route "${input.stage.title}" (${input.stage.summary}): "${input.want}"
-Write the blocks needed for that request. Each must be a single small piece, for example a word, a particle, an ending or a form. Usually this is one or two blocks.
+Write the blocks needed for that request. Each must be a single small piece, for example a word, a particle, an ending or a form. Usually this is one or two blocks. The request may be in English or ${lang}; understand its meaning, then write every returned block in the selected target language (${lang}).
 - The learner may give ${lang}, English, or both. Fill in whichever is missing and choose the natural form matching the requested meaning.
 - kind must be one of: ${input.blockKinds.join(', ')}.
-- Include korean, english, ${romanization}, kind, ONE emoji, and a mnemonic (max 14 words) linking sound to meaning. For Mandarin, use Simplified characters and Hanyu Pinyin.
+- Include korean, english, ${romanization}, kind, ONE emoji, and a mnemonic (max 14 words) linking sound to meaning. For Mandarin, use Simplified characters and Hanyu Pinyin. The JSON property is historically named "korean" but its VALUE must be Chinese characters, never Korean or English.
 - ${speechRule}
 - These pieces are already in the course. Do not write any of them: ${JSON.stringify(input.taken)}
 

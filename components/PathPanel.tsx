@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { post } from '@/lib/api';
 import { pathStatus } from '@/lib/path';
+import { LANGUAGES } from '@/lib/languages';
 import type { Block, Progress, Stage } from '@/lib/types';
 import { SpeakButton } from './Speak';
 import { Waiting } from './Waiting';
@@ -35,6 +36,9 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
   const leaving = !!current && !complete && currentLearned < currentTotal;
   // The first unlearned block is the next intro lesson, so it gets the marker.
   const nextUp = current?.blocks.find((block) => !learned.has(block.korean))?.korean;
+  const language = LANGUAGES[progress.settings.targetLanguage];
+  const replacementExample = progress.settings.targetLanguage === 'zh' ? '喝 (drink)' : '마시 (drink)';
+  const addExample = progress.settings.targetLanguage === 'zh' ? '喝茶 (drink tea)' : '마시다 (drink)';
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -191,7 +195,7 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
                           if (want.trim()) replaceBlock(current.id, block.korean);
                         }}
                       >
-                        <p className="small">What do you want to replace it with? <span className="muted">e.g. 마시 (drink)</span></p>
+                        <p className="small">What do you want to replace it with? <span className="muted">e.g. {replacementExample}</span></p>
                         <div className="row">
                           <input className="grow" value={want} onChange={(e) => setWant(e.target.value)} maxLength={200} autoFocus disabled={swapping} />
                           <button type="submit" className="primary" disabled={swapping || !want.trim()}>
@@ -251,7 +255,7 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
               <div className="row">
                 <input
                   className="grow"
-                  placeholder="Suggest a word, e.g. 마시 (drink), or just: let's drink"
+                  placeholder={`Suggest a ${language.name} word, e.g. ${addExample}, or describe what you want in English`}
                   value={suggestion}
                   onChange={(e) => setSuggestion(e.target.value)}
                   maxLength={200}
