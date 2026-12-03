@@ -225,7 +225,7 @@ Return ONLY JSON: {"pattern":{"title":"short English name","korean":"the form as
 }
 
 export function lessonRetryPrompt(prompt: string, validationIssue: string): string {
-  return `${prompt}\n\nYour previous draft failed validation: ${validationIssue}\nRegenerate the complete lesson. This is a new attempt, not a request to repeat or lightly reword your previous draft. For a repeated-pattern error, choose a DIFFERENT target-language phrase and a DIFFERENT English title from every pattern listed in the history above. Check this carefully before returning. Also directly correct the reported issue, ensure the requested target-language building block appears in the pattern, and ensure every required drill is valid.`;
+  return `${prompt}\n\nYour previous draft failed validation: ${validationIssue}\nRegenerate the complete lesson. This is a new attempt, not a request to repeat or lightly reword your previous draft. For a repeated-pattern error, choose a DIFFERENT target-language phrase and a DIFFERENT English title from every pattern listed in the history above. Check this carefully before returning. Return all SIX drills, with six different kinds, valid non-empty prompts and answers, four choices for each picture/choose drill, and at least two word tiles in the build answer (except Chinese, where write word tiles separated by spaces). Directly correct the reported issue, ensure the requested target-language building block appears in the pattern, and ensure every required drill is valid.`;
 }
 
 export function draftRoutesPrompt(input: { language: 'ko' | 'zh'; profile: string; direction: string; known: string[]; taken: string[]; routes: string[]; blockKinds: string[] }): string {

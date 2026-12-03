@@ -121,21 +121,21 @@ export async function POST(request: Request) {
       .flatMap((word) => word.replace(/~/g, '').split(/\s+/))
       .flatMap((token) => token.endsWith('요') && token.length > 1 ? [token, token.slice(0, -1)] : [token])
       .filter(Boolean);
-    const build = async () => {
-      const lesson = validateLesson(await askJson<any>(prompt), plan.mode, plan.block, progress.pieces, allowed, progress, review);
-      if (plan.unit) lesson.learningUnit = { title: plan.unit.title, goal: plan.unit.goal, step: plan.step ?? 1, total: plan.total ?? 1 };
-      return lesson;
-    };
-
-    try {
-      return NextResponse.json(await build());
-    } catch (error) {
-      if (!(error instanceof Error) || !error.message.startsWith('Lesson validation failed:')) throw error;
-      console.warn(error.message);
-      const lesson = validateLesson(await askJson<any>(lessonRetryPrompt(prompt, error.message)), plan.mode, plan.block, progress.pieces, allowed, progress, review);
-      if (plan.unit) lesson.learningUnit = { title: plan.unit.title, goal: plan.unit.goal, step: plan.step ?? 1, total: plan.total ?? 1 };
-      return NextResponse.json(lesson);
+    let retryPrompt = prompt;
+    let lastValidationError: Error | null = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const lesson = validateLesson(await askJson<any>(retryPrompt), plan.mode, plan.block, progress.pieces, allowed, progress, review);
+        if (plan.unit) lesson.learningUnit = { title: plan.unit.title, goal: plan.unit.goal, step: plan.step ?? 1, total: plan.total ?? 1 };
+        return NextResponse.json(lesson);
+      } catch (error) {
+        if (!(error instanceof Error) || !error.message.startsWith('Lesson validation failed:')) throw error;
+        lastValidationError = error;
+        console.warn(`Lesson generation attempt ${attempt + 1} failed validation: ${error.message}`);
+        if (attempt < 2) retryPrompt = lessonRetryPrompt(prompt, error.message);
+      }
     }
+    throw lastValidationError ?? new Error('Lesson generation failed validation.');
   } catch (error) {
     return errorResponse(error, 'Lesson generation');
   }
