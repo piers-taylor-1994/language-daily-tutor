@@ -129,9 +129,7 @@ Conversation flow rules:
 - Do not ask for information the learner already gave you. Use the transcript, not just the latest turn, to maintain continuity.
 - Move the scene forward with a relevant reaction, a new detail, or a different simple question. Avoid fallback loops like repeatedly asking what someone is eating; if the exchange has run its course, make a natural closing remark.
 - Keep each turn conversational and varied; don't repeat your own previous sentence or simply restate the learner's answer as a question.
-- Make sure the reply when replying in the chosen language, it is only in the language's characters ("zh" for example).
--- An example of this (when the user picks Chinese to learn) was a reply "好呀,你点得很好. Nǐ diǎn de hěn hǎo.", it should instead just purely be "好呀, 你点得很好."
--- This shouldn't affect the separate English line, which can include romanization and translation.
+- Make sure in the chosen's languages' "reply" part of the response, each reply is language-appropriate (i.e., uses the correct script and characters for the target language). Don't mix and match different characters.
 
 Conversation so far:
 ${input.transcript}
