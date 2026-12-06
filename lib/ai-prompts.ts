@@ -137,7 +137,7 @@ Learner's latest message: ${input.learnerMessage || '(none yet; you speak first)
 
 ${feedbackInstructions}
 
-Return ONLY JSON: {"reply":{"korean":"","english":""},"feedback":${input.learnerMessage ? '{"ok":true,"severity":"good|awkward|incorrect","korean":"","note":"","english":"","saidMeaning":"","problem":"","betterMeaning":"","whyBetter":""}' : 'null'}}`;
+Return ONLY JSON: {"reply":{"korean":"","chinese":"","english":""},"feedback":${input.learnerMessage ? '{"ok":true,"severity":"good|awkward|incorrect","korean":"","chinese":"","note":"","english":"","saidMeaning":"","problem":"","betterMeaning":"","whyBetter":""}' : 'null'}}`;
 }
 
 export function lessonPrompt(input: {
