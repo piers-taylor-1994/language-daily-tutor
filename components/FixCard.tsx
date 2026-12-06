@@ -3,12 +3,14 @@
 import { useState, type FormEvent } from 'react';
 import { post } from '@/lib/api';
 import type { DeckCard } from '@/lib/types';
+import { useTargetLanguage } from '@/lib/use-target-language';
 import { Waiting } from './Waiting';
 
-type Proposal = { verdict: 'fix' | 'keep'; korean: string; english: string; mnemonic?: string; explanation: string };
+type Proposal = { verdict: 'fix' | 'keep'; target: string; english: string; mnemonic?: string; explanation: string };
 
 // Lets the learner say a card is wrong. The AI proposes a fix, and nothing is saved until they accept it.
 export function FixCard({ card, onSaved }: { card: DeckCard; onSaved: (card: DeckCard) => void }) {
+  const language = useTargetLanguage();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState<'check' | 'save' | null>(null);
@@ -29,7 +31,7 @@ export function FixCard({ card, onSaved }: { card: DeckCard; onSaved: (card: Dec
     setError('');
     try {
       const data = await post<Proposal>('/api/fix-card', {
-        card: { korean: card.korean, english: card.english, mnemonic: card.mnemonic },
+        card: { target: card.target, english: card.english, mnemonic: card.mnemonic },
         correction: text,
       });
       setProposal(data);
@@ -44,14 +46,14 @@ export function FixCard({ card, onSaved }: { card: DeckCard; onSaved: (card: Dec
     setBusy('save');
     setError('');
     try {
-      // Romanization belongs to the old Korean, so drop it if the Korean changed.
-      const romanization = p.korean === card.korean ? card.romanization : undefined;
+      // Romanization belongs to the old target text, so drop it if the text changed.
+      const romanization = p.target === card.target ? card.romanization : undefined;
       await post('/api/progress', {
         action: 'edit-card',
         id: card.id,
-        card: { korean: p.korean, english: p.english, mnemonic: p.mnemonic, romanization, emoji: card.emoji },
+        card: { target: p.target, english: p.english, mnemonic: p.mnemonic, romanization, emoji: card.emoji },
       });
-      onSaved({ ...card, korean: p.korean, english: p.english, mnemonic: p.mnemonic, romanization });
+      onSaved({ ...card, target: p.target, english: p.english, mnemonic: p.mnemonic, romanization });
       close();
     } catch (err) {
       setError((err as Error).message);
@@ -87,7 +89,7 @@ export function FixCard({ card, onSaved }: { card: DeckCard; onSaved: (card: Dec
       {proposal?.verdict === 'fix' && (
         <div className="stack">
           <p className="muted small">Proposed change</p>
-          <div className="korean">{proposal.korean}</div>
+          <div className="target-text" lang={language}>{proposal.target}</div>
           <div className="english">{proposal.english}</div>
           {proposal.mnemonic && <div className="mnemonic">🧠 {proposal.mnemonic}</div>}
           {proposal.explanation && <p className="small">{proposal.explanation}</p>}

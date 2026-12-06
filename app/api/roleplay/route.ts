@@ -2,14 +2,14 @@ import { NextResponse } from 'next/server';
 import { ROLEPLAY_MODEL, askJson, errorResponse } from '@/lib/openai';
 import { roleplayPrompt } from '@/lib/ai-prompts';
 import { readProgress } from '@/lib/progress';
-import { list, str } from '@/lib/validate';
+import { list, str, targetText } from '@/lib/validate';
 import type { ChatTurn, MessageFeedback, RoleplayReply } from '@/lib/types';
 
 export const runtime = 'nodejs';
 
 function validateReply(raw: any, hadLearnerMessage: boolean): RoleplayReply {
-  const reply = { korean: str(raw?.reply?.korean), english: str(raw?.reply?.english) };
-  if (!reply.korean) throw new Error('Roleplay reply was empty.');
+  const reply = { target: targetText(raw?.reply), english: str(raw?.reply?.english) };
+  if (!reply.target) throw new Error('Roleplay reply was empty.');
 
   let feedback: MessageFeedback | null = null;
   if (hadLearnerMessage && raw?.feedback && typeof raw.feedback === 'object') {
@@ -19,7 +19,7 @@ function validateReply(raw: any, hadLearnerMessage: boolean): RoleplayReply {
     feedback = {
       ok: severity !== 'incorrect',
       severity,
-      korean: str(raw.feedback.korean),
+      target: targetText(raw.feedback),
       note: str(raw.feedback.note),
       english: str(raw.feedback.english),
       saidMeaning: str(raw.feedback.saidMeaning),
@@ -35,7 +35,7 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const scenario = body?.scenario;
   const pattern = body?.pattern;
-  if (!str(scenario?.setting) || !str(pattern?.korean)) {
+  if (!str(scenario?.setting) || !targetText(pattern)) {
     return NextResponse.json({ error: 'scenario and pattern are required.' }, { status: 400 });
   }
 
@@ -55,14 +55,14 @@ export async function POST(request: Request) {
       .join('\n') || '(the conversation has just started; you speak first)';
 
     // Words the learner has met. Replies stay close to these so the roleplay is a step up, not a jump.
-    const known = [...progress.pieces.map((p) => p.korean), ...progress.deck.map((c) => c.korean)].slice(-80).join(', ');
+    const known = [...progress.pieces.map((p) => p.target), ...progress.deck.map((c) => c.target)].slice(-80).join(', ');
 
     const prompt = roleplayPrompt({
       settings: progress.settings,
       character: str(scenario.character),
       setting: str(scenario.setting),
       goal: str(scenario.goal),
-      pattern: { korean: str(pattern.korean), english: str(pattern.english) },
+      pattern: { target: targetText(pattern), english: str(pattern.english) },
       known,
       transcript,
       learnerMessage,

@@ -1,5 +1,7 @@
 // Speech input is browser-native; clicked playback uses generated audio with
 // native speech synthesis retained for autoplay calls.
+import { DEFAULT_LANGUAGE, languageLocale, languageName, type LanguageCode } from './languages';
+
 type RecognitionInstance = {
   lang: string;
   interimResults: boolean;
@@ -28,14 +30,14 @@ export function speechInputSupported(): boolean {
 }
 
 // Returns a function that stops listening early.
-export function listenLanguage(language: 'ko' | 'zh', onText: (text: string) => void, onEnd: () => void): () => void {
+export function listenLanguage(language: LanguageCode, onText: (text: string) => void, onEnd: () => void): () => void {
   const Ctor = getRecognitionCtor();
   if (!Ctor) {
     onEnd();
     return () => undefined;
   }
   const recognition = new Ctor();
-  recognition.lang = language === 'zh' ? 'zh-CN' : 'ko-KR';
+  recognition.lang = languageLocale(language);
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
   recognition.onresult = (event) => onText(event.results[0][0].transcript);
@@ -47,7 +49,7 @@ export function listenLanguage(language: 'ko' | 'zh', onText: (text: string) => 
 
 export function speakLanguage(
   text: string,
-  language: 'ko' | 'zh' = 'ko',
+  language: LanguageCode = DEFAULT_LANGUAGE,
   onError?: (message: string) => void,
   onStatus?: (message: string) => void,
 ): void {
@@ -70,7 +72,7 @@ export function speakLanguage(
 
 async function playGeneratedAudio(
   text: string,
-  language: 'ko' | 'zh',
+  language: LanguageCode,
   requestId: number,
   onError?: (message: string) => void,
   onStatus?: (message: string) => void,
@@ -119,7 +121,7 @@ async function playGeneratedAudio(
 
 function speakWithBrowser(
   text: string,
-  language: 'ko' | 'zh',
+  language: LanguageCode,
   onError?: (message: string) => void,
   onStatus?: (message: string) => void,
 ): void {
@@ -157,19 +159,21 @@ function speakWithBrowser(
   if (synthesis.paused) synthesis.resume();
   const utterance = new SpeechSynthesisUtterance(text);
   activeUtterance = utterance;
-  utterance.lang = language === 'zh' ? 'zh-CN' : 'ko-KR';
+  const locale = languageLocale(language);
+  utterance.lang = locale;
   utterance.rate = 0.9;
   const voices = loadedVoices;
-  const voice = voices.find((v) => v.lang.toLowerCase().startsWith(language === 'zh' ? 'zh' : 'ko'));
+  const voicePrefix = locale.split('-')[0].toLowerCase();
+  const voice = voices.find((v) => v.lang.toLowerCase().startsWith(voicePrefix));
   const voicesReport = voices.map((v) => `${v.name} (${v.lang})`).join(', ') || 'none';
-  // Keep ko-KR even when the browser has no explicitly listed Korean voice.
+  // Keep the locale even when the browser has no explicitly listed voice.
   if (voice) utterance.voice = voice;
-  const languageName = language === 'zh' ? 'Mandarin' : 'Korean';
+  const spokenName = languageName(language);
   onStatus?.(voice
-    ? `Chrome selected ${languageName} voice: ${voice.name} (${voice.lang}). Available voices: ${voicesReport}.`
-    : `Chrome reports no ${languageName} voice. Available voices: ${voicesReport}.`);
+    ? `Chrome selected ${spokenName} voice: ${voice.name} (${voice.lang}). Available voices: ${voicesReport}.`
+    : `Chrome reports no ${spokenName} voice. Available voices: ${voicesReport}.`);
   const startTimer = window.setTimeout(() => {
-    onError?.(`Chrome did not start speech playback. ${languageName} voice: ${voice ? `${voice.name} (${voice.lang})` : 'none'}. Available voices: ${voicesReport}.`);
+    onError?.(`Chrome did not start speech playback. ${spokenName} voice: ${voice ? `${voice.name} (${voice.lang})` : 'none'}. Available voices: ${voicesReport}.`);
   }, 4000);
   utterance.onstart = () => {
     window.clearTimeout(startTimer);

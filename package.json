@@ -1,5 +1,5 @@
 {
-  "name": "korean-daily-tutor",
+  "name": "language-daily-tutor",
   "private": true,
   "scripts": {
     "dev": "next dev",

@@ -1,0 +1,136 @@
+{
+  "stages": [
+    {
+      "id": "starter-zh",
+      "title": "Mandarin starter",
+      "summary": "Start with greetings and useful everyday words, then build your own learning path.",
+      "units": [
+        {
+          "title": "Your first words",
+          "goal": "Greet people and introduce yourself in Mandarin.",
+          "blocks": [
+            "你好",
+            "谢谢"
+          ]
+        },
+        {
+          "title": "Your added lessons",
+          "goal": "Practice the building blocks you chose in a useful conversation.",
+          "blocks": [
+            "爱",
+            "土豆"
+          ]
+        }
+      ],
+      "blocks": [
+        {
+          "english": "hello",
+          "romanization": "nǐ hǎo",
+          "kind": "word",
+          "emoji": "👋",
+          "target": "你好"
+        },
+        {
+          "english": "to eat",
+          "romanization": "chī",
+          "kind": "verb",
+          "emoji": "🍽️",
+          "target": "吃"
+        },
+        {
+          "english": "thank you",
+          "romanization": "xièxie",
+          "kind": "word",
+          "emoji": "🙏",
+          "target": "谢谢"
+        },
+        {
+          "english": "good; well",
+          "romanization": "hǎo",
+          "kind": "word",
+          "emoji": "👍",
+          "target": "好"
+        },
+        {
+          "english": "you",
+          "romanization": "nǐ",
+          "kind": "pronoun",
+          "emoji": "👉",
+          "target": "你"
+        },
+        {
+          "english": "not; no",
+          "romanization": "bù",
+          "kind": "form",
+          "emoji": "🚫",
+          "target": "不"
+        },
+        {
+          "english": "yes/no question particle",
+          "romanization": "ma",
+          "kind": "particle",
+          "emoji": "❓",
+          "target": "吗"
+        },
+        {
+          "english": "to like",
+          "romanization": "xǐhuan",
+          "kind": "verb",
+          "emoji": "😍",
+          "target": "喜欢"
+        },
+        {
+          "english": "to drink",
+          "romanization": "hē",
+          "kind": "verb",
+          "emoji": "🥤",
+          "target": "喝"
+        },
+        {
+          "english": "water",
+          "romanization": "shuǐ",
+          "kind": "noun",
+          "emoji": "💧",
+          "target": "水"
+        },
+        {
+          "english": "tea",
+          "romanization": "chá",
+          "kind": "noun",
+          "emoji": "🍵",
+          "target": "茶"
+        },
+        {
+          "english": "please",
+          "romanization": "qǐng",
+          "kind": "word",
+          "emoji": "✨",
+          "target": "请"
+        },
+        {
+          "english": "to want; would like",
+          "romanization": "xiǎng",
+          "kind": "verb",
+          "emoji": "💭",
+          "target": "想"
+        },
+        {
+          "english": "potato",
+          "romanization": "tǔdòu",
+          "kind": "noun",
+          "emoji": "🥔",
+          "mnemonic": "土 sounds like ‘to’; dirt-bean grows underground: potato.",
+          "target": "土豆"
+        },
+        {
+          "english": "love",
+          "romanization": "ài",
+          "kind": "verb",
+          "emoji": "❤️",
+          "mnemonic": "‘Eye’ sees someone you love: ài = love.",
+          "target": "爱"
+        }
+      ]
+    }
+  ]
+}

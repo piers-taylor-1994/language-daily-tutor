@@ -1,10 +1,11 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { languageName, type LanguageCode } from '@/lib/languages';
 import { listenLanguage, speakLanguage, speechInputSupported } from '@/lib/speech';
 import { useTargetLanguage } from '@/lib/use-target-language';
 
-export function SpeakButton({ text, language: requestedLanguage }: { text: string; language?: 'ko' | 'zh' }) {
+export function SpeakButton({ text, language: requestedLanguage }: { text: string; language?: LanguageCode }) {
   const savedLanguage = useTargetLanguage();
   const language = requestedLanguage ?? savedLanguage;
   const [error, setError] = useState('');
@@ -20,7 +21,7 @@ export function SpeakButton({ text, language: requestedLanguage }: { text: strin
   );
 }
 
-export function MicButton({ onText, disabled, language: requestedLanguage }: { onText: (text: string) => void; disabled?: boolean; language?: 'ko' | 'zh' }) {
+export function MicButton({ onText, disabled, language: requestedLanguage }: { onText: (text: string) => void; disabled?: boolean; language?: LanguageCode }) {
   const savedLanguage = useTargetLanguage();
   const language = requestedLanguage ?? savedLanguage;
   const [listening, setListening] = useState(false);
@@ -53,7 +54,7 @@ export function MicButton({ onText, disabled, language: requestedLanguage }: { o
       onClick={toggle}
       disabled={disabled}
       aria-label={listening ? 'Stop listening' : 'Speak your answer'}
-      title={listening ? 'Stop listening' : `Speak your answer (${language === 'zh' ? 'Mandarin' : 'Korean'})`}
+      title={listening ? 'Stop listening' : `Speak your answer (${languageName(language)})`}
     >
       {listening ? '⏹' : '🎙️'}
     </button>

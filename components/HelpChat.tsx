@@ -131,7 +131,7 @@ export function HelpChat() {
                     ask();
                   }
                 }}
-                placeholder="e.g. Is 친구랑 correct here?"
+                placeholder="e.g. Is this word correct here?"
                 disabled={busy}
               />
               <button className="primary" type="submit" disabled={busy || !question.trim()}>Ask</button>

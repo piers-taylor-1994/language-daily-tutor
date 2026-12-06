@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { post } from '@/lib/api';
 import { pathStatus } from '@/lib/path';
-import { LANGUAGES } from '@/lib/languages';
+import { languageDefinition } from '@/lib/languages';
 import type { Block, Progress, Stage } from '@/lib/types';
 import { SpeakButton } from './Speak';
 import { Waiting } from './Waiting';
@@ -12,7 +12,7 @@ type Props = {
   stages: Stage[];
   progress: Progress;
   onChanged: () => Promise<unknown>;
-  onRepeat: (korean: string) => void;
+  onRepeat: (target: string) => void;
   onClose: () => void;
 };
 
@@ -33,14 +33,15 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
   const [suggesting, setSuggesting] = useState(false);
   const [dragging, setDragging] = useState<string | null>(null);
   const [dropping, setDropping] = useState<string | null>(null);
-  const learned = new Set(progress.pieces.map((p) => p.korean));
+  const learned = new Set(progress.pieces.map((p) => p.target));
   const { current, currentLearned, currentTotal, complete } = pathStatus(stages, progress.pieces);
   const leaving = !!current && !complete && currentLearned < currentTotal;
   // The first unlearned block is the next intro lesson, so it gets the marker.
-  const nextUp = current?.blocks.find((block) => !learned.has(block.korean))?.korean;
-  const language = LANGUAGES[progress.settings.targetLanguage];
-  const replacementExample = progress.settings.targetLanguage === 'zh' ? '喝 (drink)' : '마시 (drink)';
-  const addExample = progress.settings.targetLanguage === 'zh' ? '喝茶 (drink tea)' : '마시다 (drink)';
+  const nextUp = current?.blocks.find((block) => !learned.has(block.target))?.target;
+  const language = languageDefinition(progress.settings.targetLanguage);
+  const wordExample = language.promptExamples.word.split('=')[0].trim();
+  const replacementExample = wordExample;
+  const addExample = wordExample;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -61,11 +62,11 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
     }
   }
 
-  async function replaceBlock(stageId: string, korean: string) {
+  async function replaceBlock(stageId: string, target: string) {
     setError('');
     setSwapping(true);
     try {
-      await post('/api/curriculum', { action: 'replace-block', stageId, korean, request: want.trim() });
+      await post('/api/curriculum', { action: 'replace-block', stageId, target, request: want.trim() });
       await onChanged();
       setReplacing(null);
       setWant('');
@@ -76,11 +77,11 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
     }
   }
 
-  async function dropBlock(stageId: string, korean: string) {
+  async function dropBlock(stageId: string, target: string) {
     setAddError('');
-    setDropping(korean);
+    setDropping(target);
     try {
-      await post('/api/curriculum', { action: 'remove-block', stageId, korean });
+      await post('/api/curriculum', { action: 'remove-block', stageId, target });
       await onChanged();
       setReplacing(null);
     } catch (e) {
@@ -122,7 +123,7 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
     setAdding(true);
     try {
       await post('/api/curriculum', { action: 'add-block', stageId: current?.id, block });
-      setSuggestions((items) => items?.filter((item) => item.korean !== block.korean) ?? []);
+      setSuggestions((items) => items?.filter((item) => item.target !== block.target) ?? []);
       await onChanged();
     } catch (e) {
       setAddError((e as Error).message);
@@ -132,10 +133,10 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
   }
 
   // Moves an unlearned block one place up or down among the upcoming blocks.
-  async function moveBlock(stageId: string, korean: string, direction: 'up' | 'down') {
+  async function moveBlock(stageId: string, target: string, direction: 'up' | 'down') {
     setError('');
     try {
-      await post('/api/curriculum', { action: 'move-block', stageId, korean, direction });
+      await post('/api/curriculum', { action: 'move-block', stageId, target, direction });
       await onChanged();
     } catch (e) {
       setError((e as Error).message);
@@ -144,7 +145,7 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
 
   async function reorderBlocks(stageId: string, from: string, to: string) {
     if (from === to) return;
-    const upcoming = current?.blocks.filter((block) => !learned.has(block.korean)).map((block) => block.korean) ?? [];
+    const upcoming = current?.blocks.filter((block) => !learned.has(block.target)).map((block) => block.target) ?? [];
     const fromIndex = upcoming.indexOf(from);
     const toIndex = upcoming.indexOf(to);
     if (fromIndex < 0 || toIndex < 0) return;
@@ -190,10 +191,10 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
             {current.units && current.units.length > 0 && (
               <div className="path-units">
                 {current.units.map((unit, index) => {
-                  const unitBlocks = unit.blocks.filter((korean) => current.blocks.some((block) => block.korean === korean));
-                  const completed = unitBlocks.filter((korean) => learned.has(korean)).length;
-                  const activeUnit = unitBlocks.some((korean) => !learned.has(korean))
-                    && !current.units!.slice(0, index).some((previous) => previous.blocks.some((korean) => !learned.has(korean)));
+                  const unitBlocks = unit.blocks.filter((target) => current.blocks.some((block) => block.target === target));
+                  const completed = unitBlocks.filter((target) => learned.has(target)).length;
+                  const activeUnit = unitBlocks.some((target) => !learned.has(target))
+                    && !current.units!.slice(0, index).some((previous) => previous.blocks.some((target) => !learned.has(target)));
                   return (
                     <div className={`path-unit${activeUnit ? ' active' : completed === unitBlocks.length ? ' complete' : ''}`} key={unit.title}>
                       <div className="panel-head"><strong>{unit.title}</strong><span className="muted small">{completed}/{unitBlocks.length}</span></div>
@@ -206,35 +207,35 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
             <ul className="word-list">
               {current.blocks.map((block) => (
                 <li
-                  key={block.korean}
-                  className={`word-row${dragging === block.korean ? ' dragging' : ''}`}
-                  draggable={!learned.has(block.korean)}
-                  title={learned.has(block.korean) ? undefined : 'Drag to reorder'}
-                  onDragStart={() => setDragging(block.korean)}
-                  onDragOver={(e) => { if (dragging && !learned.has(block.korean)) e.preventDefault(); }}
-                  onDrop={(e) => { e.preventDefault(); if (dragging) reorderBlocks(current.id, dragging, block.korean); }}
+                  key={block.target}
+                  className={`word-row${dragging === block.target ? ' dragging' : ''}`}
+                  draggable={!learned.has(block.target)}
+                  title={learned.has(block.target) ? undefined : 'Drag to reorder'}
+                  onDragStart={() => setDragging(block.target)}
+                  onDragOver={(e) => { if (dragging && !learned.has(block.target)) e.preventDefault(); }}
+                  onDrop={(e) => { e.preventDefault(); if (dragging) reorderBlocks(current.id, dragging, block.target); }}
                   onDragEnd={() => setDragging(null)}
                 >
                   <div className="word-emoji">{block.emoji || '🧱'}</div>
                   <div className="word-body">
                     <div className="word-top">
-                      <strong className="korean">{block.korean}</strong>
+                      <strong className="target-text" lang={progress.settings.targetLanguage}>{block.target}</strong>
                       <span className="muted small">{block.english}</span>
-                      {learned.has(block.korean) && <span className="stage solid">Learned</span>}
-                      {block.korean === nextUp && <span className="stage learning">Next up</span>}
+                      {learned.has(block.target) && <span className="stage solid">Learned</span>}
+                      {block.target === nextUp && <span className="stage learning">Next up</span>}
                     </div>
                     {block.mnemonic && <div className="mnemonic small">🧠 {block.mnemonic}</div>}
-                    {learned.has(block.korean) && (
-                      <button className="link" onClick={() => { onRepeat(block.korean); onClose(); }}>
+                    {learned.has(block.target) && (
+                      <button className="link" onClick={() => { onRepeat(block.target); onClose(); }}>
                         Repeat lesson
                       </button>
                     )}
-                    {replacing === block.korean && (
+                    {replacing === block.target && (
                       <form
                         className="stack"
                         onSubmit={(e) => {
                           e.preventDefault();
-                          if (want.trim()) replaceBlock(current.id, block.korean);
+                          if (want.trim()) replaceBlock(current.id, block.target);
                         }}
                       >
                         <p className="small">What do you want to replace it with? <span className="muted">e.g. {replacementExample}</span></p>
@@ -250,23 +251,23 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
                     )}
                   </div>
                   <div className="path-row-actions">
-                    {!learned.has(block.korean) && (
+                    {!learned.has(block.target) && (
                       <>
-                        {replacing !== block.korean && (
+                        {replacing !== block.target && (
                           <>
-                            <button className="path-edit-button replace" onClick={() => { setReplacing(block.korean); setWant(''); setError(''); }}>
+                            <button className="path-edit-button replace" onClick={() => { setReplacing(block.target); setWant(''); setError(''); }}>
                               <span aria-hidden="true">↻</span> Replace
                             </button>
-                            <button className="path-edit-button drop" onClick={() => dropBlock(current.id, block.korean)} disabled={dropping === block.korean}>
-                              <span aria-hidden="true">{dropping === block.korean ? '…' : '×'}</span> {dropping === block.korean ? 'Dropping…' : 'Drop'}
+                            <button className="path-edit-button drop" onClick={() => dropBlock(current.id, block.target)} disabled={dropping === block.target}>
+                              <span aria-hidden="true">{dropping === block.target ? '…' : '×'}</span> {dropping === block.target ? 'Dropping…' : 'Drop'}
                             </button>
                           </>
                         )}
-                        <button className="icon-btn" aria-label={`Move ${block.korean} up`} onClick={() => moveBlock(current.id, block.korean, 'up')}>▲</button>
-                        <button className="icon-btn" aria-label={`Move ${block.korean} down`} onClick={() => moveBlock(current.id, block.korean, 'down')}>▼</button>
+                        <button className="icon-btn" aria-label={`Move ${block.target} up`} onClick={() => moveBlock(current.id, block.target, 'up')}>▲</button>
+                        <button className="icon-btn" aria-label={`Move ${block.target} down`} onClick={() => moveBlock(current.id, block.target, 'down')}>▼</button>
                       </>
                     )}
-                    <SpeakButton text={block.korean} />
+                    <SpeakButton text={block.target} />
                   </div>
                 </li>
               ))}
@@ -286,9 +287,9 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
                 <button onClick={getSuggestions} disabled={suggesting}>{suggesting ? 'Thinking…' : suggestions ? 'Refresh' : 'Suggest some'}</button>
               </div>
               {suggestions?.map((block) => (
-                <div className="suggestion-card" key={block.korean}>
+                <div className="suggestion-card" key={block.target}>
                   <span className="word-emoji">{block.emoji || '💡'}</span>
-                  <div className="word-body"><strong className="korean">{block.korean}</strong><span className="muted small">{block.english}</span>{block.mnemonic && <span className="muted small">🧠 {block.mnemonic}</span>}</div>
+                  <div className="word-body"><strong className="target-text" lang={progress.settings.targetLanguage}>{block.target}</strong><span className="muted small">{block.english}</span>{block.mnemonic && <span className="muted small">🧠 {block.mnemonic}</span>}</div>
                   <button className="primary" onClick={() => addSuggestion(block)} disabled={adding}>Add lesson</button>
                 </div>
               ))}
@@ -343,7 +344,7 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
             <p className="muted small">{route.summary}</p>
             <div className="learned-chips">
               {route.blocks.map((block) => (
-                <span key={block.korean} className="pill">{block.emoji} {block.korean} — {block.english}</span>
+                <span key={block.target} className="pill">{block.emoji} {block.target} — {block.english}</span>
               ))}
             </div>
             <button className="primary" onClick={() => take(route)} disabled={busy !== null}>

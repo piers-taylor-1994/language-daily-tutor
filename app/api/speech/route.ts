@@ -1,12 +1,14 @@
 import OpenAI from 'openai';
 import { NextResponse } from 'next/server';
+import { isLanguageCode, languageDefinition, languageName } from '@/lib/languages';
 
 export const runtime = 'nodejs';
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const text = typeof body?.text === 'string' ? body.text.trim().slice(0, 1000) : '';
-  const language = body?.language === 'zh' ? 'zh' : 'ko';
+  const language = body?.language;
+  if (!isLanguageCode(language)) return NextResponse.json({ error: 'A supported language code is required.' }, { status: 400 });
   if (!text) return NextResponse.json({ error: 'Text is required.' }, { status: 400 });
 
   const apiKey = process.env.OPENAI_API_KEY;
@@ -18,9 +20,7 @@ export async function POST(request: Request) {
       model: 'gpt-4o-mini-tts',
       voice: 'coral',
       input: text,
-      instructions: language === 'zh'
-        ? 'Speak the Simplified Mandarin Chinese text naturally and clearly in standard mainland Chinese. Do not translate it.'
-        : 'Speak the Korean text naturally and clearly, with a standard young female Seoul Korean accent. Do not translate it.',
+      instructions: languageDefinition(language).speechGuidance,
       response_format: 'mp3',
       speed: 0.8,
     });
@@ -32,6 +32,6 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error('Speech generation failed:', error);
-    return NextResponse.json({ error: `${language === 'zh' ? 'Mandarin' : 'Korean'} audio generation failed.` }, { status: 502 });
+    return NextResponse.json({ error: `${languageName(language)} audio generation failed.` }, { status: 502 });
   }
 }

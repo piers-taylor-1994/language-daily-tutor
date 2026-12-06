@@ -5,6 +5,7 @@ import { XP } from '@/lib/game';
 import { isCorrect, shuffle } from '@/lib/normalize';
 import { playSfx } from '@/lib/sfx';
 import { speakLanguage } from '@/lib/speech';
+import { languageDefinition, languageName } from '@/lib/languages';
 import { useTargetLanguage } from '@/lib/use-target-language';
 import type { Vocab } from '@/lib/types';
 
@@ -49,6 +50,7 @@ export function GameRound({ kind, vocab, onDone }: GameProps & { kind: GameKind 
 }
 
 function WriteGame({ vocab, onDone }: GameProps) {
+  const language = useTargetLanguage();
   const rounds = useMemo(() => shuffle(vocab).slice(0, ROUNDS), [vocab]);
   const [index, setIndex] = useState(0);
   const [typed, setTyped] = useState('');
@@ -60,7 +62,7 @@ function WriteGame({ vocab, onDone }: GameProps) {
 
   function check() {
     if (checked !== null) return;
-    const ok = isCorrect(typed, round.korean, []);
+    const ok = isCorrect(typed, round.target, [], language);
     setChecked(ok);
     if (ok) {
       playSfx('correct');
@@ -80,10 +82,10 @@ function WriteGame({ vocab, onDone }: GameProps) {
     <div className="emoji-big">{round.emoji}</div>
     <div className="english">{round.english}</div>
     <form className="row" onSubmit={(event) => { event.preventDefault(); if (typed.trim()) check(); }}>
-      <input className="grow" value={typed} onChange={(event) => setTyped(event.target.value)} placeholder="Type the Korean" disabled={checked !== null} autoFocus />
+      <input className="grow" value={typed} onChange={(event) => setTyped(event.target.value)} placeholder={`Type the ${languageName(language)}`} disabled={checked !== null} autoFocus dir={languageDefinition(language).direction} />
       {checked === null && <button className="primary" type="submit" disabled={!typed.trim()}>Check</button>}
     </form>
-    {checked !== null && <div className={`feedback ${checked ? 'good pop' : 'bad shake'}`}><strong>{checked ? `Correct! +${XP.correct} XP` : 'Not quite.'}</strong><div className="korean">{round.korean} = {round.english}</div><button className="primary" onClick={next}>{index === rounds.length - 1 ? 'Finish game' : 'Next'}</button></div>}
+    {checked !== null && <div className={`feedback ${checked ? 'good pop' : 'bad shake'}`}><strong>{checked ? `Correct! +${XP.correct} XP` : 'Not quite.'}</strong><div className="target-text" lang={language}>{round.target} = {round.english}</div><button className="primary" onClick={next}>{index === rounds.length - 1 ? 'Finish game' : 'Next'}</button></div>}
     <div className="muted small">+{xp} XP so far</div>
   </div>;
 }
@@ -94,7 +96,7 @@ function MemoryMatch({ vocab, onDone }: GameProps) {
   const pairs = useMemo(() => shuffle(vocab).slice(0, ROUNDS), [vocab]);
   const tiles = useMemo(
     () => shuffle(pairs.flatMap((v, pairId) => [
-      { key: `${pairId}-ko`, pairId, lang: 'ko' as const, label: v.korean, emoji: v.emoji },
+      { key: `${pairId}-target`, pairId, lang: 'target' as const, label: v.target, emoji: v.emoji },
       { key: `${pairId}-en`, pairId, lang: 'en' as const, label: v.english, emoji: v.emoji },
     ])),
     [pairs],
@@ -148,7 +150,7 @@ function MemoryMatch({ vocab, onDone }: GameProps) {
               {shown ? (
                 <>
                   <span className="emoji">{t.emoji}</span>
-                  <span className={t.lang === 'ko' ? 'korean' : 'english'}>{t.label}</span>
+                  <span className={t.lang === 'target' ? 'target-text' : 'english'}>{t.label}</span>
                 </>
               ) : (
                 '❓'
@@ -173,7 +175,7 @@ function QuizGame({ mode, vocab, onDone }: GameProps & { mode: QuizMode }) {
   const language = useTargetLanguage();
   const rounds = useMemo(() => {
     return shuffle(vocab).slice(0, ROUNDS).map((target) => {
-      const distractors = shuffle(vocab.filter((v) => v.korean !== target.korean)).slice(0, 3);
+      const distractors = shuffle(vocab.filter((v) => v.target !== target.target)).slice(0, 3);
       return { target, options: shuffle([target, ...distractors]) };
     });
   }, [vocab]);
@@ -187,13 +189,13 @@ function QuizGame({ mode, vocab, onDone }: GameProps & { mode: QuizMode }) {
 
   // Listening round: say the word when each question appears.
   useEffect(() => {
-    if (mode === 'listen' && round) speakLanguage(round.target.korean, language);
+    if (mode === 'listen' && round) speakLanguage(round.target.target, language);
   }, [index, mode, round]);
 
   function pick(option: Vocab) {
     if (picked !== null) return;
-    setPicked(option.korean);
-    if (option.korean === round.target.korean) {
+    setPicked(option.target);
+    if (option.target === round.target.target) {
       playSfx('correct');
       setXp((x) => x + XP.correct);
       setLearned((l) => [...l, round.target]);
@@ -211,7 +213,7 @@ function QuizGame({ mode, vocab, onDone }: GameProps & { mode: QuizMode }) {
     setIndex(index + 1);
   }
 
-  const labelOf = (v: Vocab) => (mode === 'wordToPicture' ? v.emoji : mode === 'pictureToWord' ? v.korean : v.english);
+  const labelOf = (v: Vocab) => (mode === 'wordToPicture' ? v.emoji : mode === 'pictureToWord' ? v.target : v.english);
   const isEmoji = mode === 'wordToPicture';
   const answered = picked !== null;
 
@@ -222,23 +224,23 @@ function QuizGame({ mode, vocab, onDone }: GameProps & { mode: QuizMode }) {
 
       {mode === 'wordToPicture' && (
         <>
-          <div className="korean-big">{round.target.korean}</div>
+          <div className="target-big" lang={language}>{round.target.target}</div>
           {round.target.romanization && <div className="romanization">{round.target.romanization}</div>}
         </>
       )}
       {mode === 'pictureToWord' && <div className="emoji-big">{round.target.emoji}</div>}
       {mode === 'listen' && (
-          <button className="listen-btn" onClick={() => speakLanguage(round.target.korean, language)} aria-label="Play the word again">🔊</button>
+          <button className="listen-btn" onClick={() => speakLanguage(round.target.target, language)} aria-label="Play the word again">🔊</button>
       )}
 
       <div className="choices">
         {round.options.map((option) => {
           const state = answered
-            ? option.korean === round.target.korean ? 'correct' : option.korean === picked ? 'wrong' : ''
+            ? option.target === round.target.target ? 'correct' : option.target === picked ? 'wrong' : ''
             : '';
           return (
             <button
-              key={option.korean}
+              key={option.target}
               className={`choice${isEmoji ? ' emoji-choice' : ''} ${state}`}
               disabled={answered}
               onClick={() => pick(option)}
@@ -250,9 +252,9 @@ function QuizGame({ mode, vocab, onDone }: GameProps & { mode: QuizMode }) {
       </div>
 
       {answered && (
-        <div className={`feedback ${picked === round.target.korean ? 'good pop' : 'bad shake'}`}>
-          <strong>{picked === round.target.korean ? `Yes! +${XP.correct} XP` : 'Not this time.'}</strong>
-          <div className="korean">{round.target.korean} = {round.target.english}</div>
+        <div className={`feedback ${picked === round.target.target ? 'good pop' : 'bad shake'}`}>
+          <strong>{picked === round.target.target ? `Yes! +${XP.correct} XP` : 'Not this time.'}</strong>
+          <div className="target-text" lang={language}>{round.target.target} = {round.target.english}</div>
           <button className="primary" onClick={next}>{isLast ? 'Finish game' : 'Next'}</button>
         </div>
       )}
@@ -274,7 +276,7 @@ function SpeedRound({ vocab, onDone }: GameProps) {
 
   const target = deck[index % deck.length];
   const options = useMemo(
-    () => shuffle([target, ...shuffle(vocab.filter((v) => v.korean !== target.korean)).slice(0, 3)]),
+    () => shuffle([target, ...shuffle(vocab.filter((v) => v.target !== target.target)).slice(0, 3)]),
     [target, vocab],
   );
 
@@ -304,11 +306,11 @@ function SpeedRound({ vocab, onDone }: GameProps) {
 
   function answer(option: Vocab) {
     if (picked !== null || msLeft === 0) return;
-    setPicked(option.korean);
-    if (option.korean === target.korean) {
+    setPicked(option.target);
+    if (option.target === target.target) {
       playSfx('correct');
       setXp((x) => x + XP.speed);
-      setLearned((l) => (l.some((v) => v.korean === target.korean) ? l : [...l, target]));
+      setLearned((l) => (l.some((v) => v.target === target.target) ? l : [...l, target]));
     } else {
       playSfx('wrong');
     }
@@ -318,14 +320,14 @@ function SpeedRound({ vocab, onDone }: GameProps) {
     <div className="game">
       <GameHead kind="speed" />
       <div className="timer"><span style={{ width: `${(msLeft / SPEED_MS) * 100}%` }} /></div>
-      <div className="korean-big">{target.korean}</div>
+      <div className="target-big">{target.target}</div>
       <div className="choices">
         {options.map((option) => {
           const state = picked !== null
-            ? option.korean === target.korean ? 'correct' : option.korean === picked ? 'wrong' : ''
+            ? option.target === target.target ? 'correct' : option.target === picked ? 'wrong' : ''
             : '';
           return (
-            <button key={option.korean} className={`choice ${state}`} disabled={picked !== null || msLeft === 0} onClick={() => answer(option)}>
+            <button key={option.target} className={`choice ${state}`} disabled={picked !== null || msLeft === 0} onClick={() => answer(option)}>
               {option.english}
             </button>
           );

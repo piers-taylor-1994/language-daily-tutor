@@ -5,6 +5,7 @@ import type { DeckCard, Progress } from '@/lib/types';
 import { FixCard } from './FixCard';
 import { SpeakButton } from './Speak';
 import { useTargetLanguage } from '@/lib/use-target-language';
+import { languageDefinition } from '@/lib/languages';
 
 type Tab = 'blocks' | 'words' | 'lessons';
 
@@ -33,8 +34,8 @@ export function Library({ progress, onClose }: { progress: Progress; onClose: ()
     const q = query.trim().toLowerCase();
     return progress.deck
       .map((c) => edited[c.id] ?? c)
-      .sort((a, b) => b.addedOn.localeCompare(a.addedOn) || a.korean.localeCompare(b.korean))
-      .filter((c) => !q || c.korean.includes(q) || c.english.toLowerCase().includes(q) || (c.romanization ?? '').toLowerCase().includes(q));
+      .sort((a, b) => b.addedOn.localeCompare(a.addedOn) || a.target.localeCompare(b.target))
+      .filter((c) => !q || c.target.toLowerCase().includes(q) || c.english.toLowerCase().includes(q) || (c.romanization ?? '').toLowerCase().includes(q));
   }, [progress.deck, query, edited]);
 
   const lessons = useMemo(() => [...progress.sessions].reverse(), [progress.sessions]);
@@ -65,11 +66,11 @@ export function Library({ progress, onClose }: { progress: Progress; onClose: ()
             {progress.pieces.length === 0 && <p className="muted">Finish a new building block quest and it will appear here.</p>}
             <ul className="word-list">
               {progress.pieces.map((piece) => (
-                <li key={piece.korean} className="word-row">
+                <li key={piece.target} className="word-row">
                   <div className="word-emoji">{piece.emoji || '🧱'}</div>
                   <div className="word-body">
                     <div className="word-top">
-                      <strong className="korean">{piece.korean}</strong>
+                      <strong className="target-text" lang={language}>{piece.target}</strong>
                       {piece.romanization && <span className="muted small">{piece.romanization}</span>}
                       <span className="pill">{piece.kind}</span>
                     </div>
@@ -77,7 +78,7 @@ export function Library({ progress, onClose }: { progress: Progress; onClose: ()
                     {piece.mnemonic && <div className="mnemonic small">🧠 {piece.mnemonic}</div>}
                     <div className="muted small">Learned {piece.addedOn}</div>
                   </div>
-                  <SpeakButton text={piece.korean} />
+                  <SpeakButton text={piece.target} />
                 </li>
               ))}
             </ul>
@@ -86,7 +87,7 @@ export function Library({ progress, onClose }: { progress: Progress; onClose: ()
 
         {tab === 'words' && (
           <>
-            <input placeholder={`Search ${language === 'zh' ? 'Chinese' : 'Korean'}, English or ${language === 'zh' ? 'pinyin' : 'romanization'}`} value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input placeholder={`Search ${languageDefinition(language).name}, English or ${languageDefinition(language).romanization}`} value={query} onChange={(e) => setQuery(e.target.value)} />
             {words.length === 0 && (
               <p className="muted">{progress.deck.length ? 'Nothing matches that search.' : 'Finish a quest and your words will appear here.'}</p>
             )}
@@ -98,7 +99,7 @@ export function Library({ progress, onClose }: { progress: Progress; onClose: ()
                     <div className="word-emoji">{card.emoji || '✨'}</div>
                     <div className="word-body">
                       <div className="word-top">
-                        <strong className="korean">{card.korean}</strong>
+                        <strong className="target-text" lang={language}>{card.target}</strong>
                         {card.romanization && <span className="muted small">{card.romanization}</span>}
                         <span className={`stage ${stage.className}`}>{stage.label}</span>
                       </div>
@@ -107,7 +108,7 @@ export function Library({ progress, onClose }: { progress: Progress; onClose: ()
                       <div className="muted small">Added {card.addedOn} · reviewed {card.reps}×{card.lapses ? ` · missed ${card.lapses}×` : ''}</div>
                       <FixCard card={card} onSaved={(c) => setEdited((e) => ({ ...e, [c.id]: c }))} />
                     </div>
-                    <SpeakButton text={card.korean} />
+                    <SpeakButton text={card.target} />
                   </li>
                 );
               })}
@@ -124,7 +125,7 @@ export function Library({ progress, onClose }: { progress: Progress; onClose: ()
                   <div className="panel-head">
                     <div>
                       <strong>{s.patternTitle}</strong>
-                      {s.patternKorean && <span className="korean"> · {s.patternKorean}</span>}
+                      {s.patternTarget && <span className="target-text" lang={language}> · {s.patternTarget}</span>}
                     </div>
                     <span className="muted small">{s.date}</span>
                   </div>
@@ -139,7 +140,7 @@ export function Library({ progress, onClose }: { progress: Progress; onClose: ()
                   {s.summary.phrases?.length > 0 && (
                     <div className="row small">
                       {s.summary.phrases.map((p) => (
-                        <span key={p.korean} className="pill">{p.emoji ? `${p.emoji} ` : ''}{p.korean} — {p.english}</span>
+                        <span key={p.target} className="pill">{p.emoji ? `${p.emoji} ` : ''}{p.target} — {p.english}</span>
                       ))}
                     </div>
                   )}

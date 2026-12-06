@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { post } from '@/lib/api';
 import { XP } from '@/lib/game';
 import { isCorrect, shuffle } from '@/lib/normalize';
+import { languageDefinition, languageInputPlaceholder, languageWritingPrompt } from '@/lib/languages';
 import { playSfx } from '@/lib/sfx';
 import type { DeckCard } from '@/lib/types';
 import { FixCard } from './FixCard';
@@ -12,7 +13,7 @@ import { useTargetLanguage } from '@/lib/use-target-language';
 
 // flip: see the answer and self-grade (new cards)
 // choose: pick the English meaning from three options (learning cards)
-// type: write the Korean from English, no hints (mature cards, or strict mode)
+// type: write the target text from English, no hints (mature cards, or strict mode)
 type Mode = 'flip' | 'choose' | 'type';
 type Queued = { card: DeckCard; mode: Mode; options: string[] };
 
@@ -97,8 +98,8 @@ export function ReviewPhase({ cards, deck, strict, onDone }: Props) {
       {mode === 'flip' && (
         <div className="memory-card">
           {card.emoji && <div className="emoji-big">{card.emoji}</div>}
-          <div className="korean-big">{card.korean}</div>
-          <SpeakButton text={card.korean} />
+          <div className="target-big" lang={language}>{card.target}</div>
+          <SpeakButton text={card.target} />
           {revealed ? (
             <>
               {card.romanization && <div className="romanization">{card.romanization}</div>}
@@ -118,7 +119,7 @@ export function ReviewPhase({ cards, deck, strict, onDone }: Props) {
       {mode === 'choose' && (
         <div className="drill">
           {card.emoji && <div className="emoji-big">{card.emoji}</div>}
-          <div className="korean-big">{card.korean}</div>
+          <div className="target-big" lang={language}>{card.target}</div>
           <p className="muted">What does it mean?</p>
           <div className="choices">
             {options.map((option) => {
@@ -140,14 +141,14 @@ export function ReviewPhase({ cards, deck, strict, onDone }: Props) {
           className="drill"
           onSubmit={(e) => {
             e.preventDefault();
-            if (typed.trim()) judge(typed, isCorrect(typed, card.korean, []));
+            if (typed.trim()) judge(typed, isCorrect(typed, card.target, [], language));
           }}
         >
           {card.emoji && <div className="emoji-big">{card.emoji}</div>}
           <p className="prompt">{card.english}</p>
-          <p className="muted small">{language === 'zh' ? 'Write it in Chinese characters' : 'Write it in Hangul'}</p>
+          <p className="muted small">{languageWritingPrompt(language)}</p>
           <div className="row">
-            <input className="grow" value={typed} onChange={(e) => setTyped(e.target.value)} disabled={!!answer} placeholder={language === 'zh' ? '中文' : '한글로'} autoFocus />
+            <input className="grow" value={typed} onChange={(e) => setTyped(e.target.value)} disabled={!!answer} placeholder={languageInputPlaceholder(language)} dir={languageDefinition(language).direction} autoFocus />
             <button type="submit" className="primary" disabled={!!answer || !typed.trim()}>Check</button>
           </div>
         </form>
@@ -156,7 +157,7 @@ export function ReviewPhase({ cards, deck, strict, onDone }: Props) {
       {answer && mode !== 'flip' && (
         <div className={`feedback ${answer.ok ? 'good pop' : 'bad shake'}`}>
           <strong>{answer.ok ? 'Got it!' : 'Not quite'}</strong>
-          {!answer.ok && <div>Answer: <span className="korean">{card.korean}</span> <SpeakButton text={card.korean} /></div>}
+          {!answer.ok && <div>Answer: <span className="target-text" lang={language}>{card.target}</span> <SpeakButton text={card.target} /></div>}
           {card.mnemonic && <div className="mnemonic">🧠 {card.mnemonic}</div>}
           <button className="primary" onClick={() => finish(answer.ok)}>Next</button>
         </div>

@@ -1,12 +1,14 @@
+import type { LanguageCode } from './languages';
+
 export type Level = 'beginner' | 'elementary' | 'intermediate';
 export type SpeechLevel = 'polite' | 'casual';
-export type TargetLanguage = 'ko' | 'zh';
+export type TargetLanguage = LanguageCode;
 
 export type Settings = { level: Level; speechLevel: SpeechLevel; strict: boolean; targetLanguage: TargetLanguage };
 
 // Optional visual-memory fields: an emoji picture and a sound-based mnemonic.
 export type Phrase = {
-  korean: string;
+  target: string;
   english: string;
   romanization?: string;
   emoji?: string;
@@ -29,7 +31,7 @@ export type Block = Phrase & { kind: BlockKind };
 export type Piece = Block & { addedOn: string };
 export type LearningUnit = { title: string; goal: string; blocks: string[] };
 
-// A route of about 16 blocks, stored in content/curriculum.json. abandoned: the learner switched to another route.
+// A route of about 16 blocks, stored in a per-language curriculum file. abandoned: the learner switched to another route.
 export type Stage = { id: string; title: string; summary: string; blocks: Block[]; units?: LearningUnit[]; abandoned?: boolean };
 
 // "intro" teaches one new block. "puzzle" combines blocks the learner already knows.
@@ -42,8 +44,8 @@ export type Pattern = Phrase & {
   examples: Phrase[];
 };
 
-// Six "levels" per lesson, easiest first.
-export type DrillKind = 'picture' | 'choose' | 'build' | 'typeHint' | 'typeStrict' | 'hangul';
+// Six "levels" per lesson, easiest first. "script" is the writing-system drill.
+export type DrillKind = 'picture' | 'choose' | 'build' | 'typeHint' | 'typeStrict' | 'script';
 
 export type Drill = {
   kind: DrillKind;
@@ -58,7 +60,7 @@ export type Drill = {
 };
 
 // A basic word with a picture, used by the bonus games.
-export type Vocab = { korean: string; english: string; romanization: string; emoji: string };
+export type Vocab = { target: string; english: string; romanization: string; emoji: string };
 
 export type Lesson = {
   mode: LessonMode;
@@ -87,11 +89,11 @@ export type ChatTurn = { role: 'teacher' | 'learner'; text: string; english?: st
 
 // said: the learner's own message. english: what it means, given when the message was judged ok.
 // When not ok: saidMeaning explains what their words mean, problem says what was wrong,
-// betterMeaning explains the suggested Korean, and whyBetter says why it is more correct.
+// betterMeaning explains the suggested target text, and whyBetter says why it is more correct.
 export type MessageFeedback = {
   ok: boolean;
   severity?: 'good' | 'awkward' | 'incorrect';
-  korean: string;
+  target: string;
   note: string;
   english?: string;
   said?: string;
@@ -102,7 +104,7 @@ export type MessageFeedback = {
 };
 
 export type RoleplayReply = {
-  reply: { korean: string; english: string };
+  reply: { target: string; english: string };
   feedback: MessageFeedback | null;
 };
 
@@ -118,7 +120,7 @@ export type SessionRecord = {
   targetLanguage?: TargetLanguage;
   mode?: LessonMode; // missing on sessions saved before puzzles existed
   patternTitle: string;
-  patternKorean?: string;
+  patternTarget?: string;
   patternEnglish?: string;
   summary: Summary;
   drillsCorrect: number;

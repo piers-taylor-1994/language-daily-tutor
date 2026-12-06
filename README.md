@@ -1,11 +1,13 @@
-# Korean Daily Tutor
+# Language Daily Tutor
 
-A short daily Korean session with an AI teacher:
+A short daily language session with an AI teacher:
 
 1. **Review** (about 3 min): spaced-repetition cards from past sessions.
 2. **Mini-lesson** (about 5 min): one new pattern, explained, then four drills.
 3. **Roleplay** (about 7 min): a scenario with a character, with speech in and out.
 4. **Feedback** (about 2 min): what went well, what to fix, and one thing to remember.
+
+Korean, Mandarin Chinese, French, and Spanish are enabled out of the box. The language catalog also contains definitions for 16 more languages; set `enabled` to `true` in `lib/language-mapping.json` to offer one in setup. Each language has its own progress and curriculum files.
 
 ## Requirements
 
@@ -62,9 +64,13 @@ Open http://localhost:3000.
 ## Notes
 
 - The OpenAI key is only read by the Next.js route handlers in `app/api/`. It is never sent to the browser.
-- Progress (deck, streak, session history, settings) is saved to `data/progress.json`. The folder is created on first use and is git-ignored.
+- Progress and generated curriculum are saved per language under `data/languages/<code>/` (`progress.json` and `curriculum.json`). The `data/` folder is created on first use and is git-ignored.
+- Older single-language `data/progress.json` and `data/curriculum-<code>.json` files are read and migrated automatically the first time a language is opened. A backup is written beside the old file before migration. Other folders, such as `data_kr/` or `data_ch/`, are deliberately ignored.
+- If `data/language.json` is missing, the app infers the active language from `data/languages/<code>/progress.json` (preferring the language with the latest activity) or from legacy `data/progress.json`, then recreates the file. With no data at all, it defaults to Korean in memory and shows Setup without writing a language file.
+- Language names, scripts, locales, speech prompts, spelling guidance, writing prompts, and example copy live in `lib/language-mapping.json`. Keep behavior differences there instead of adding language branches to the UI or prompts.
+- Starter curricula for enabled languages live in `content/starters/<code>.json`. The original Korean starter remains in `content/curriculum.json`.
 - Speech input (microphone) works best in Chrome or Edge. Speech output (replies read aloud) works in most browsers.
-- Use the Level and Speech level settings on the home screen to change how the teacher talks. Polite (존댓말) suits someone you are still getting to know. Casual (반말) suits close partners.
+- Use the Level and Speech level settings on the home screen to change how the teacher talks.
 
 ## Layout
 
@@ -72,7 +78,10 @@ Open http://localhost:3000.
 - `components/`: one component per phase, plus speech buttons and the home screen.
 - `app/api/lesson|roleplay|summary/route.ts`: prompts to the model, returning JSON.
 - `app/api/progress/route.ts`: deck, reviews, sessions, and settings.
+- `app/api/curriculum/route.ts`: per-language course path and block editing.
+- `lib/languages.ts` and `lib/language-mapping.json`: language catalog and behavior.
+- `lib/progress.ts` and `lib/curriculum-file.ts`: per-language persistence and legacy migration.
 - `lib/srs.ts`: review scheduling (Leitner-style boxes, 1 to 30 day intervals).
-- `lib/prompts.ts`, `lib/scenarios.ts`: teacher persona and roleplay scenarios.
+- `lib/ai-prompts.ts`, `lib/scenarios.ts`: teacher persona, prompts, and roleplay scenarios.
 
 The model is `gpt-4o-mini`, set in `lib/openai.ts`.

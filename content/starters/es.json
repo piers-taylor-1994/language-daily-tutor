@@ -1,0 +1,49 @@
+{
+  "stages": [
+    {
+      "id": "starter-es",
+      "title": "Spanish starter",
+      "summary": "Start with greetings and useful everyday words, then build your own learning path.",
+      "units": [
+        {
+          "title": "First greetings",
+          "goal": "Greet people and use basic polite phrases.",
+          "blocks": ["hola", "adiós", "gracias", "por favor"]
+        },
+        {
+          "title": "Yes, no, and people",
+          "goal": "Answer simple questions and talk about yourself and the person you are speaking to.",
+          "blocks": ["sí", "no", "yo", "tú"]
+        },
+        {
+          "title": "Introduce yourself",
+          "goal": "Say who you are and talk about a friend.",
+          "blocks": ["soy", "eres", "amigo", "comer"]
+        },
+        {
+          "title": "Food and drink",
+          "goal": "Name simple food and drinks and talk about eating and drinking.",
+          "blocks": ["beber", "agua", "café", "pan"]
+        }
+      ],
+      "blocks": [
+        { "target": "hola", "english": "hello", "romanization": "oh-lah", "kind": "word", "emoji": "👋", "mnemonic": "Hola is a friendly 'hello-ah' wave." },
+        { "target": "adiós", "english": "goodbye", "romanization": "ah-dyohs", "kind": "word", "emoji": "🚪", "mnemonic": "Adiós: 'a-dee-ohs' as you head out the door." },
+        { "target": "gracias", "english": "thank you", "romanization": "grah-syahs", "kind": "word", "emoji": "🙏", "mnemonic": "Gracias sounds like 'grassy-us' — thank you for the grass." },
+        { "target": "por favor", "english": "please", "romanization": "por fah-vor", "kind": "word", "emoji": "✨", "mnemonic": "Por favor: a favour asked politely." },
+        { "target": "sí", "english": "yes", "romanization": "see", "kind": "word", "emoji": "✅", "mnemonic": "Sí sounds like 'see' — yes, I see." },
+        { "target": "no", "english": "no", "romanization": "noh", "kind": "word", "emoji": "❌", "mnemonic": "No is a clear no." },
+        { "target": "yo", "english": "I", "romanization": "yoh", "kind": "pronoun", "emoji": "🙋", "mnemonic": "Yo points at me." },
+        { "target": "tú", "english": "you (informal)", "romanization": "too", "kind": "pronoun", "emoji": "👉", "mnemonic": "Tú points at you too." },
+        { "target": "soy", "english": "I am", "romanization": "soy", "kind": "form", "emoji": "🟰", "mnemonic": "Soy: I am — like a soy bean saying 'it's me'." },
+        { "target": "eres", "english": "you are (informal)", "romanization": "eh-rehs", "kind": "form", "emoji": "🟰", "mnemonic": "Eres: you are — 'air-es' you breathe as you point." },
+        { "target": "amigo", "english": "friend", "romanization": "ah-mee-goh", "kind": "noun", "emoji": "👫", "mnemonic": "Amigo is a friend who says 'ah, me go' with you." },
+        { "target": "comer", "english": "to eat", "romanization": "koh-mehr", "kind": "verb", "emoji": "🍽️", "mnemonic": "Comer sounds like 'come here' to eat." },
+        { "target": "beber", "english": "to drink", "romanization": "beh-behr", "kind": "verb", "emoji": "🥤", "mnemonic": "Beber: a baby drinks 'bay-bay'." },
+        { "target": "agua", "english": "water", "romanization": "ah-gwah", "kind": "noun", "emoji": "💧", "mnemonic": "Agua is water — 'ah, gwa!' when it splashes." },
+        { "target": "café", "english": "coffee; café", "romanization": "kah-feh", "kind": "noun", "emoji": "☕", "mnemonic": "Café is coffee and the place you drink it." },
+        { "target": "pan", "english": "bread", "romanization": "pahn", "kind": "noun", "emoji": "🍞", "mnemonic": "Pan is bread baked in a pan." }
+      ]
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { XP } from '@/lib/game';
 import { isCorrect, shuffle } from '@/lib/normalize';
+import { languageDefinition, languageInputPlaceholder, languageName, type LanguageCode } from '@/lib/languages';
 import { playSfx } from '@/lib/sfx';
 import type { Drill, DrillKind, DrillResult, Lesson, Vocab } from '@/lib/types';
 import { GameKind, GameResult, GameRound, pickBonusGames } from './Games';
@@ -17,7 +18,7 @@ const LEVELS: { kind: DrillKind; label: string; icon: string }[] = [
   { kind: 'build', label: 'Build', icon: '🧩' },
   { kind: 'typeHint', label: 'Type', icon: '⌨️' },
   { kind: 'typeStrict', label: 'Strict', icon: '🔥' },
-  { kind: 'hangul', label: 'Write', icon: '✍️' },
+  { kind: 'script', label: 'Write', icon: '✍️' },
 ];
 
 type Item = { id: number; index: number; drill: Drill; attempts: number };
@@ -77,9 +78,9 @@ export function LessonPhase({ strict, repeatBlock, onDone, onActivity }: Props) 
     const { drill, index, attempts } = current;
     setChecking(true);
     setCheckNote('');
-    let ok = isCorrect(guess, drill.answer, drill.alternatives);
+    let ok = isCorrect(guess, drill.answer, drill.alternatives, language);
     let note = '';
-    if (['typeHint', 'typeStrict', 'hangul'].includes(drill.kind)) {
+    if (['typeHint', 'typeStrict', 'script'].includes(drill.kind)) {
       try {
         const result = await api<{ ok: boolean; note?: string }>('/api/check-answer', {
           method: 'POST',
@@ -141,7 +142,7 @@ export function LessonPhase({ strict, repeatBlock, onDone, onActivity }: Props) 
 
   function gameDone(result: GameResult) {
     setBonusXp((x) => x + result.xp);
-    setLearned((l) => [...l, ...result.learned.filter((v) => !l.some((w) => w.korean === v.korean))]);
+    setLearned((l) => [...l, ...result.learned.filter((v) => !l.some((w) => w.target === v.target))]);
     if (gameIndex + 1 < bonusGames.length) setGameIndex((i) => i + 1);
     else setStage('done');
   }
@@ -184,12 +185,12 @@ export function LessonPhase({ strict, repeatBlock, onDone, onActivity }: Props) 
             {lesson.combines.map((k) => <span key={k} className="pill">🧩 {k}</span>)}
           </div>
         ) : (
-          block && <p className="muted small">{repeatBlock ? 'Practising' : 'New block'}: <strong>{block.korean}</strong> = {block.english}</p>
+          block && <p className="muted small">{repeatBlock ? 'Practising' : 'New block'}: <strong>{block.target}</strong> = {block.english}</p>
         )}
 
         <div className="memory-card">
           {pattern.emoji && <div className="emoji-big">{pattern.emoji}</div>}
-          <div className="korean-big">{pattern.korean}</div>
+          <div className="target-big">{pattern.target}</div>
           {pattern.romanization && <div className="romanization">{pattern.romanization}</div>}
           <div className="english">{pattern.english}</div>
           {pattern.mnemonic && <div className="mnemonic">🧠 {pattern.mnemonic}</div>}
@@ -201,9 +202,9 @@ export function LessonPhase({ strict, repeatBlock, onDone, onActivity }: Props) 
         <p className="muted small">Examples (just read them, you only need the pattern above):</p>
         <ul className="examples">
           {pattern.examples.map((ex) => (
-            <li key={ex.korean}>
-              <span><strong>{ex.korean}</strong><span className="muted"> — {ex.english}</span></span>
-              <SpeakButton text={ex.korean} language={language} />
+            <li key={ex.target}>
+              <span><strong>{ex.target}</strong><span className="muted"> — {ex.english}</span></span>
+              <SpeakButton text={ex.target} language={language} />
             </li>
           ))}
         </ul>
@@ -230,7 +231,7 @@ export function LessonPhase({ strict, repeatBlock, onDone, onActivity }: Props) 
         {learned.length > 0 && (
           <div className="learned-chips">
             {learned.map((v) => (
-              <span key={v.korean} className="pill">{v.emoji} {v.korean} — {v.english}</span>
+              <span key={v.target} className="pill">{v.emoji} {v.target} — {v.english}</span>
             ))}
           </div>
         )}
@@ -313,7 +314,7 @@ export function LessonPhase({ strict, repeatBlock, onDone, onActivity }: Props) 
           </strong>
           {!checked.ok && (
             <div>
-              Answer: <span className="korean">{current.drill.answer}</span>{' '}
+              Answer: <span className="target-text" lang={language}>{current.drill.answer}</span>{' '}
               <SpeakButton text={current.drill.answer} language={language} />
               {current.attempts === 0 && <div className="muted small">This level comes back at the end.</div>}
             </div>
@@ -341,7 +342,7 @@ function DrillView({
   strict: boolean;
   locked: boolean;
   checking: boolean;
-  language: 'ko' | 'zh';
+  language: LanguageCode;
   onSubmit: (guess: string) => void;
 }) {
   const [typed, setTyped] = useState('');
@@ -372,7 +373,7 @@ function DrillView({
   }
 
   if (kind === 'build') {
-    const guess = picked.map((i) => tiles[i]).join(language === 'zh' ? '' : ' ');
+    const guess = picked.map((i) => tiles[i]).join(languageDefinition(language).wordSpacing === 'none' ? '' : ' ');
     return (
       <div className="drill">
         <p className="prompt">{drill.prompt}</p>
@@ -400,7 +401,7 @@ function DrillView({
     );
   }
 
-  // Typed levels: typeHint, typeStrict, hangul
+  // Typed levels: typeHint, typeStrict, script
   return (
     <form
       className="drill"
@@ -409,7 +410,7 @@ function DrillView({
         if (typed.trim()) onSubmit(typed);
       }}
     >
-      {kind === 'hangul' ? (
+      {kind === 'script' ? (
         <>
           <p className="prompt">{drill.prompt}</p>
           {drill.romanization && <div className="romanization big">{drill.romanization}</div>}
@@ -425,13 +426,14 @@ function DrillView({
           className="grow"
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
-          placeholder={kind === 'hangul' ? (language === 'zh' ? '用汉字书写' : '한글로 쓰기') : `Type in ${language === 'zh' ? 'Chinese' : 'Korean'}`}
+          placeholder={kind === 'script' ? languageInputPlaceholder(language) : `Type in ${languageName(language)}`}
+          dir={languageDefinition(language).direction}
           disabled={locked}
           autoFocus
         />
         <button type="submit" className="primary" disabled={locked || !typed.trim()}>Check</button>
       </div>
-      {checking && <div className="checking-answer"><Waiting label={`Checking your ${language === 'zh' ? 'Mandarin' : 'Korean'}…`} /></div>}
+      {checking && <div className="checking-answer"><Waiting label={`Checking your ${languageName(language)}…`} /></div>}
     </form>
   );
 }

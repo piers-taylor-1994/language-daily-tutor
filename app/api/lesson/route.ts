@@ -4,17 +4,24 @@ import { lessonPrompt, lessonRetryPrompt } from '@/lib/ai-prompts';
 import { readProgress } from '@/lib/progress';
 import { readStages } from '@/lib/curriculum-file';
 import { activeStages, planLesson } from '@/lib/path';
+import { languageDefinition, languageWritingPrompt, type LanguageCode } from '@/lib/languages';
 import { list, phrase, str } from '@/lib/validate';
 import type { Block, Drill, DrillKind, Lesson, LessonMode, Piece, Progress, Vocab } from '@/lib/types';
 
 export const runtime = 'nodejs';
 
-const KIND_ORDER: DrillKind[] = ['picture', 'choose', 'build', 'typeHint', 'typeStrict', 'hangul'];
+const KIND_ORDER: DrillKind[] = ['picture', 'choose', 'build', 'typeHint', 'typeStrict', 'script'];
 
-// Korean particles and endings attach to words, so "나는" passes because it starts with "나".
-function usesOnlyKnown(text: string, allowed: string[], language: 'ko' | 'zh'): boolean {
-  if (language === 'zh') return true;
+// Some languages attach particles and endings to words, so a token passes when
+// it starts with an allowed root. Other languages are checked by the AI instead.
+function usesOnlyKnown(text: string, allowed: string[], language: LanguageCode): boolean {
+  if (languageDefinition(language).tokenValidation !== 'prefix') return true;
   return text.split(/\s+/).filter(Boolean).every((token) => allowed.some((root) => token.startsWith(root)));
+}
+
+function normalizeKind(kind: unknown): DrillKind | null {
+  const normalized = kind === 'hangul' ? 'script' : kind;
+  return KIND_ORDER.includes(normalized as DrillKind) ? normalized as DrillKind : null;
 }
 
 function validateLesson(raw: any, mode: LessonMode, block: Block | undefined, known: Piece[], allowed: string[], previous: Progress, review = false): Lesson {
@@ -23,7 +30,7 @@ function validateLesson(raw: any, mode: LessonMode, block: Block | undefined, kn
   const seen = new Set<DrillKind>();
   const drills: Drill[] = list(raw?.drills)
     .map((d: any): Drill | null => {
-      const kind = KIND_ORDER.includes(d?.kind) ? d.kind as DrillKind : null;
+      const kind = normalizeKind(d?.kind);
       const answer = str(d?.answer);
       if (!kind || !answer || seen.has(kind) || !usesOnlyKnown(answer, allowed, language)) return null;
       const needsChoices = kind === 'picture' || kind === 'choose';
@@ -33,7 +40,7 @@ function validateLesson(raw: any, mode: LessonMode, block: Block | undefined, kn
       if (needsChoices && choices.length < 2) return null;
       if (kind === 'build' && answer.split(/\s+/).filter(Boolean).length < 2) return null;
       seen.add(kind);
-      const prompt = str(d?.prompt) || (kind === 'hangul' ? (language === 'zh' ? 'Write this in Chinese characters' : 'Write this in Hangul') : '');
+      const prompt = str(d?.prompt) || (kind === 'script' ? languageWritingPrompt(language) : '');
       return {
         kind,
         emoji: str(d?.emoji),
@@ -54,51 +61,51 @@ function validateLesson(raw: any, mode: LessonMode, block: Block | undefined, kn
     title: str(p.title),
     rule: str(p.rule),
     explanation: str(p.explanation),
-    examples: list(p.examples).map(phrase).filter((e) => e.korean && usesOnlyKnown(e.korean, allowed, language)).slice(0, 3),
+    examples: list(p.examples).map(phrase).filter((e) => e.target && usesOnlyKnown(e.target, allowed, language)).slice(0, 3),
   };
   const repeated = !review && previous.sessions.some((session) =>
-    (session.targetLanguage ?? 'ko') === language
-    && (session.patternTitle === pattern.title || (session.patternKorean && session.patternKorean === pattern.korean)),
+    (session.targetLanguage ?? language) === language
+    && (session.patternTitle === pattern.title || (session.patternTarget && session.patternTarget === pattern.target)),
   );
-  const blockRoot = block?.korean.replace(/~/g, '').split(/\s+/).find(Boolean);
-  const teachesBlock = mode === 'puzzle' || !blockRoot || pattern.korean.includes(blockRoot);
-  if (!pattern.title || !pattern.korean) throw new Error('Lesson validation failed: the pattern title and target-language phrase must both be present.');
+  const blockRoot = block?.target.replace(/~/g, '').split(/\s+/).find(Boolean);
+  const teachesBlock = mode === 'puzzle' || !blockRoot || pattern.target.includes(blockRoot);
+  if (!pattern.title || !pattern.target) throw new Error('Lesson validation failed: the pattern title and target-language phrase must both be present.');
   if (repeated) throw new Error('Lesson validation failed: choose a genuinely new pattern that has not appeared in the learner’s lesson history.');
-  if (!teachesBlock) throw new Error(`Lesson validation failed: the pattern must include the requested new building block “${block?.korean}”.`);
-  if (!usesOnlyKnown(pattern.korean, allowed, language)) throw new Error('Lesson validation failed: use only the requested block and known vocabulary in the pattern.');
+  if (!teachesBlock) throw new Error(`Lesson validation failed: the pattern must include the requested new building block “${block?.target}”.`);
+  if (!usesOnlyKnown(pattern.target, allowed, language)) throw new Error('Lesson validation failed: use only the requested block and known vocabulary in the pattern.');
   if (drills.length < 4) throw new Error(`Lesson validation failed: at least four valid, distinct drills are required; only ${drills.length} passed validation.`);
 
   const seenWords = new Set<string>();
   const vocab: Vocab[] = list(raw?.vocab)
     .map((v: any): Vocab => ({
-      korean: str(v?.korean),
+      target: str(v?.target) || str(v?.korean) || str(v?.chinese),
       english: str(v?.english),
       romanization: str(v?.romanization),
       emoji: str(v?.emoji),
     }))
-    .filter((v) => v.korean && v.english && v.emoji && !seenWords.has(v.korean) && seenWords.add(v.korean))
+    .filter((v) => v.target && v.english && v.emoji && !seenWords.has(v.target) && seenWords.add(v.target))
     .slice(0, 5);
 
-  const knownKorean = new Set(known.map((k) => k.korean));
-  const combines = mode === 'puzzle' ? list(raw?.combines).map(str).filter((c) => knownKorean.has(c)) : [];
+  const knownTargets = new Set(known.map((k) => k.target));
+  const combines = mode === 'puzzle' ? list(raw?.combines).map(str).filter((c) => knownTargets.has(c)) : [];
   return { mode, block: mode === 'intro' ? block : undefined, combines, pattern, drills, vocab };
 }
 
 export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => ({}));
-    const repeatBlock = str(body?.repeatBlock);
+    const repeatBlock = str(body?.repeatBlock) || str(body?.repeatKorean);
     const progress = await readProgress();
     const stages = await readStages(progress.settings.targetLanguage);
     let review = false;
     let plan = planLesson(stages, progress);
     if (repeatBlock) {
-      const learned = progress.pieces.some((piece) => piece.korean === repeatBlock);
-      const stage = activeStages(stages).find((item) => item.blocks.some((candidate) => candidate.korean === repeatBlock));
-      const block = stage?.blocks.find((candidate) => candidate.korean === repeatBlock);
+      const learned = progress.pieces.some((piece) => piece.target === repeatBlock);
+      const stage = activeStages(stages).find((item) => item.blocks.some((candidate) => candidate.target === repeatBlock));
+      const block = stage?.blocks.find((candidate) => candidate.target === repeatBlock);
       if (!learned || !block) return NextResponse.json({ error: 'That lesson is not available to repeat.' }, { status: 404 });
       const unit = stage?.units?.find((item) => item.blocks.includes(repeatBlock));
-      const unitBlocks = unit?.blocks.filter((korean) => stage?.blocks.some((candidate) => candidate.korean === korean)) ?? [];
+      const unitBlocks = unit?.blocks.filter((target) => stage?.blocks.some((candidate) => candidate.target === target)) ?? [];
       plan = {
         mode: 'intro',
         block,
@@ -117,7 +124,7 @@ export async function POST(request: Request) {
       unit: plan.unit ? { ...plan.unit, step: plan.step, total: plan.total } : undefined,
       review,
     });
-    const allowed = [plan.block?.korean ?? '', ...progress.pieces.map((p) => p.korean), ...progress.deck.map((c) => c.korean)]
+    const allowed = [plan.block?.target ?? '', ...progress.pieces.map((p) => p.target), ...progress.deck.map((c) => c.target)]
       .flatMap((word) => word.replace(/~/g, '').split(/\s+/))
       .flatMap((token) => token.endsWith('요') && token.length > 1 ? [token, token.slice(0, -1)] : [token])
       .filter(Boolean);

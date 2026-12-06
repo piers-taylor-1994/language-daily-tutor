@@ -1,68 +1,121 @@
 import { promises as fs } from 'fs';
 import path from 'path';
-import type { Stage } from './types';
-import type { TargetLanguage } from './types';
-import { hasTargetScript } from './languages';
+import type { Block, LearningUnit, Stage } from './types';
+import { DEFAULT_LANGUAGE, resolveLanguage, type LanguageCode } from './languages';
+import { str, targetText } from './validate';
 
-// The course file. The seed ships in the repo; the app appends a stage each time a route is chosen.
-// Server-only: imported by route handlers, never by components.
-const FILE = path.join(process.cwd(), 'content', 'curriculum.json');
+// Curriculum is stored per language. The seed files in content/ are read-only
+// starting points; the app writes updates to data/languages/<code>/curriculum.json.
+const PROJECT_ROOT = process.cwd();
+const DATA_DIR = path.join(PROJECT_ROOT, 'data');
+const LANGUAGES_DIR = path.join(DATA_DIR, 'languages');
+const STARTERS_DIR = path.join(PROJECT_ROOT, 'content', 'starters');
+const KOREAN_SEED = path.join(PROJECT_ROOT, 'content', 'curriculum.json');
 
-// A small offline-friendly first course for learners who choose Mandarin. The
-// Korean starter course lives in content/curriculum.json; this equivalent seed
-// must not depend on a user-created data directory or an AI-generated path.
-const MANDARIN_STARTER: Stage[] = [{
-  id: 'starter-zh',
-  title: 'Mandarin starter',
-  summary: 'Start with greetings and useful everyday words, then build your own learning path.',
-  units: [{ title: 'Your first words', goal: 'Greet people and introduce yourself in Mandarin.', blocks: ['你好', '我', '是', '谢谢', '再见'] }],
-  blocks: [
-    { korean: '你好', english: 'hello', romanization: 'nǐ hǎo', kind: 'word', emoji: '👋' },
-    { korean: '我', english: 'I; me', romanization: 'wǒ', kind: 'pronoun', emoji: '🙋' },
-    { korean: '是', english: 'to be; am; is; are', romanization: 'shì', kind: 'verb', emoji: '🟰' },
-    { korean: '谢谢', english: 'thank you', romanization: 'xièxie', kind: 'word', emoji: '🙏' },
-    { korean: '再见', english: 'goodbye', romanization: 'zàijiàn', kind: 'word', emoji: '👋' },
-    { korean: '你', english: 'you', romanization: 'nǐ', kind: 'pronoun', emoji: '👉' },
-    { korean: '好', english: 'good; well', romanization: 'hǎo', kind: 'word', emoji: '👍' },
-    { korean: '不', english: 'not; no', romanization: 'bù', kind: 'form', emoji: '🚫' },
-    { korean: '吗', english: 'yes/no question particle', romanization: 'ma', kind: 'particle', emoji: '❓' },
-    { korean: '喜欢', english: 'to like', romanization: 'xǐhuan', kind: 'verb', emoji: '😍' },
-    { korean: '吃', english: 'to eat', romanization: 'chī', kind: 'verb', emoji: '🍽️' },
-    { korean: '喝', english: 'to drink', romanization: 'hē', kind: 'verb', emoji: '🥤' },
-    { korean: '水', english: 'water', romanization: 'shuǐ', kind: 'noun', emoji: '💧' },
-    { korean: '茶', english: 'tea', romanization: 'chá', kind: 'noun', emoji: '🍵' },
-    { korean: '请', english: 'please', romanization: 'qǐng', kind: 'word', emoji: '✨' },
-    { korean: '想', english: 'to want; would like', romanization: 'xiǎng', kind: 'verb', emoji: '💭' },
-  ],
-}];
-
-function curriculumPath(language: TargetLanguage) {
-  return language === 'zh' ? path.join(process.cwd(), 'data', 'curriculum-zh.json') : FILE;
+export function curriculumFile(language: LanguageCode) {
+  return path.join(LANGUAGES_DIR, language, 'curriculum.json');
 }
 
-export async function readStages(language: TargetLanguage = 'ko'): Promise<Stage[]> {
-  let raw: any;
+function normalizeBlock(raw: any): Block | null {
+  const target = targetText(raw);
+  const english = str(raw?.english);
+  if (!target || !english) return null;
+  const kinds = ['pronoun', 'noun', 'word', 'stem', 'verb', 'particle', 'form'];
+  return {
+    target,
+    english,
+    romanization: str(raw?.romanization) || undefined,
+    kind: kinds.includes(raw?.kind) ? raw.kind : 'word',
+    emoji: str(raw?.emoji) || undefined,
+    mnemonic: str(raw?.mnemonic) || undefined,
+  };
+}
+
+function normalizeUnit(raw: any, available: Set<string>): LearningUnit | null {
+  const title = str(raw?.title);
+  const goal = str(raw?.goal);
+  const blocks = (Array.isArray(raw?.blocks) ? raw.blocks : []).map(str).filter((block: string) => available.has(block));
+  if (!title || !goal || !blocks.length) return null;
+  return { title, goal, blocks };
+}
+
+function normalizeStage(raw: any, index: number): Stage | null {
+  const blocks = (Array.isArray(raw?.blocks) ? raw.blocks : []).map(normalizeBlock).filter((block: Block | null): block is Block => block !== null);
+  if (!blocks.length) return null;
+  const available = new Set<string>(blocks.map((block: Block) => block.target));
+  const units = (Array.isArray(raw?.units) ? raw.units : [])
+    .map((unit: any) => normalizeUnit(unit, available))
+    .filter((unit: LearningUnit | null): unit is LearningUnit => unit !== null);
+  return {
+    id: str(raw?.id) || `stage-${index + 1}`,
+    title: str(raw?.title) || `Stage ${index + 1}`,
+    summary: str(raw?.summary),
+    blocks,
+    units: units.length ? units : undefined,
+    abandoned: raw?.abandoned === true ? true : undefined,
+  };
+}
+
+function normalizeStages(raw: any): Stage[] {
+  const stages = Array.isArray(raw?.stages) ? raw.stages : Array.isArray(raw) ? raw : [];
+  return stages.map(normalizeStage).filter((stage: Stage | null): stage is Stage => stage !== null);
+}
+
+async function readJson(file: string): Promise<any | null> {
   try {
-    raw = JSON.parse(await fs.readFile(curriculumPath(language), 'utf8'));
+    return JSON.parse(await fs.readFile(file, 'utf8'));
   } catch (error) {
-    if (language === 'zh' && (error as NodeJS.ErrnoException).code === 'ENOENT') return MANDARIN_STARTER;
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT' || error instanceof SyntaxError) return null;
     throw error;
   }
-  if (!Array.isArray(raw.stages) || raw.stages.length === 0) return language === 'zh' ? MANDARIN_STARTER : [];
-  if (language === 'ko') return raw.stages;
-  return raw.stages.map((stage: Stage) => {
-    const blocks = (Array.isArray(stage.blocks) ? stage.blocks : []).filter((block) => hasTargetScript(block.korean, language));
-    const available = new Set(blocks.map((block) => block.korean));
-    return {
-      ...stage,
-      blocks,
-      units: stage.units?.map((unit) => ({ ...unit, blocks: unit.blocks.filter((block) => available.has(block)) })).filter((unit) => unit.blocks.length),
-    };
-  }).filter((stage: Stage) => stage.blocks.length > 0);
 }
 
-export async function writeStages(stages: Stage[], language: TargetLanguage = 'ko') {
-  const file = curriculumPath(language);
+async function legacyCurriculumFiles(language: LanguageCode): Promise<string[]> {
+  // Only data/ counts as legacy. Folders such as data_kr/ or data_ch/ are ignored.
+  return [path.join(DATA_DIR, `curriculum-${language}.json`)];
+}
+
+async function seedStages(language: LanguageCode): Promise<{ raw: any; legacyFile?: string } | null> {
+  for (const file of await legacyCurriculumFiles(language)) {
+    const raw = await readJson(file);
+    if (raw) return { raw, legacyFile: file };
+  }
+  const starter = await readJson(path.join(STARTERS_DIR, `${language}.json`));
+  if (starter) return { raw: starter };
+  if (language === DEFAULT_LANGUAGE) {
+    const seed = await readJson(KOREAN_SEED);
+    if (seed) return { raw: seed };
+  }
+  return null;
+}
+
+async function backupLegacyCurriculum(file: string, language: LanguageCode) {
+  if (path.basename(path.dirname(file)) !== 'data') return;
+  const backup = path.join(DATA_DIR, `curriculum-${language}.backup-before-language-split.json`);
+  try {
+    await fs.access(backup);
+  } catch {
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    await fs.copyFile(file, backup);
+  }
+}
+
+export async function readStages(language: unknown = DEFAULT_LANGUAGE): Promise<Stage[]> {
+  const code = resolveLanguage(language);
+  const current = normalizeStages(await readJson(curriculumFile(code)));
+  if (current.length) return current;
+
+  const seed = await seedStages(code);
+  if (!seed) return [];
+  if (seed.legacyFile) await backupLegacyCurriculum(seed.legacyFile, code);
+  const stages = normalizeStages(seed.raw);
+  if (stages.length) await writeStages(stages, code);
+  return stages;
+}
+
+export async function writeStages(stages: Stage[], language: unknown = DEFAULT_LANGUAGE) {
+  const code = resolveLanguage(language);
+  const file = curriculumFile(code);
   await fs.mkdir(path.dirname(file), { recursive: true });
-  await fs.writeFile(file, `${JSON.stringify({ stages }, null, 2)}\n`);
+  await fs.writeFile(file, `${JSON.stringify({ stages: normalizeStages(stages) }, null, 2)}\n`);
 }

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Daily Language Tutor',
+  title: 'Language Daily Tutor',
   description: 'A short daily language quest: warm-up, a new lesson, roleplay, and feedback.',
 };
 

@@ -13,8 +13,8 @@ import { api, post } from '@/lib/api';
 import { levelOf } from '@/lib/game';
 import { scenarioFor } from '@/lib/scenarios';
 import { dueCards } from '@/lib/srs';
-import { hasTargetScript } from '@/lib/languages';
-import { LANGUAGES } from '@/lib/languages';
+import { hasTargetScript, languageDefinition, languageDirection, languageGreeting } from '@/lib/languages';
+import { writeStoredLanguage } from '@/lib/use-target-language';
 import type { ChatTurn, DeckCard, DrillResult, Lesson, MessageFeedback, Progress, Scenario, Stage } from '@/lib/types';
 
 type View = 'home' | 'review' | 'lesson' | 'roleplay' | 'summary';
@@ -44,12 +44,14 @@ export default function Page() {
   const [error, setError] = useState('');
 
   const refresh = useCallback(async () => {
-    const [next, course] = await Promise.all([
-      api<Progress>('/api/progress'),
-      api<{ stages: Stage[] }>('/api/curriculum'),
-    ]);
-    localStorage.setItem('korean-daily-tutor-language', next.settings.targetLanguage);
+    const next = await api<Progress>('/api/progress');
+    writeStoredLanguage(next.settings.targetLanguage);
     setProgress(next);
+    if (!next.setupComplete) {
+      setStages([]);
+      return next;
+    }
+    const course = await api<{ stages: Stage[] }>('/api/curriculum');
     setStages(course.stages);
     return next;
   }, []);
@@ -57,6 +59,10 @@ export default function Page() {
   useEffect(() => {
     refresh().catch((e) => setError((e as Error).message));
   }, [refresh]);
+
+  useEffect(() => {
+    if (progress) document.documentElement.dir = languageDirection(progress.settings.targetLanguage);
+  }, [progress]);
 
   async function startSession() {
     setError('');
@@ -70,9 +76,9 @@ export default function Page() {
     }
   }
 
-  function repeatLesson(korean: string) {
+  function repeatLesson(target: string) {
     setError('');
-    setSession({ repeatBlock: korean });
+    setSession({ repeatBlock: target });
     setView('lesson');
   }
 
@@ -101,10 +107,10 @@ export default function Page() {
           await post('/api/progress', { action: 'add-cards', source: 'game', cards: drills.learned });
         }
         if (drills.mastery === 'ready' && lesson.mode === 'intro' && lesson.block) {
-          await post('/api/progress', { action: 'add-piece', korean: lesson.block.korean });
+          await post('/api/progress', { action: 'add-piece', target: lesson.block.target });
         }
       }
-      setSession((s) => ({ ...s, lesson, drills, scenario: scenarioFor(lesson, progress?.settings.targetLanguage ?? 'ko') }));
+      setSession((s) => ({ ...s, lesson, drills, scenario: scenarioFor(lesson, progress?.settings.targetLanguage) }));
       setView('roleplay');
     } catch (e) {
       setError((e as Error).message);
@@ -116,8 +122,8 @@ export default function Page() {
     // Sentences the learner produced correctly are things they know, so they join the library.
     // Summary suggestions are not added, since the learner did not say them.
     const produced = feedbacks
-      .filter((f) => f.ok && f.said && f.english && hasTargetScript(f.said, progress?.settings.targetLanguage ?? 'ko'))
-      .map((f) => ({ korean: f.said as string, english: f.english as string }));
+      .filter((f) => f.ok && f.said && f.english && hasTargetScript(f.said, progress?.settings.targetLanguage))
+      .map((f) => ({ target: f.said as string, english: f.english as string }));
     if (produced.length && !session.repeatBlock) {
       try {
         await post('/api/progress', { action: 'add-cards', source: 'roleplay', cards: produced });
@@ -145,9 +151,9 @@ export default function Page() {
     <main className="wrap">
       <header className="top">
         <div>
-          <h1>{progress ? `${LANGUAGES[progress.settings.targetLanguage].name} Daily Tutor` : 'Daily Language Tutor'}</h1>
+          <h1>{progress ? `${languageDefinition(progress.settings.targetLanguage).name} Daily Tutor` : 'Language Daily Tutor'}</h1>
           <p className="muted small">
-            {progress?.settings.targetLanguage === 'zh' ? '你好！' : '안녕하세요!'} {progress && <span className="pill">Lv {levelOf(progress.xp)}</span>}
+            {progress ? languageGreeting(progress.settings.targetLanguage) : ''} {progress && <span className="pill">Lv {levelOf(progress.xp)}</span>}
           </p>
         </div>
         <div className="top-actions">
@@ -171,7 +177,11 @@ export default function Page() {
       {error && <p className="error banner">{error}</p>}
 
       {view === 'home' && progress && (
-        !progress.setupComplete ? <Setup onComplete={(configured) => { setProgress(configured); setStages([]); }} /> :
+        !progress.setupComplete ? <Setup onComplete={async (configured) => {
+          setProgress(configured);
+          const course = await api<{ stages: Stage[] }>('/api/curriculum');
+          setStages(course.stages);
+        }} /> :
         <Home
           progress={progress}
           stages={stages}

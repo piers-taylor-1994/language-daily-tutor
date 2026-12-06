@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { readStages } from '@/lib/curriculum-file';
+import { writeSelectedLanguage } from '@/lib/language-store';
+import { isEnabledLanguage } from '@/lib/languages';
 import { allBlocks } from '@/lib/path';
 import { addCards, addPiece, configureProgress, DEFAULT_SETTINGS, editCard, finishSession, readProgress, recordActivity, recordReview, updateProgress } from '@/lib/progress';
 import { phrase, str } from '@/lib/validate';
@@ -16,22 +18,32 @@ export async function POST(request: Request) {
 
   switch (body?.action) {
     case 'setup': {
-      if (!['ko', 'zh'].includes(body.targetLanguage)) return NextResponse.json({ error: 'Choose Korean or Mandarin Chinese.' }, { status: 400 });
-      return NextResponse.json(await updateProgress((p) => configureProgress(p, body.targetLanguage)));
+      if (!isEnabledLanguage(body.targetLanguage)) return NextResponse.json({ error: 'Choose one of the available languages.' }, { status: 400 });
+      const language = body.targetLanguage;
+      const progress = await updateProgress((p) => configureProgress(p, language), language);
+      await writeSelectedLanguage(progress.settings.targetLanguage);
+      return NextResponse.json(progress);
     }
     case 'activity':
       return NextResponse.json(await updateProgress((p) => recordActivity(p)));
 
     case 'settings': {
+      const current = await readProgress();
       const incoming = body.settings ?? {};
       const levels: Level[] = ['beginner', 'elementary', 'intermediate'];
       const speechLevels: SpeechLevel[] = ['polite', 'casual'];
+      const requested = isEnabledLanguage(incoming.targetLanguage) ? incoming.targetLanguage : current.settings.targetLanguage;
       const settings: Settings = {
         level: levels.includes(incoming.level) ? incoming.level : DEFAULT_SETTINGS.level,
         speechLevel: speechLevels.includes(incoming.speechLevel) ? incoming.speechLevel : DEFAULT_SETTINGS.speechLevel,
         strict: incoming.strict === true,
-        targetLanguage: incoming.targetLanguage === 'zh' ? 'zh' : 'ko',
+        targetLanguage: requested,
       };
+      if (requested !== current.settings.targetLanguage) {
+        const progress = await updateProgress((p) => { p.settings = settings; p.setupComplete = true; }, requested);
+        await writeSelectedLanguage(requested);
+        return NextResponse.json(progress);
+      }
       return NextResponse.json(await updateProgress((p) => { p.settings = settings; }));
     }
 
@@ -44,7 +56,7 @@ export async function POST(request: Request) {
     case 'add-cards': {
       const cards = (Array.isArray(body.cards) ? body.cards : [])
         .map((c: unknown) => phrase(c))
-        .filter((c: { korean: string; english: string }) => c.korean && c.english);
+        .filter((c: { target: string; english: string }) => c.target && c.english);
       const source = ['lesson', 'roleplay', 'summary', 'game'].includes(body.source) ? body.source : 'lesson';
       return NextResponse.json(await updateProgress((p) => addCards(p, cards, source)));
     }
@@ -53,7 +65,7 @@ export async function POST(request: Request) {
       // Only called after the learner approves a proposed correction.
       const fields = phrase(body.card);
       const id = str(body.id);
-      if (!id || !fields.korean || !fields.english) return NextResponse.json({ error: 'id, korean and english are required.' }, { status: 400 });
+      if (!id || !fields.target || !fields.english) return NextResponse.json({ error: 'id, target and english are required.' }, { status: 400 });
       const result: { error: string | null } = { error: null };
       const progress = await updateProgress((p) => {
         result.error = editCard(p, id, fields);
@@ -63,9 +75,10 @@ export async function POST(request: Request) {
     }
 
     case 'add-piece': {
-      // Only blocks from the course file can be added, so the client cannot invent pieces.
+      // Only blocks from the active language's curriculum can be added, so the client cannot invent pieces.
       const progress = await readProgress();
-      const block = allBlocks(await readStages(progress.settings.targetLanguage)).find((b) => b.korean === str(body.korean));
+      const requested = str(body.target) || str(body.korean);
+      const block = allBlocks(await readStages(progress.settings.targetLanguage)).find((b) => b.target === requested);
       if (!block) return NextResponse.json({ error: 'Unknown building block.' }, { status: 400 });
       return NextResponse.json(await updateProgress((p) => addPiece(p, block)));
     }
@@ -81,7 +94,7 @@ export async function POST(request: Request) {
           finishSession(p, {
             mode: modes.includes(record.mode) ? record.mode : undefined,
             patternTitle,
-            patternKorean: str(record.patternKorean),
+            patternTarget: str(record.patternTarget) || str(record.patternKorean),
             patternEnglish: str(record.patternEnglish),
             summary,
             drillsCorrect: Number(record.drillsCorrect) || 0,
