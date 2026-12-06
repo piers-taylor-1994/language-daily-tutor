@@ -1,7 +1,8 @@
 export type Level = 'beginner' | 'elementary' | 'intermediate';
 export type SpeechLevel = 'polite' | 'casual';
+export type TargetLanguage = 'ko' | 'zh';
 
-export type Settings = { level: Level; speechLevel: SpeechLevel; strict: boolean };
+export type Settings = { level: Level; speechLevel: SpeechLevel; strict: boolean; targetLanguage: TargetLanguage };
 
 // Optional visual-memory fields: an emoji picture and a sound-based mnemonic.
 export type Phrase = {
@@ -114,6 +115,7 @@ export type Summary = {
 
 export type SessionRecord = {
   date: string;
+  targetLanguage?: TargetLanguage;
   mode?: LessonMode; // missing on sessions saved before puzzles existed
   patternTitle: string;
   patternKorean?: string;
@@ -126,6 +128,7 @@ export type SessionRecord = {
 
 export type Progress = {
   settings: Settings;
+  setupComplete: boolean;
   deck: DeckCard[];
   patternsCovered: string[];
   pieces: Piece[]; // building blocks the learner has practised

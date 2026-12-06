@@ -40,10 +40,10 @@ export const SCENARIOS: Scenario[] = [
 
 // The roleplay stays on the quest's topic, so it reinforces what was just learned.
 // The conversation can drift from there.
-export const scenarioFor = (lesson: Lesson): Scenario => ({
+export const scenarioFor = (lesson: Lesson, language: 'ko' | 'zh' = 'ko'): Scenario => ({
   id: 'lesson',
   title: `Talking about: ${lesson.pattern.english}`,
-  character: 'your girlfriend',
+  character: language === 'zh' ? 'your friend' : 'your girlfriend',
   setting: `You are chatting together about "${lesson.pattern.english}" (${lesson.pattern.korean}).`,
   goal: `${lesson.learningUnit ? `${lesson.learningUnit.goal} ` : ''}Use "${lesson.pattern.korean}" naturally, then keep talking wherever the conversation goes.`,
 });

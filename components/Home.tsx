@@ -39,7 +39,7 @@ export function Home({ progress, stages, dueCount, onStart, onProgressChange, on
   return (
     <div className="home-page">
       <section className="panel home-hero">
-        <div className="home-eyebrow"><span>YOUR NEXT CONVERSATION</span><span className="casual-badge">Casual-first · 반말</span></div>
+        <div className="home-eyebrow"><span>YOUR NEXT CONVERSATION</span>{progress.settings.targetLanguage === 'ko' && <span className="casual-badge">Casual-first · 반말</span>}</div>
         <div className="home-focus">
           <div className="home-focus-icon" aria-hidden="true">💬</div>
           <div>

@@ -120,7 +120,20 @@ export function HelpChat() {
             </div>
             {error && <p className="error">{error}</p>}
             <form className="row" onSubmit={(e) => { e.preventDefault(); ask(); }}>
-              <textarea className="grow" rows={2} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="e.g. Is 친구랑 correct here?" disabled={busy} />
+              <textarea
+                className="grow"
+                rows={2}
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    ask();
+                  }
+                }}
+                placeholder="e.g. Is 친구랑 correct here?"
+                disabled={busy}
+              />
               <button className="primary" type="submit" disabled={busy || !question.trim()}>Ask</button>
             </form>
           </div>

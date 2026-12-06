@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { readStages } from '@/lib/curriculum-file';
 import { allBlocks } from '@/lib/path';
-import { addCards, addPiece, DEFAULT_SETTINGS, editCard, finishSession, readProgress, recordActivity, recordReview, updateProgress } from '@/lib/progress';
+import { addCards, addPiece, configureProgress, DEFAULT_SETTINGS, editCard, finishSession, readProgress, recordActivity, recordReview, updateProgress } from '@/lib/progress';
 import { phrase, str } from '@/lib/validate';
 import type { Level, LessonMode, Settings, SpeechLevel, Summary } from '@/lib/types';
 
@@ -15,6 +15,10 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
 
   switch (body?.action) {
+    case 'setup': {
+      if (!['ko', 'zh'].includes(body.targetLanguage)) return NextResponse.json({ error: 'Choose Korean or Mandarin Chinese.' }, { status: 400 });
+      return NextResponse.json(await updateProgress((p) => configureProgress(p, body.targetLanguage)));
+    }
     case 'activity':
       return NextResponse.json(await updateProgress((p) => recordActivity(p)));
 
@@ -26,6 +30,7 @@ export async function POST(request: Request) {
         level: levels.includes(incoming.level) ? incoming.level : DEFAULT_SETTINGS.level,
         speechLevel: speechLevels.includes(incoming.speechLevel) ? incoming.speechLevel : DEFAULT_SETTINGS.speechLevel,
         strict: incoming.strict === true,
+        targetLanguage: incoming.targetLanguage === 'zh' ? 'zh' : 'ko',
       };
       return NextResponse.json(await updateProgress((p) => { p.settings = settings; }));
     }
@@ -59,7 +64,8 @@ export async function POST(request: Request) {
 
     case 'add-piece': {
       // Only blocks from the course file can be added, so the client cannot invent pieces.
-      const block = allBlocks(await readStages()).find((b) => b.korean === str(body.korean));
+      const progress = await readProgress();
+      const block = allBlocks(await readStages(progress.settings.targetLanguage)).find((b) => b.korean === str(body.korean));
       if (!block) return NextResponse.json({ error: 'Unknown building block.' }, { status: 400 });
       return NextResponse.json(await updateProgress((p) => addPiece(p, block)));
     }

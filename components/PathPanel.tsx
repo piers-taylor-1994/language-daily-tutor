@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { post } from '@/lib/api';
 import { pathStatus } from '@/lib/path';
+import { LANGUAGES } from '@/lib/languages';
 import type { Block, Progress, Stage } from '@/lib/types';
 import { SpeakButton } from './Speak';
 import { Waiting } from './Waiting';
@@ -30,11 +31,16 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
   const [addError, setAddError] = useState('');
   const [suggestions, setSuggestions] = useState<Block[] | null>(null);
   const [suggesting, setSuggesting] = useState(false);
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [dropping, setDropping] = useState<string | null>(null);
   const learned = new Set(progress.pieces.map((p) => p.korean));
   const { current, currentLearned, currentTotal, complete } = pathStatus(stages, progress.pieces);
   const leaving = !!current && !complete && currentLearned < currentTotal;
   // The first unlearned block is the next intro lesson, so it gets the marker.
   const nextUp = current?.blocks.find((block) => !learned.has(block.korean))?.korean;
+  const language = LANGUAGES[progress.settings.targetLanguage];
+  const replacementExample = progress.settings.targetLanguage === 'zh' ? '喝 (drink)' : '마시 (drink)';
+  const addExample = progress.settings.targetLanguage === 'zh' ? '喝茶 (drink tea)' : '마시다 (drink)';
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -67,6 +73,20 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
       setError((e as Error).message);
     } finally {
       setSwapping(false);
+    }
+  }
+
+  async function dropBlock(stageId: string, korean: string) {
+    setAddError('');
+    setDropping(korean);
+    try {
+      await post('/api/curriculum', { action: 'remove-block', stageId, korean });
+      await onChanged();
+      setReplacing(null);
+    } catch (e) {
+      setAddError((e as Error).message);
+    } finally {
+      setDropping(null);
     }
   }
 
@@ -122,6 +142,23 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
     }
   }
 
+  async function reorderBlocks(stageId: string, from: string, to: string) {
+    if (from === to) return;
+    const upcoming = current?.blocks.filter((block) => !learned.has(block.korean)).map((block) => block.korean) ?? [];
+    const fromIndex = upcoming.indexOf(from);
+    const toIndex = upcoming.indexOf(to);
+    if (fromIndex < 0 || toIndex < 0) return;
+    upcoming.splice(fromIndex, 1);
+    upcoming.splice(toIndex, 0, from);
+    setDragging(null);
+    try {
+      await post('/api/curriculum', { action: 'reorder-blocks', stageId, order: upcoming });
+      await onChanged();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   async function take(route: Stage) {
     setError('');
     setBusy('choose');
@@ -168,7 +205,16 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
             )}
             <ul className="word-list">
               {current.blocks.map((block) => (
-                <li key={block.korean} className="word-row">
+                <li
+                  key={block.korean}
+                  className={`word-row${dragging === block.korean ? ' dragging' : ''}`}
+                  draggable={!learned.has(block.korean)}
+                  title={learned.has(block.korean) ? undefined : 'Drag to reorder'}
+                  onDragStart={() => setDragging(block.korean)}
+                  onDragOver={(e) => { if (dragging && !learned.has(block.korean)) e.preventDefault(); }}
+                  onDrop={(e) => { e.preventDefault(); if (dragging) reorderBlocks(current.id, dragging, block.korean); }}
+                  onDragEnd={() => setDragging(null)}
+                >
                   <div className="word-emoji">{block.emoji || '🧱'}</div>
                   <div className="word-body">
                     <div className="word-top">
@@ -183,7 +229,7 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
                         Repeat lesson
                       </button>
                     )}
-                    {!learned.has(block.korean) && (replacing === block.korean ? (
+                    {replacing === block.korean && (
                       <form
                         className="stack"
                         onSubmit={(e) => {
@@ -191,7 +237,7 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
                           if (want.trim()) replaceBlock(current.id, block.korean);
                         }}
                       >
-                        <p className="small">What do you want to replace it with? <span className="muted">e.g. 마시 (drink)</span></p>
+                        <p className="small">What do you want to replace it with? <span className="muted">e.g. {replacementExample}</span></p>
                         <div className="row">
                           <input className="grow" value={want} onChange={(e) => setWant(e.target.value)} maxLength={200} autoFocus disabled={swapping} />
                           <button type="submit" className="primary" disabled={swapping || !want.trim()}>
@@ -201,19 +247,27 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
                         </div>
                         {error && <p className="error small">{error}</p>}
                       </form>
-                    ) : (
-                      <button className="link" onClick={() => { setReplacing(block.korean); setWant(''); setError(''); }}>
-                        I don&apos;t want to learn this
-                      </button>
-                    ))}
+                    )}
                   </div>
-                  {!learned.has(block.korean) && (
-                    <div className="row">
-                      <button className="icon-btn" aria-label={`Move ${block.korean} up`} onClick={() => moveBlock(current.id, block.korean, 'up')}>▲</button>
-                      <button className="icon-btn" aria-label={`Move ${block.korean} down`} onClick={() => moveBlock(current.id, block.korean, 'down')}>▼</button>
-                    </div>
-                  )}
-                  <SpeakButton text={block.korean} />
+                  <div className="path-row-actions">
+                    {!learned.has(block.korean) && (
+                      <>
+                        {replacing !== block.korean && (
+                          <>
+                            <button className="path-edit-button replace" onClick={() => { setReplacing(block.korean); setWant(''); setError(''); }}>
+                              <span aria-hidden="true">↻</span> Replace
+                            </button>
+                            <button className="path-edit-button drop" onClick={() => dropBlock(current.id, block.korean)} disabled={dropping === block.korean}>
+                              <span aria-hidden="true">{dropping === block.korean ? '…' : '×'}</span> {dropping === block.korean ? 'Dropping…' : 'Drop'}
+                            </button>
+                          </>
+                        )}
+                        <button className="icon-btn" aria-label={`Move ${block.korean} up`} onClick={() => moveBlock(current.id, block.korean, 'up')}>▲</button>
+                        <button className="icon-btn" aria-label={`Move ${block.korean} down`} onClick={() => moveBlock(current.id, block.korean, 'down')}>▼</button>
+                      </>
+                    )}
+                    <SpeakButton text={block.korean} />
+                  </div>
                 </li>
               ))}
             </ul>
@@ -251,7 +305,7 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
               <div className="row">
                 <input
                   className="grow"
-                  placeholder="Suggest a word, e.g. 마시 (drink), or just: let's drink"
+                  placeholder={`Suggest a ${language.name} word, e.g. ${addExample}, or describe what you want in English`}
                   value={suggestion}
                   onChange={(e) => setSuggestion(e.target.value)}
                   maxLength={200}
