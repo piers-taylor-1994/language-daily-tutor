@@ -194,6 +194,7 @@ button.link { background: none; border: none; padding: 0.3rem 0; color: var(--mu
 .choice { padding: 0.85rem 0.8rem; font-size: 1.1rem; font-weight: 600; }
 .choice.correct { background: var(--good-bg); border-color: var(--good); }
 .choice.wrong { background: var(--bad-bg); border-color: var(--bad); }
+.choice.selected { background: var(--soft); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 
 .tray {
   min-height: 3.2rem;

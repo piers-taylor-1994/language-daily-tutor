@@ -62,6 +62,28 @@ export type Drill = {
 // A basic word with a picture, used by the bonus games.
 export type Vocab = { target: string; english: string; romanization: string; emoji: string };
 
+// Placement test taken before a new language's first route exists.
+export type PlacementQuestion = {
+  id: number;
+  kind: 'choice' | 'type';
+  prompt: string;
+  hint: string;
+  choices: string[];
+  answer: string;
+  alternatives: string[];
+  romanization: string;
+  emoji: string;
+};
+
+export type PlacementAnswer = { id: number; answer: string };
+
+export type PlacementResult = {
+  level: Level;
+  summary: string;
+  stages: Stage[];
+  progress: Progress;
+};
+
 export type Lesson = {
   mode: LessonMode;
   block?: Block; // the new block (intro lessons)
@@ -131,6 +153,7 @@ export type SessionRecord = {
 export type Progress = {
   settings: Settings;
   setupComplete: boolean;
+  placementComplete: boolean; // placement test finished for this language
   deck: DeckCard[];
   patternsCovered: string[];
   pieces: Piece[]; // building blocks the learner has practised

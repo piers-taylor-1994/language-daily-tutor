@@ -277,12 +277,13 @@ export function LessonPhase({ strict, repeatBlock, onDone, onActivity }: Props) 
     <section className="panel">
       <div className="hud">
         <div className="levels">
-          {LEVELS.map((level, i) => {
+          {drills.map((drill, i) => {
+            const level = LEVELS.find((item) => item.kind === drill.kind);
             const state = solved.includes(i) ? 'done' : current?.index === i ? 'current' : '';
             return (
-              <span key={level.kind} className={`level ${state}`} title={level.label}>
-                <span>{level.icon}</span>
-                <small>{level.label}</small>
+              <span key={`${drill.kind}-${i}`} className={`level ${state}`} title={level?.label ?? drill.kind}>
+                <span>{level?.icon ?? '•'}</span>
+                <small>{level?.label ?? drill.kind}</small>
               </span>
             );
           })}

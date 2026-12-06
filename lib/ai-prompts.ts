@@ -169,7 +169,13 @@ export function lessonPrompt(input: {
   const { progress, mode, block, unit, review } = input;
   const language = definition(progress.settings);
   const { word: languageExample, rule: ruleExample, construct: constructExample } = language.promptExamples;
-  const writingDrill = `6. kind "script": "romanization" = the answer's ${language.romanization}. "prompt": "${language.writingPrompt}". "answer" is the ${language.name} text in ${language.characters}.`;
+  // A romanization-to-script drill only makes sense when the script differs from
+  // the romanization. For Latin-script languages it just looks like a mistranslation.
+  const scriptDrill = language.requiresRomanization
+    ? `6. kind "script": "romanization" = the answer's ${language.romanization}. "prompt": "${language.writingPrompt}". "answer" is the ${language.name} text in ${language.characters}.`
+    : '';
+  const drillCount = language.requiresRomanization ? 'SIX' : 'FIVE';
+  const drillKinds = language.requiresRomanization ? 'picture|choose|build|typeHint|typeStrict|script' : 'picture|choose|build|typeHint|typeStrict';
   const buildAnswerFormat = language.wordSpacing === 'none'
     ? `the ${language.name} sentence with spaces ONLY between the word tiles (the app joins tiles without spaces)`
     : `the ${language.name} sentence with natural spacing`;
@@ -215,13 +221,13 @@ PICTURE IT (the learner remembers pictures):
 - "explanation": 1-2 short sentences on what it means and when people use it. Romanization in brackets is allowed here.
 - "examples": 2-3 short ${language.name} sentences with English, using only the allowed words in the RULES below. The learner only reads, they do not quiz them.
 
-SIX DRILLS, in exactly this order, easiest first. Each is one "level" of the quest. Every drill uses ONLY what is being taught plus the known blocks and words.
+${drillCount} DRILLS, in exactly this order, easiest first. Each is one "level" of the quest. Every drill uses ONLY what is being taught plus the known blocks and words.
 1. kind "picture": "emoji" = the meaning's emoji. "prompt": "Which one means '<English meaning>'?" (name the English meaning in words). "choices": 4 ${language.name} options, one correct. The wrong ones differ ONLY in the taught form so the difference is visible. "hint": the mnemonic.
 2. kind "choose": "prompt" is a short English phrase. "choices": 4 ${language.name} options, one correct. "hint": "".
 3. kind "build": "prompt" is an English sentence of 3 words. "answer" is ${buildAnswerFormat}. "hint": word by word, e.g. "${languageExample}".
 4. kind "typeHint": "prompt" is a short English sentence. "hint": a useful word or form and its meaning, e.g. "${ruleExample}".
 5. kind "typeStrict": "prompt" is a different short English phrase. "hint": "" (no hint).
-${writingDrill}
+${scriptDrill}
 
 RULES FOR ALL DRILLS
 - Every drill MUST include a non-empty "answer" with the correct ${language.name}, including "choose" and "picture" drills (the correct option goes in "answer" as well as in "choices").
@@ -233,11 +239,80 @@ RULES FOR ALL DRILLS
 
 VOCAB FOR BONUS GAMES: 5 basic, everyday words that fit this lesson's theme (not the pattern itself). Each needs one clear emoji, so the picture games work. Use the always-allowed basic list where you can.
 
-Return ONLY JSON: {"pattern":{"title":"short English name","target":"the form as a short phrase","english":"its meaning","romanization":"","emoji":"","mnemonic":"","rule":"","explanation":"","examples":[{"target":"","english":""}]},"combines":["known block target text, puzzles only"],"drills":[{"kind":"picture|choose|build|typeHint|typeStrict|script","emoji":"","romanization":"","prompt":"","hint":"","choices":[],"answer":"","alternatives":[],"explanation":""}],"vocab":[{"target":"","english":"","romanization":"","emoji":""}]}`;
+Return ONLY JSON: {"pattern":{"title":"short English name","target":"the form as a short phrase","english":"its meaning","romanization":"","emoji":"","mnemonic":"","rule":"","explanation":"","examples":[{"target":"","english":""}]},"combines":["known block target text, puzzles only"],"drills":[{"kind":"${drillKinds}","emoji":"","romanization":"","prompt":"","hint":"","choices":[],"answer":"","alternatives":[],"explanation":""}],"vocab":[{"target":"","english":"","romanization":"","emoji":""}]}`;
 }
 
 export function lessonRetryPrompt(prompt: string, validationIssue: string): string {
-  return `${prompt}\n\nYour previous draft failed validation: ${validationIssue}\nRegenerate the complete lesson. This is a new attempt, not a request to repeat or lightly reword your previous draft. For a repeated-pattern error, choose a DIFFERENT target-language phrase and a DIFFERENT English title from every pattern listed in the history above. Check this carefully before returning. Return all SIX drills, with six different kinds, valid non-empty prompts and answers, four choices for each picture/choose drill, and at least two word tiles in the build answer, separated by spaces even when the language does not use spaces between words. Directly correct the reported issue, ensure the requested target-language building block appears in the pattern, and ensure every required drill is valid.`;
+  return `${prompt}\n\nYour previous draft failed validation: ${validationIssue}\nRegenerate the complete lesson. This is a new attempt, not a request to repeat or lightly reword your previous draft. For a repeated-pattern error, choose a DIFFERENT target-language phrase and a DIFFERENT English title from every pattern listed in the history above. Check this carefully before returning. Return every requested drill, each with a different kind, valid non-empty prompts and answers, four choices for each picture/choose drill, and at least two word tiles in the build answer, separated by spaces even when the language does not use spaces between words. Directly correct the reported issue, ensure the requested target-language building block appears in the pattern, and ensure every required drill is valid.`;
+}
+
+export const PLACEMENT_QUESTION_COUNT = 12;
+
+// Short mixed test used to estimate a new learner's level before their first route.
+export function placementTestPrompt(input: { language: LanguageCode; count?: number }): string {
+  const language = languageDefinition(input.language);
+  const count = Math.max(6, input.count ?? PLACEMENT_QUESTION_COUNT);
+  const choiceCount = Math.ceil(count * 0.6);
+  const typeCount = count - choiceCount;
+  return `You are writing a short placement test to find an English speaker's ${language.name} level before their course starts. Their level is unknown, so the test must include easy, medium, and harder questions to find their ceiling.
+Write exactly ${count} questions in a roughly rising difficulty: ${choiceCount} "choice" questions and ${typeCount} "type" questions.
+
+For each "choice" question:
+- "prompt": a short English instruction naming the meaning, for example "Which one means 'thank you'?"
+- "choices": 4 ${language.name} options in ${language.characters}, exactly one correct. Wrong options must be plausible but clearly different in meaning.
+- "answer": the correct ${language.name} option, repeated exactly as it appears in "choices".
+For each "type" question:
+- "prompt": a short English instruction asking the learner to write the ${language.name} for a meaning, for example "Write 'I am hungry' in ${language.name}."
+- "choices": [].
+- "answer": the expected ${language.name} text in ${language.characters}.
+- "alternatives": other acceptable correct answers, or [].
+Every question also needs "hint" (usually ""), "romanization" (${language.requiresRomanization ? `the ${language.romanization} of the answer` : `optional ${language.romanization}`}) and "emoji" (one emoji for the meaning, optional).
+
+RULES
+- Do not reveal the answer inside the prompt.
+- Use only ${language.characters} for target text; never another language's script.
+- ${spacingRule(language)}
+- ${writingRule(language)}
+- ${language.courseGuidance}
+- Cover a spread: basic words and greetings first, then everyday phrases, then at least two questions that need grammar or a full sentence.
+
+Return ONLY JSON: {"questions":[{"kind":"choice","prompt":"","hint":"","choices":[],"answer":"","alternatives":[],"romanization":"","emoji":""}]}`;
+}
+
+// Reads the test answers and returns a level plus a first route sized to it.
+export function placementResultPrompt(input: {
+  language: LanguageCode;
+  items: { kind: string; prompt: string; answer: string; alternatives: string[]; said: string }[];
+  blockKinds: string[];
+}): string {
+  const language = languageDefinition(input.language);
+  const { word: languageExample, rule: ruleExample, construct: constructExample } = language.promptExamples;
+  return `You are placing an English-speaking learner into a ${language.name} course and designing their first route.
+Target language: ${language.name} (${language.nativeName}). Script: ${language.script}. The learner is VISUAL: they remember pictures and silly sound-based associations.
+${language.courseGuidance}
+
+Placement test results:
+${JSON.stringify(input.items, null, 2)}
+
+Judge each answer by meaning and naturalness, not exact spelling. A blank, off-topic, or English answer is wrong unless the question asked for English. Accept natural alternatives and small spelling or spacing errors.
+Choose exactly one level:
+- "beginner": little or no usable ${language.name}; recognises a few words at most.
+- "elementary": understands common phrases, can build simple sentences with effort, but has clear gaps.
+- "intermediate": handles everyday conversation, knows basic grammar, and now needs naturalness and more vocabulary.
+Choose the highest level the answers clearly support. Do not overstate it.
+
+Write a warm one-sentence English "summary" of what the test showed and what the first route will focus on.
+
+Then design ONE route of EXACTLY 16 blocks in the order they should be taught, organised into 4 coherent learning units of 4 blocks each. Start at the chosen level: a beginner builds from the essentials, an elementary learner skips what the test showed they know, and an intermediate learner starts with richer natural phrases and gaps. Each unit has a short title, a practical conversation goal, and its ${language.name} forms in the exact teaching order. The route should feel like connected steps toward useful conversations.
+Each block is ONE small piece: a pronoun, a common noun or everyday word, a verb or adjective, a particle, or an ending or form. Later blocks should combine with earlier ones.
+- kind must be one of: ${input.blockKinds.join(', ')}.
+- Each block needs target, english, romanization (${pronunciationRule(language)}), kind, ONE emoji, and a mnemonic (max 14 words) linking sound to meaning.
+- CRITICAL: every block's "target" is target-language text, not a translation or English gloss. ${writingRule(language)}
+- ${spacingRule(language)}
+- Use only the level-appropriate foundation; never repeat what the test shows the learner already knows unless it is needed to build the route.
+- A route title and one-sentence summary of what the learner will be able to say.
+
+Return ONLY JSON: {"level":"beginner|elementary|intermediate","summary":"","route":{"title":"","summary":"","units":[{"title":"","goal":"","blocks":["exact target-language block"]}],"blocks":[{"target":"target-language text","english":"English meaning","romanization":"","kind":"","emoji":"","mnemonic":""}]}}`;
 }
 
 export function draftRoutesPrompt(input: { language: LanguageCode; profile: string; direction: string; known: string[]; taken: string[]; routes: string[]; blockKinds: string[] }): string {

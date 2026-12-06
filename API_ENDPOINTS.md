@@ -26,6 +26,27 @@ Generates target-language speech with the server-side OpenAI TTS model and retur
 
 No fields are required for the next planned lesson. `repeatBlock` optionally regenerates a lesson for a previously learned block. Returns a `Lesson`: lesson mode, pattern, drills, vocabulary, and optional learning-unit context.
 
+### `POST /api/placement`
+
+Used once per language before the first route exists (`progress.placementComplete` is false). Post an `action`:
+
+```json
+{ "action": "start" }
+```
+
+Returns `{ "questions": PlacementQuestion[] }`: a short mix of multiple-choice and typing questions. `PlacementQuestion` has `id`, `kind` (`choice` or `type`), `prompt`, `hint`, `choices`, `answer`, `alternatives`, `romanization`, and `emoji`.
+
+```json
+{
+  "action": "assess",
+  "questions": [],
+  "answers": [{ "id": 0, "answer": "..." }]
+}
+```
+
+Judges the answers, saves the estimated level to settings, writes a tailored first route, and marks placement complete. Returns `{ "level": "beginner|elementary|intermediate", "summary": string, "stages": Stage[], "progress": Progress }`.
+
+
 ### `POST /api/check-answer`
 
 ```json
@@ -101,7 +122,7 @@ All operations use the active language's curriculum file.
 
 | Action | Additional fields | Response |
 | --- | --- | --- |
-| `setup` | `targetLanguage` | Updated `Progress`; selects an enabled language |
+| `setup` | `targetLanguage` | Updated `Progress`; selects an enabled language and starts placement (`placementComplete: false`) |
 | `activity` | — | Updated `Progress`; records a meaningful practice day for the streak |
 | `settings` | `settings` (`level`, `speechLevel`, `strict`, optional `targetLanguage`) | Updated `Progress` |
 | `review` | `id`, `remembered` | Updated `Progress` |

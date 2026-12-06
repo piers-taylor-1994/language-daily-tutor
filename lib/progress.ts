@@ -5,7 +5,7 @@ import { XP } from './game';
 import { DEFAULT_LANGUAGE, isLanguageCode, resolveLanguage, type LanguageCode } from './languages';
 import { readLanguageRecord, writeSelectedLanguage } from './language-store';
 import { addDays, applyReview, todayISO } from './srs';
-import type { Block, DeckCard, LessonMode, Phrase, Piece, Progress, SessionRecord, Settings, Summary, TargetLanguage } from './types';
+import type { Block, DeckCard, Level, LessonMode, Phrase, Piece, Progress, SessionRecord, Settings, Summary, TargetLanguage } from './types';
 import { str, targetText } from './validate';
 
 // Each language keeps its own progress, so decks, pieces, sessions, and XP never mix.
@@ -22,6 +22,7 @@ function emptyProgress(language: LanguageCode = DEFAULT_SETTINGS.targetLanguage)
   return {
     settings: { ...DEFAULT_SETTINGS, targetLanguage: language },
     setupComplete: false,
+    placementComplete: false,
     deck: [],
     patternsCovered: [],
     pieces: [],
@@ -104,6 +105,8 @@ function normalizeProgress(raw: any, language: LanguageCode): Progress {
   return {
     ...emptyProgress(language),
     setupComplete: raw?.setupComplete ?? true,
+    // Older progress files predate placement, so existing learners skip it.
+    placementComplete: raw?.placementComplete ?? raw?.setupComplete ?? true,
     settings: {
       level: ['beginner', 'elementary', 'intermediate'].includes(raw?.settings?.level) ? raw.settings.level : DEFAULT_SETTINGS.level,
       speechLevel: ['polite', 'casual'].includes(raw?.settings?.speechLevel) ? raw.settings.speechLevel : DEFAULT_SETTINGS.speechLevel,
@@ -268,6 +271,17 @@ export async function readProgress(language?: unknown): Promise<Progress> {
 export function configureProgress(progress: Progress, targetLanguage: TargetLanguage) {
   progress.settings = { ...DEFAULT_SETTINGS, ...progress.settings, targetLanguage };
   progress.setupComplete = true;
+  // A language with no data starts with a short placement test.
+  progress.placementComplete = false;
+}
+
+const LEVELS: Level[] = ['beginner', 'elementary', 'intermediate'];
+
+// Saves the level found by the placement test and marks it complete.
+export function completePlacement(progress: Progress, level: Level) {
+  progress.settings.level = LEVELS.includes(level) ? level : DEFAULT_SETTINGS.level;
+  progress.setupComplete = true;
+  progress.placementComplete = true;
 }
 
 // Writes are chained so two quick requests cannot overwrite each other.

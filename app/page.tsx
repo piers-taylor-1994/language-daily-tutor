@@ -5,6 +5,7 @@ import { Controls } from '@/components/Controls';
 import { HelpChat } from '@/components/HelpChat';
 import { Home } from '@/components/Home';
 import { LessonPhase } from '@/components/LessonPhase';
+import { PlacementPhase } from '@/components/PlacementPhase';
 import { ReviewPhase } from '@/components/ReviewPhase';
 import { RoleplayPhase } from '@/components/RoleplayPhase';
 import { SummaryPhase } from '@/components/SummaryPhase';
@@ -179,9 +180,18 @@ export default function Page() {
       {view === 'home' && progress && (
         !progress.setupComplete ? <Setup onComplete={async (configured) => {
           setProgress(configured);
-          const course = await api<{ stages: Stage[] }>('/api/curriculum');
-          setStages(course.stages);
+          if (configured.placementComplete) {
+            const course = await api<{ stages: Stage[] }>('/api/curriculum');
+            setStages(course.stages);
+          }
         }} /> :
+        !progress.placementComplete ? <PlacementPhase
+          language={progress.settings.targetLanguage}
+          onComplete={(configured, course) => {
+            setProgress(configured);
+            setStages(course);
+          }}
+        /> :
         <Home
           progress={progress}
           stages={stages}
