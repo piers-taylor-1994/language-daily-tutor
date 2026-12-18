@@ -1,0 +1,49 @@
+{
+  "stages": [
+    {
+      "id": "starter-fr",
+      "title": "French starter",
+      "summary": "Start with greetings and useful everyday words, then build your own learning path.",
+      "units": [
+        {
+          "title": "First greetings",
+          "goal": "Greet people and use basic polite phrases.",
+          "blocks": ["bonjour", "au revoir", "merci", "s'il vous plaît"]
+        },
+        {
+          "title": "Yes, no, and people",
+          "goal": "Answer simple questions and talk about yourself and the person you are speaking to.",
+          "blocks": ["oui", "non", "je", "tu"]
+        },
+        {
+          "title": "Introduce yourself",
+          "goal": "Say who you are and talk about a friend.",
+          "blocks": ["je suis", "tu es", "ami", "manger"]
+        },
+        {
+          "title": "Food and drink",
+          "goal": "Name simple food and drinks and talk about eating and drinking.",
+          "blocks": ["boire", "eau", "café", "pain"]
+        }
+      ],
+      "blocks": [
+        { "target": "bonjour", "english": "hello; good day", "romanization": "bon-zhoor", "kind": "word", "emoji": "👋", "mnemonic": "A bonjour is a bright 'bon' hello at the start of the day." },
+        { "target": "au revoir", "english": "goodbye", "romanization": "oh ruh-vwahr", "kind": "word", "emoji": "🚪", "mnemonic": "You wave 'au revoir' as you go out the door." },
+        { "target": "merci", "english": "thank you", "romanization": "mehr-see", "kind": "word", "emoji": "🙏", "mnemonic": "Merci sounds like 'mercy' — say it when someone shows you kindness." },
+        { "target": "s'il vous plaît", "english": "please", "romanization": "seel voo pleh", "kind": "word", "emoji": "✨", "mnemonic": "Say 's'il vous plaît' to make a polite request." },
+        { "target": "oui", "english": "yes", "romanization": "wee", "kind": "word", "emoji": "✅", "mnemonic": "Oui sounds like 'we' — yes, we agree!" },
+        { "target": "non", "english": "no", "romanization": "nohn", "kind": "word", "emoji": "❌", "mnemonic": "Non is a firm 'nope'." },
+        { "target": "je", "english": "I", "romanization": "zhuh", "kind": "pronoun", "emoji": "🙋", "mnemonic": "Je points at me." },
+        { "target": "tu", "english": "you (informal)", "romanization": "tew", "kind": "pronoun", "emoji": "👉", "mnemonic": "Tu points at you." },
+        { "target": "je suis", "english": "I am", "romanization": "zhuh swee", "kind": "form", "emoji": "🟰", "mnemonic": "Je suis: I am — 'swee' sounds like 'sweet me'." },
+        { "target": "tu es", "english": "you are (informal)", "romanization": "tew eh", "kind": "form", "emoji": "🟰", "mnemonic": "Tu es: you are — 'eh' is a little question about you." },
+        { "target": "ami", "english": "friend", "romanization": "ah-mee", "kind": "noun", "emoji": "👫", "mnemonic": "An ami is a friend who says 'ah, me!' when you meet." },
+        { "target": "manger", "english": "to eat", "romanization": "mahn-zhay", "kind": "verb", "emoji": "🍽️", "mnemonic": "Manger sounds like 'man-jay' — a man eating his lunch." },
+        { "target": "boire", "english": "to drink", "romanization": "bwahr", "kind": "verb", "emoji": "🥤", "mnemonic": "Boire sounds like 'bwar' — a thirsty bear drinking." },
+        { "target": "eau", "english": "water", "romanization": "oh", "kind": "noun", "emoji": "💧", "mnemonic": "Eau is a surprised 'oh!' when water splashes you." },
+        { "target": "café", "english": "coffee; café", "romanization": "kah-fay", "kind": "noun", "emoji": "☕", "mnemonic": "Café is coffee and the place you drink it." },
+        { "target": "pain", "english": "bread", "romanization": "pan", "kind": "noun", "emoji": "🍞", "mnemonic": "Pain sounds like 'pan' — bread baked in a pan." }
+      ]
+    }
+  ]
+}

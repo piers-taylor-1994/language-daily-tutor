@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { post } from '@/lib/api';
 import { XP } from '@/lib/game';
+import { useTargetLanguage } from '@/lib/use-target-language';
 import type { ChatTurn, DrillResult, LessonMode, MessageFeedback, Pattern, Summary } from '@/lib/types';
 import { Waiting } from './Waiting';
 
@@ -17,6 +18,7 @@ type Props = {
 };
 
 export function SummaryPhase({ mode, pattern, transcript, feedbacks, drills, repeat = false, onFinish }: Props) {
+  const language = useTargetLanguage();
   const [summary, setSummary] = useState<Summary | null>(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -26,7 +28,7 @@ export function SummaryPhase({ mode, pattern, transcript, feedbacks, drills, rep
     if (started.current) return;
     started.current = true;
     post<Summary>('/api/summary', {
-      pattern: { title: pattern.title, korean: pattern.korean, english: pattern.english },
+      pattern: { title: pattern.title, target: pattern.target, english: pattern.english },
       transcript,
       feedbacks,
       drills,
@@ -51,7 +53,7 @@ export function SummaryPhase({ mode, pattern, transcript, feedbacks, drills, rep
           record: {
             mode,
             patternTitle: pattern.title,
-            patternKorean: pattern.korean,
+            patternTarget: pattern.target,
             patternEnglish: pattern.english,
             summary,
             drillsCorrect: drills.correct,
@@ -85,10 +87,10 @@ export function SummaryPhase({ mode, pattern, transcript, feedbacks, drills, rep
           <h3>Phrases from today (not added to your library)</h3>
           <ul className="examples">
             {summary.phrases.map((p) => (
-              <li key={p.korean}>
+              <li key={p.target}>
                 <span>
                   {p.emoji && <span className="emoji-inline">{p.emoji} </span>}
-                  <strong>{p.korean}</strong>
+                  <strong className="target-text" lang={language}>{p.target}</strong>
                   {p.romanization && <span className="muted small"> ({p.romanization})</span>}
                   <span className="muted"> — {p.english}</span>
                   {p.mnemonic && <div className="mnemonic small">🧠 {p.mnemonic}</div>}

@@ -4,24 +4,56 @@ All routes are local Next.js App Router handlers under `app/api/`. JSON errors u
 
 ## AI prompt editing
 
-AI instructions are centralized in [`lib/ai-prompts.ts`](lib/ai-prompts.ts). Edit the named prompt builder there to change how the tutor behaves; request validation and response shaping remain in the route handlers. The OpenAI key and model configuration stay server-side in `lib/openai.ts`.
+AI instructions are centralized in [`lib/ai-prompts.ts`](lib/ai-prompts.ts). Language names, scripts, examples, speech guidance, spelling guidance, and writing prompts come from [`lib/language-mapping.json`](lib/language-mapping.json). Edit the named prompt builder or mapping entry to change how the tutor behaves; request validation and response shaping remain in the route handlers. The OpenAI key and model configuration stay server-side in `lib/openai.ts`.
+
+Target-language text uses the neutral `target` field throughout request and response JSON. Legacy `korean` / `chinese` fields are accepted where useful during migration.
 
 ## Routes
 
 ### `POST /api/speech`
 
 ```json
-{ "text": "안녕하세요" }
+{ "text": "안녕하세요", "language": "ko" }
 ```
 
-Generates Korean speech with the server-side OpenAI TTS model and returns `audio/mpeg`. Audio URLs are cached in memory for the current page session, so replaying the same phrase does not create another TTS request.
+Generates target-language speech with the server-side OpenAI TTS model and returns `audio/mpeg`. `language` must be a code present in `lib/language-mapping.json`. Audio URLs are cached in memory for the current page session, so replaying the same phrase does not create another TTS request.
 
 ### `POST /api/lesson`
 
-No request fields required. Generates the next planned lesson.
+```json
+{ "repeatBlock": "먹자" }
+```
 
-- Returns a `Lesson`: lesson mode, pattern, drills, vocabulary, and optional learning-unit context.
-- Errors if the curriculum has no next lesson or generation fails.
+No fields are required for the next planned lesson. `repeatBlock` optionally regenerates a lesson for a previously learned block. Returns a `Lesson`: lesson mode, pattern, drills, vocabulary, and optional learning-unit context.
+
+### `POST /api/practice-set`
+
+```json
+{ "targets": ["오늘", "어제", "내일"] }
+```
+
+Builds a deterministic practice round from 1–6 known words or phrases the learner already owns (saved deck cards or learned path blocks). Returns `{ "words": Phrase[], "drills": PracticeSetDrill[] }`. Each item gets a multiple-choice and a writing drill, with an optional build drill for multi-word phrases. Choices come from the selected set, or from the learner's other known items when only one is selected. No AI request is made and no progress is written. The client re-drills missed items in later rounds until a round is answered correctly first try. Learned path phrases can be selected directly from **My learning path**.
+
+### `POST /api/placement`
+
+Used once per language before the first route exists (`progress.placementComplete` is false). Post an `action`:
+
+```json
+{ "action": "start" }
+```
+
+Returns `{ "questions": PlacementQuestion[] }`: a short mix of multiple-choice and typing questions. `PlacementQuestion` has `id`, `kind` (`choice` or `type`), `prompt`, `hint`, `choices`, `answer`, `alternatives`, `romanization`, and `emoji`.
+
+```json
+{
+  "action": "assess",
+  "questions": [],
+  "answers": [{ "id": 0, "answer": "..." }]
+}
+```
+
+Judges the answers, saves the estimated level to settings, writes a tailored first route, and marks placement complete. Returns `{ "level": "beginner|elementary|intermediate", "summary": string, "stages": Stage[], "progress": Progress }`.
+
 
 ### `POST /api/check-answer`
 
@@ -29,26 +61,26 @@ No request fields required. Generates the next planned lesson.
 { "guess": "나 몰라", "answer": "몰라", "prompt": "Write this in Hangul" }
 ```
 
-- Returns `{ "ok": boolean, "note": string, "answer": string }`.
+Returns `{ "ok": boolean, "note": string, "answer": string }`. The active language and speech level are read from progress.
 
 ### `POST /api/roleplay`
 
 ```json
 {
   "scenario": { "character": "...", "setting": "...", "goal": "..." },
-  "pattern": { "korean": "...", "english": "..." },
+  "pattern": { "target": "...", "english": "..." },
   "history": [{ "role": "teacher", "text": "..." }],
   "learnerMessage": "..."
 }
 ```
 
-`learnerMessage` may be omitted for the tutor's opening turn. Returns a `RoleplayReply` containing a Korean/English tutor reply and optional learner feedback.
+`learnerMessage` may be omitted for the tutor's opening turn. Returns a `RoleplayReply` containing a target-language/English tutor reply and optional learner feedback.
 
 ### `POST /api/summary`
 
 ```json
 {
-  "pattern": { "title": "...", "korean": "...", "english": "..." },
+  "pattern": { "title": "...", "target": "...", "english": "..." },
   "transcript": [],
   "feedbacks": [],
   "drills": {}
@@ -68,12 +100,19 @@ Returns `{ "answer": string }`. The answer may contain simple Markdown, rendered
 ### `POST /api/fix-card`
 
 ```json
-{ "card": { "korean": "...", "english": "..." }, "correction": "..." }
+{ "card": { "target": "...", "english": "..." }, "correction": "..." }
 ```
 
 Returns a proposed corrected card and a `verdict` of `fix` or `keep`. The client must get the learner's approval before saving a correction.
 
+### `/api/patch-notes`
+
+- `GET` returns the current patch notes `{ "version": string, "title": string, "sections": [{ "heading": string, "items": string[] }], "unseen": boolean }`. `unseen` is true when the saved seen version differs from the current version.
+- `POST` records the current version as seen in `data/patch-notes.json` and returns `{ "ok": true, "version": string }`.
+
 ### `/api/curriculum`
+
+All operations use the active language's curriculum file.
 
 - `GET` returns `{ "stages": Stage[] }`.
 - `POST` uses an `action` field:
@@ -85,22 +124,24 @@ Returns a proposed corrected card and a `verdict` of `fix` or `keep`. The client
 | `choose` | `route` | `{ "stages": Stage[] }` |
 | `add-block` | `stageId`, `block` | `{ "stages": Stage[] }` |
 | `add-blocks` | `stageId`, `request` | `{ "stages": Stage[] }` |
-| `replace-block` | `stageId`, `korean`, `request` | `{ "stages": Stage[] }` |
-| `move-block` | `stageId`, `korean`, `direction` (`up` or `down`) | `{ "stages": Stage[] }` |
+| `replace-block` | `stageId`, `target`, `request` | `{ "stages": Stage[] }` |
+| `move-block` | `stageId`, `target`, `direction` (`up` or `down`) | `{ "stages": Stage[] }` |
+| `remove-block` | `stageId`, `target` | `{ "stages": Stage[] }` |
 
 ### `/api/progress`
 
-- `GET` returns the complete `Progress` record.
+- `GET` returns the active language's complete `Progress` record.
 - `POST` uses an `action` field:
 
 | Action | Additional fields | Response |
 | --- | --- | --- |
+| `setup` | `targetLanguage` | Updated `Progress`; selects an enabled language and starts placement (`placementComplete: false`) |
 | `activity` | — | Updated `Progress`; records a meaningful practice day for the streak |
-| `settings` | `settings` (`level`, `speechLevel`, `strict`) | Updated `Progress` |
+| `settings` | `settings` (`level`, `speechLevel`, `strict`, optional `targetLanguage`) | Updated `Progress` |
 | `review` | `id`, `remembered` | Updated `Progress` |
 | `add-cards` | `cards`, `source?` | Updated `Progress` |
 | `edit-card` | `id`, `card` | Updated `Progress` |
-| `add-piece` | `korean` | Updated `Progress` |
-| `finish-session` | `record` | Updated `Progress`; saves the session and streak |
+| `add-piece` | `target` | Updated `Progress` |
+| `finish-session` | `record` (including `patternTarget`) | Updated `Progress`; saves the session and streak |
 
 `Progress`, `Stage`, `Block`, `Lesson`, `RoleplayReply`, and `Summary` shapes are defined in [`lib/types.ts`](lib/types.ts).

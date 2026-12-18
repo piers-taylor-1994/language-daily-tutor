@@ -1,14 +1,17 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
+import { checkDrillAnswer } from '@/lib/check';
 import { XP } from '@/lib/game';
-import { isCorrect, shuffle } from '@/lib/normalize';
+import { shuffle } from '@/lib/normalize';
 import { playSfx } from '@/lib/sfx';
 import type { Drill, DrillKind, DrillResult, Lesson, Vocab } from '@/lib/types';
+import { DrillView } from './DrillView';
 import { GameKind, GameResult, GameRound, pickBonusGames } from './Games';
 import { SpeakButton } from './Speak';
 import { Waiting } from './Waiting';
+import { useTargetLanguage } from '@/lib/use-target-language';
 
 const LEVELS: { kind: DrillKind; label: string; icon: string }[] = [
   { kind: 'picture', label: 'Picture', icon: '🖼️' },
@@ -16,7 +19,7 @@ const LEVELS: { kind: DrillKind; label: string; icon: string }[] = [
   { kind: 'build', label: 'Build', icon: '🧩' },
   { kind: 'typeHint', label: 'Type', icon: '⌨️' },
   { kind: 'typeStrict', label: 'Strict', icon: '🔥' },
-  { kind: 'hangul', label: 'Hangul', icon: '한' },
+  { kind: 'script', label: 'Write', icon: '✍️' },
 ];
 
 type Item = { id: number; index: number; drill: Drill; attempts: number };
@@ -25,6 +28,7 @@ type Checked = { ok: boolean; guess: string; gained: number };
 type Props = { strict: boolean; repeatBlock?: string; onDone: (lesson: Lesson, result: DrillResult) => void; onActivity?: () => void };
 
 export function LessonPhase({ strict, repeatBlock, onDone, onActivity }: Props) {
+  const language = useTargetLanguage();
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [error, setError] = useState('');
   const [stage, setStage] = useState<'intro' | 'quest' | 'bonus' | 'done'>('intro');
@@ -75,20 +79,7 @@ export function LessonPhase({ strict, repeatBlock, onDone, onActivity }: Props) 
     const { drill, index, attempts } = current;
     setChecking(true);
     setCheckNote('');
-    let ok = isCorrect(guess, drill.answer, drill.alternatives);
-    let note = '';
-    if (['typeHint', 'typeStrict', 'hangul'].includes(drill.kind)) {
-      try {
-        const result = await api<{ ok: boolean; note?: string }>('/api/check-answer', {
-          method: 'POST',
-          body: JSON.stringify({ guess, answer: drill.answer, prompt: drill.prompt }),
-        });
-        ok = result.ok;
-        note = result.note || '';
-      } catch {
-        // Keep the local check available if the optional AI judgement is unavailable.
-      }
-    }
+    const { ok, note } = await checkDrillAnswer(drill, guess, language);
 
     if (ok) {
       const nextCombo = combo + 1;
@@ -139,7 +130,7 @@ export function LessonPhase({ strict, repeatBlock, onDone, onActivity }: Props) 
 
   function gameDone(result: GameResult) {
     setBonusXp((x) => x + result.xp);
-    setLearned((l) => [...l, ...result.learned.filter((v) => !l.some((w) => w.korean === v.korean))]);
+    setLearned((l) => [...l, ...result.learned.filter((v) => !l.some((w) => w.target === v.target))]);
     if (gameIndex + 1 < bonusGames.length) setGameIndex((i) => i + 1);
     else setStage('done');
   }
@@ -182,12 +173,12 @@ export function LessonPhase({ strict, repeatBlock, onDone, onActivity }: Props) 
             {lesson.combines.map((k) => <span key={k} className="pill">🧩 {k}</span>)}
           </div>
         ) : (
-          block && <p className="muted small">{repeatBlock ? 'Practising' : 'New block'}: <strong>{block.korean}</strong> = {block.english}</p>
+          block && <p className="muted small">{repeatBlock ? 'Practising' : 'New block'}: <strong>{block.target}</strong> = {block.english}</p>
         )}
 
         <div className="memory-card">
           {pattern.emoji && <div className="emoji-big">{pattern.emoji}</div>}
-          <div className="korean-big">{pattern.korean}</div>
+          <div className="target-big">{pattern.target}</div>
           {pattern.romanization && <div className="romanization">{pattern.romanization}</div>}
           <div className="english">{pattern.english}</div>
           {pattern.mnemonic && <div className="mnemonic">🧠 {pattern.mnemonic}</div>}
@@ -199,9 +190,9 @@ export function LessonPhase({ strict, repeatBlock, onDone, onActivity }: Props) 
         <p className="muted small">Examples (just read them, you only need the pattern above):</p>
         <ul className="examples">
           {pattern.examples.map((ex) => (
-            <li key={ex.korean}>
-              <span><strong>{ex.korean}</strong><span className="muted"> — {ex.english}</span></span>
-              <SpeakButton text={ex.korean} />
+            <li key={ex.target}>
+              <span><strong>{ex.target}</strong><span className="muted"> — {ex.english}</span></span>
+              <SpeakButton text={ex.target} language={language} />
             </li>
           ))}
         </ul>
@@ -228,7 +219,7 @@ export function LessonPhase({ strict, repeatBlock, onDone, onActivity }: Props) 
         {learned.length > 0 && (
           <div className="learned-chips">
             {learned.map((v) => (
-              <span key={v.korean} className="pill">{v.emoji} {v.korean} — {v.english}</span>
+              <span key={v.target} className="pill">{v.emoji} {v.target} — {v.english}</span>
             ))}
           </div>
         )}
@@ -274,12 +265,13 @@ export function LessonPhase({ strict, repeatBlock, onDone, onActivity }: Props) 
     <section className="panel">
       <div className="hud">
         <div className="levels">
-          {LEVELS.map((level, i) => {
+          {drills.map((drill, i) => {
+            const level = LEVELS.find((item) => item.kind === drill.kind);
             const state = solved.includes(i) ? 'done' : current?.index === i ? 'current' : '';
             return (
-              <span key={level.kind} className={`level ${state}`} title={level.label}>
-                <span>{level.icon}</span>
-                <small>{level.label}</small>
+              <span key={`${drill.kind}-${i}`} className={`level ${state}`} title={level?.label ?? drill.kind}>
+                <span>{level?.icon ?? '•'}</span>
+                <small>{level?.label ?? drill.kind}</small>
               </span>
             );
           })}
@@ -299,6 +291,7 @@ export function LessonPhase({ strict, repeatBlock, onDone, onActivity }: Props) 
           strict={strict}
           locked={!!checked || checking}
           checking={checking}
+          language={language}
           onSubmit={submit}
         />
       )}
@@ -310,8 +303,8 @@ export function LessonPhase({ strict, repeatBlock, onDone, onActivity }: Props) 
           </strong>
           {!checked.ok && (
             <div>
-              Answer: <span className="korean">{current.drill.answer}</span>{' '}
-              <SpeakButton text={current.drill.answer} />
+              Answer: <span className="target-text" lang={language}>{current.drill.answer}</span>{' '}
+              <SpeakButton text={current.drill.answer} language={language} />
               {current.attempts === 0 && <div className="muted small">This level comes back at the end.</div>}
             </div>
           )}
@@ -324,109 +317,3 @@ export function LessonPhase({ strict, repeatBlock, onDone, onActivity }: Props) 
   );
 }
 
-function DrillView({
-  drill,
-  kind,
-  strict,
-  locked,
-  checking,
-  onSubmit,
-}: {
-  drill: Drill;
-  kind: DrillKind;
-  strict: boolean;
-  locked: boolean;
-  checking: boolean;
-  onSubmit: (guess: string) => void;
-}) {
-  const [typed, setTyped] = useState('');
-  const [picked, setPicked] = useState<number[]>([]);
-  const tiles = useMemo(() => shuffle(drill.answer.split(/\s+/).filter(Boolean)), [drill.answer]);
-
-  if (kind === 'picture' || kind === 'choose') {
-    return (
-      <div className="drill">
-        {kind === 'picture' ? (
-          <>
-            {drill.emoji && <div className="emoji-big">{drill.emoji}</div>}
-            <p className="prompt">{drill.prompt}</p>
-            {!strict && drill.hint && <p className="mnemonic">🧠 {drill.hint}</p>}
-          </>
-        ) : (
-          <p className="prompt">{drill.prompt}</p>
-        )}
-        <div className="choices">
-          {drill.choices.map((choice) => (
-            <button key={choice} className="choice" disabled={locked} onClick={() => onSubmit(choice)}>
-              {choice}
-            </button>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (kind === 'build') {
-    const guess = picked.map((i) => tiles[i]).join(' ');
-    return (
-      <div className="drill">
-        <p className="prompt">{drill.prompt}</p>
-        {!strict && drill.hint && <p className="hint">{drill.hint}</p>}
-        <div className="tray">
-          {picked.length === 0 && <span className="muted small">Tap the words in order</span>}
-          {picked.map((i, n) => (
-            <button key={n} className="tile used" disabled={locked} onClick={() => setPicked(picked.filter((_, k) => k !== n))}>
-              {tiles[i]}
-            </button>
-          ))}
-        </div>
-        <div className="tiles">
-          {tiles.map((word, i) => (
-            <button key={i} className="tile" disabled={locked || picked.includes(i)} onClick={() => setPicked([...picked, i])}>
-              {word}
-            </button>
-          ))}
-        </div>
-        <div className="row">
-          <button onClick={() => setPicked([])} disabled={locked || picked.length === 0}>Clear</button>
-          <button className="primary grow" disabled={locked || picked.length === 0} onClick={() => onSubmit(guess)}>Check</button>
-        </div>
-      </div>
-    );
-  }
-
-  // Typed levels: typeHint, typeStrict, hangul
-  return (
-    <form
-      className="drill"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (typed.trim()) onSubmit(typed);
-      }}
-    >
-      {kind === 'hangul' ? (
-        <>
-          <p className="prompt">{drill.prompt}</p>
-          {drill.romanization && <div className="romanization big">{drill.romanization}</div>}
-        </>
-      ) : (
-        <>
-          <p className="prompt">{drill.prompt}</p>
-          {kind === 'typeHint' && !strict && drill.hint && <p className="hint">{drill.hint}</p>}
-        </>
-      )}
-      <div className="row">
-        <input
-          className="grow"
-          value={typed}
-          onChange={(e) => setTyped(e.target.value)}
-          placeholder={kind === 'hangul' ? '한글로 쓰기' : 'Type in Korean'}
-          disabled={locked}
-          autoFocus
-        />
-        <button type="submit" className="primary" disabled={locked || !typed.trim()}>Check</button>
-      </div>
-      {checking && <div className="checking-answer"><Waiting label="Checking your Korean…" /></div>}
-    </form>
-  );
-}

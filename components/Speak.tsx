@@ -1,14 +1,18 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { listenKorean, speakKorean, speechInputSupported } from '@/lib/speech';
+import { languageName, type LanguageCode } from '@/lib/languages';
+import { listenLanguage, speakLanguage, speechInputSupported } from '@/lib/speech';
+import { useTargetLanguage } from '@/lib/use-target-language';
 
-export function SpeakButton({ text }: { text: string }) {
+export function SpeakButton({ text, language: requestedLanguage }: { text: string; language?: LanguageCode }) {
+  const savedLanguage = useTargetLanguage();
+  const language = requestedLanguage ?? savedLanguage;
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   return (
     <>
-      <button type="button" className="icon-btn" onClick={() => { setError(''); setStatus(''); speakKorean(text, setError, setStatus); }} aria-label={error || 'Play audio'} title={error || 'Play audio'}>
+      <button type="button" className="icon-btn" onClick={() => { setError(''); setStatus(''); speakLanguage(text, language, setError, setStatus); }} aria-label={error || 'Play audio'} title={error || 'Play audio'}>
         🔊
       </button>
       {status && <span className="muted small" role="status">{status}</span>}
@@ -17,7 +21,9 @@ export function SpeakButton({ text }: { text: string }) {
   );
 }
 
-export function MicButton({ onText, disabled }: { onText: (text: string) => void; disabled?: boolean }) {
+export function MicButton({ onText, disabled, language: requestedLanguage }: { onText: (text: string) => void; disabled?: boolean; language?: LanguageCode }) {
+  const savedLanguage = useTargetLanguage();
+  const language = requestedLanguage ?? savedLanguage;
   const [listening, setListening] = useState(false);
   const stopRef = useRef<(() => void) | null>(null);
 
@@ -35,7 +41,7 @@ export function MicButton({ onText, disabled }: { onText: (text: string) => void
       return;
     }
     setListening(true);
-    stopRef.current = listenKorean(onText, () => {
+    stopRef.current = listenLanguage(language, onText, () => {
       setListening(false);
       stopRef.current = null;
     });
@@ -48,7 +54,7 @@ export function MicButton({ onText, disabled }: { onText: (text: string) => void
       onClick={toggle}
       disabled={disabled}
       aria-label={listening ? 'Stop listening' : 'Speak your answer'}
-      title={listening ? 'Stop listening' : 'Speak your answer (Korean)'}
+      title={listening ? 'Stop listening' : `Speak your answer (${languageName(language)})`}
     >
       {listening ? '⏹' : '🎙️'}
     </button>

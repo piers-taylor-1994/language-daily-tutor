@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { askJson, errorResponse } from '@/lib/openai';
 import { summaryPrompt } from '@/lib/ai-prompts';
 import { readProgress } from '@/lib/progress';
-import { list, phrase, str } from '@/lib/validate';
+import { list, phrase, str, targetText } from '@/lib/validate';
 import type { ChatTurn, DrillResult, MessageFeedback, Summary } from '@/lib/types';
 
 export const runtime = 'nodejs';
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     const progress = await readProgress();
     const prompt = summaryPrompt({
       settings: progress.settings,
-      pattern: { title: patternTitle, korean: str(body.pattern.korean), english: str(body.pattern.english) },
+      pattern: { title: patternTitle, target: targetText(body.pattern), english: str(body.pattern.english) },
       drills,
       transcript,
       feedbacks,
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
       wentWell: str(raw?.wentWell),
       toFix: str(raw?.toFix),
       remember: str(raw?.remember),
-      phrases: list(raw?.phrases).map(phrase).filter((p) => p.korean && p.english).slice(0, 3),
+      phrases: list(raw?.phrases).map(phrase).filter((p) => p.target && p.english).slice(0, 3),
     };
     return NextResponse.json(summary);
   } catch (error) {

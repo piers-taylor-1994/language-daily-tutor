@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { post } from '@/lib/api';
-import { speakKorean } from '@/lib/speech';
+import { speakLanguage } from '@/lib/speech';
+import { languageName } from '@/lib/languages';
+import { useTargetLanguage } from '@/lib/use-target-language';
 import type { ChatTurn, MessageFeedback, Pattern, RoleplayReply, Scenario } from '@/lib/types';
 import { MicButton, SpeakButton } from './Speak';
 import { Waiting } from './Waiting';
@@ -16,6 +18,7 @@ type Props = {
 };
 
 export function RoleplayPhase({ pattern, scenario, onDone }: Props) {
+  const language = useTargetLanguage();
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [feedbacks, setFeedbacks] = useState<MessageFeedback[]>([]);
   const [latest, setLatest] = useState<MessageFeedback | null>(null);
@@ -38,20 +41,24 @@ export function RoleplayPhase({ pattern, scenario, onDone }: Props) {
     try {
       const data = await post<RoleplayReply>('/api/roleplay', {
         scenario,
-        pattern: { korean: pattern.korean, english: pattern.english },
+        pattern: { target: pattern.target, english: pattern.english },
         history: previous,
         learnerMessage,
       });
-      const teacherTurn: ChatTurn = { role: 'teacher', text: data.reply.korean, english: data.reply.english };
+      const teacherTurn: ChatTurn = { role: 'teacher', text: data.reply.target, english: data.reply.english };
       setTurns([...base, teacherTurn]);
       if (data.feedback) {
         const judged: MessageFeedback = { ...data.feedback, said: learnerMessage ?? '' };
         setLatest(judged);
         setFeedbacks((f) => [...f, judged]);
       }
-      if (autoplay) speakKorean(data.reply.korean);
+      if (autoplay) speakLanguage(data.reply.target, language);
     } catch (e) {
       setError((e as Error).message);
+      // A failed request did not use up a reply: undo the optimistic learner turn
+      // and put the text back in the input so the learner can retry.
+      setTurns(previous);
+      if (learnerMessage) setInput(learnerMessage);
     } finally {
       setBusy(false);
     }
@@ -85,12 +92,12 @@ export function RoleplayPhase({ pattern, scenario, onDone }: Props) {
         </label>
       </div>
       <p className="muted small">{scenario.setting} Goal: {scenario.goal}</p>
-      <p className="small">Try to use <strong>{pattern.korean}</strong> ({pattern.english}).</p>
+      <p className="small">Try to use <strong className="target-text" lang={language}>{pattern.target}</strong> ({pattern.english}).</p>
 
       <div className="chat">
         {turns.map((turn, i) => (
           <div key={i} className={`bubble ${turn.role}`}>
-            <div className="korean">{turn.text}</div>
+            <div className="target-text" lang={language}>{turn.text}</div>
             {turn.role === 'teacher' && turn.english && (
               <div className="small muted">{turn.english}</div>
             )}
@@ -107,19 +114,19 @@ export function RoleplayPhase({ pattern, scenario, onDone }: Props) {
         <div className={`feedback ${latest.severity === 'awkward' ? 'awkward' : latest.ok ? 'good' : 'bad'}`}>
           <strong>{latest.severity === 'awkward' ? 'Understandable, just a little unusual.' : latest.ok ? 'Natural and correct.' : 'Let’s adjust that gently:'}</strong>
           {latest.ok && latest.note && <div className="muted">{latest.note}</div>}
-          {latest.severity === 'awkward' && latest.korean && <div className="small"><span className="muted">A more natural option:</span> <span className="korean">{latest.korean}</span></div>}
+          {latest.severity === 'awkward' && latest.target && <div className="small"><span className="muted">A more natural option:</span> <span className="target-text" lang={language}>{latest.target}</span></div>}
            {!latest.ok && (
             <>
               {latest.said && (
                 <div className="small">
-                  <span className="muted">You said:</span> <span className="korean">{latest.said}</span>
+                  <span className="muted">You said:</span> <span className="target-text" lang={language}>{latest.said}</span>
                   {latest.saidMeaning && <span className="muted"> ({latest.saidMeaning})</span>}
                 </div>
               )}
               {latest.problem && <div className="small"><span className="muted">What was wrong:</span> {latest.problem}</div>}
-              {latest.korean && (
+              {latest.target && (
                 <div className="small">
-                  <span className="muted">Say this instead:</span> <span className="korean">{latest.korean}</span>
+                  <span className="muted">Say this instead:</span> <span className="target-text" lang={language}>{latest.target}</span>
                   {latest.betterMeaning && <span className="muted"> ({latest.betterMeaning})</span>}
                 </div>
               )}
@@ -150,7 +157,7 @@ export function RoleplayPhase({ pattern, scenario, onDone }: Props) {
              className="grow"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Reply in Korean (or English if stuck)"
+             placeholder={`Reply in ${languageName(language)} (or English if stuck)`}
             disabled={busy}
           />
           <MicButton onText={(text) => setInput(text)} disabled={busy} />

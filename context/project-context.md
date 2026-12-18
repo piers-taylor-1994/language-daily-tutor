@@ -1,25 +1,34 @@
-# Korean Daily Tutor — Project Context
+# Language Daily Tutor — Project Context
 
-Reference for future agents. Verified against the code on 2026-11-27. The workspace is not a git repository.
+Reference for future agents. Verified against the code on 2026-12-18. The workspace is a git repository.
 
 ## What it is
 
-A local, single-user Next.js web app for short daily Korean practice. The learner is an English speaker learning conversational Korean, currently casual-first (반말). The app is visual and gamified: it uses emojis, sound-based mnemonics, XP, levels, combos, streaks, sound effects, and bonus games.
+A local, single-user Next.js web app for short daily language practice. It is language-agnostic: the learner picks an enabled language during setup, and adding another language means adding mapping metadata and starter content, not editing screens or API routes. The learner is an English speaker, and the app is visual and gamified: emojis, sound-based mnemonics, XP, levels, combos, streaks, sound effects, and bonus games. `lib/language-mapping.json` currently enables Korean, Mandarin Chinese, French, and Spanish.
 
 ## Stack and configuration
 
 - Next.js 15 App Router, React 19, TypeScript 5, plain CSS in `app/globals.css`.
 - OpenAI SDK v5. `gpt-5.4` is used for tutor/agent JSON requests (`MODEL` and `ROLEPLAY_MODEL` in `lib/openai.ts`).
 - `OPENAI_API_KEY` is server-only in `.env.local`. Never expose or print it.
-- JSON-file persistence; no database. `content/curriculum.json` contains the editable route and `data/progress.json` contains learner progress.
+- JSON-file persistence; no database. The active language lives in `data/language.json`. Progress and curriculum live per language under `data/languages/<code>/progress.json` and `data/languages/<code>/curriculum.json`.
+- Seed content: `content/curriculum.json` is the Korean starter; `content/starters/<code>.json` supplies other languages. Curriculum files are editable and may be rewritten by the app.
 - Commands: `npm run dev`, `npm run build`, `npm run start`, `npm run typecheck`. No test framework or linter is configured.
+
+## First run and placement
+
+- `components/Setup.tsx` lists enabled languages from the mapping. Starting setup writes the choice to `data/language.json` and marks progress `setupComplete: true, placementComplete: false`.
+- A language with no data then shows `components/PlacementPhase.tsx`. It calls `POST /api/placement` with `action: "start"` to generate a short mixed multiple-choice/typing test, then `action: "assess"` with the answers.
+- Assessment asks the model to judge the answers, choose `beginner` / `elementary` / `intermediate`, and design a tailored first route (16 blocks in 4 units). The route is written to that language's curriculum, `settings.level` is saved, and `placementComplete` becomes true.
+- Older progress files without `placementComplete` default to complete, so existing learners skip placement. A returning user who adds a new language does get placement for that language.
+- Page order is Setup → Placement → Home. Placement questions and prompts are built in `lib/ai-prompts.ts` (`placementTestPrompt`, `placementResultPrompt`).
 
 ## Session flow (`app/page.tsx`)
 
 Normal flow is Home → Warm-up/review (skipped if no cards are due) → Lesson → Roleplay → Summary.
 
 - **Review** (`components/ReviewPhase.tsx`): due Leitner cards.
-- **Lesson** (`components/LessonPhase.tsx`): `/api/lesson` generates the next lesson. Intro lessons teach one path block; puzzle lessons combine known blocks. The six drill kinds are `picture`, `choose`, `build`, `typeHint`, `typeStrict`, and `hangul`, followed by bonus games when enough vocabulary is available.
+- **Lesson** (`components/LessonPhase.tsx`): `/api/lesson` generates the next lesson. Intro lessons teach one path block; puzzle lessons combine known blocks. Drill kinds are `picture`, `choose`, `build`, `typeHint`, `typeStrict`, and `script`. Lessons have six drills when the language requires romanization (for example Korean or Mandarin), and five drills (no `script`) for Latin-script languages such as Spanish or French, where a romanization-to-script drill is confusing. Bonus games follow when enough vocabulary is available. The lesson HUD labels each stage from the actual drill kinds, not a fixed index.
 - **Roleplay** (`components/RoleplayPhase.tsx`): `/api/roleplay` returns the tutor reply and optional judgement of the learner’s response. Natural, understandable answers are accepted as `ok`.
 - **Summary** (`components/SummaryPhase.tsx`): `/api/summary` creates feedback; normal sessions save XP, streak, and session history. Suggested phrases are not auto-added to the deck.
 
@@ -27,39 +36,52 @@ Normal flow is Home → Warm-up/review (skipped if no cards are due) → Lesson 
 
 - `picture` and `choose` are fixed-choice checks.
 - `build` is the tile/block-building drill and intentionally uses exact normalized comparison against the answer and listed alternatives (`lib/normalize.ts`). It does **not** call the AI checker.
-- Free-typed `typeHint`, `typeStrict`, and `hangul` answers go to `/api/check-answer`, which uses the prompt in `lib/ai-prompts.ts` to judge meaning and naturalness rather than requiring an exact string match. If the AI service is unavailable, the client falls back to exact normalized matching.
-- The answer-check prompt explicitly accepts natural alternatives when the English prompt is ambiguous (for example, both 같이 먹을래? and 같이 먹고 싶어? for “Want to eat together?”).
+- Free-typed `typeHint`, `typeStrict`, and `script` answers go to `/api/check-answer`, which uses the prompt in `lib/ai-prompts.ts` to judge meaning and naturalness rather than requiring an exact string match. If the AI service is unavailable, the client falls back to exact normalized matching.
+- The answer-check prompt explicitly accepts natural alternatives when the English prompt is ambiguous.
 
 ## Learning path and repeat practice
 
-- `content/curriculum.json` stores route stages, blocks, and optional learning units. The app can rewrite this file when routes are chosen or edited; do not assume it is read-only.
+- `data/languages/<code>/curriculum.json` stores route stages, blocks, and optional learning units. Seed files in `content/` are read-only starting points. The app can rewrite the active language’s curriculum when routes are chosen or edited; do not assume it is read-only.
 - `lib/path.ts` provides pure path helpers. `planLesson()` chooses the next unlearned active block, then puzzles after the route is learned. Learned pieces—not lesson history—determine the next normal lesson.
-- The **My learning path** panel (`components/PathPanel.tsx`) has a **Repeat lesson** action beside learned blocks. It generates a fresh practice lesson for that learned block; it does not replay a stored copy of the historical lesson.
+- The **My learning path** panel (`components/PathPanel.tsx`) has a **Repeat lesson** action beside learned blocks. It generates a fresh practice lesson for that learned block; it does not replay a stored copy of the historical lesson. Learned blocks also have checkboxes for phrase-set practice (below).
 - Repeat practice follows the lesson/roleplay/feedback flow but does not add cards or pieces, save a session, or award XP. An attempted repeat can still count as practice activity for the daily streak. It does not advance or replace the next normal lesson.
 - `/api/lesson` accepts an optional `{ "repeatBlock": "..." }`, validates that it is an active learned block, and generates a review lesson. Normal requests without `repeatBlock` continue to use `planLesson()`.
 
+## Word/phrase-set practice
+
+- **My learning path** is the primary entry: tick learned phrases in the route to practise them together in context. **My library** → **Practice set** remains a secondary picker for 1–6 saved words or learned path blocks. This is separate from the route.
+- `POST /api/practice-set` resolves the selected targets against the learner's deck and pieces, then `lib/practice.ts` deterministically builds drills from the set: one multiple-choice and one writing drill per item, plus a build drill for spaced multi-word phrases. Multiple-choice distractors come from the selected set, so related phrases (for example yesterday/today/tomorrow) reinforce each other; a single selected phrase draws distractors from the learner's other known items. No AI request or progress write is involved.
+- `components/SetPracticePhase.tsx` runs the drills with the shared `components/DrillView.tsx`. An item missed on the first try in a round is re-drilled in a new round of fresh drills until a round is answered correctly first try. Practice counts toward the daily streak but awards no XP and does not add cards, add pieces, or save a session.
+- `app/page.tsx` has a separate `set` view launched from either picker; it hides the normal session stepper, takes a `distractors` snapshot from the learner's deck/pieces for single-item rounds, and returns home when done. The practice intro/round/done UI is phrase-oriented, not lesson/roleplay.
+
 ## AI prompts and validation
 
-- All editable AI prompt builders are centralized in `lib/ai-prompts.ts`; edit the relevant builder there.
-- API handlers validate and shape model output. `/api/lesson` checks that answers use allowed vocabulary, that drill kinds/answers are valid, and retries once if a generated lesson is incomplete. Review lessons may deliberately reuse a previously taught pattern.
+- All editable AI prompt builders are centralized in `lib/ai-prompts.ts`; edit the relevant builder there. Language behavior (name, script, spelling, spacing, examples, speech guidance) comes from `lib/language-mapping.json`.
+- API handlers validate and shape model output. `/api/lesson` checks that answers use allowed vocabulary, that drill kinds/answers are valid, and retries if a generated lesson is incomplete. Review lessons may deliberately reuse a previously taught pattern.
+- `/api/placement` validates generated questions and routes, including target-script checks, before saving them.
 - `lib/validate.ts` has shared sanitizers. Keep server-side OpenAI calls and filesystem persistence out of client components.
 
 ## Audio and speech
 
-- Speech input uses browser Web Speech recognition where supported (best in Chrome/Edge).
-- Clicking a `SpeakButton` uses `POST /api/speech`, which generates Korean MP3 using OpenAI `tts-1` and the `alloy` voice. Generated object URLs are cached in memory for the page session (up to 50 phrases), avoiding repeat TTS calls for cached phrases. Each new phrase can incur TTS API usage.
+- Speech input uses browser Web Speech recognition where supported (best in Chrome/Edge), using the mapping locale.
+- Clicking a `SpeakButton` uses `POST /api/speech`, which generates target-language MP3 with OpenAI `gpt-4o-mini-tts`, the `coral` voice, and the mapping’s speech guidance. Generated object URLs are cached in memory for the page session (up to 50 phrases), avoiding repeat TTS calls for cached phrases.
 - Calls made without a user gesture, such as autoplay, continue to use native `speechSynthesis` to respect browser autoplay restrictions.
-- The learner’s Chrome listed Korean voices but failed to start native speech; this is why clicked speaker buttons use generated TTS. If generated playback fails, the speaker button reports the error.
-- TTS endpoint is documented in `API_ENDPOINTS.md`.
+- If generated playback fails, the speaker button reports the error. TTS is documented in `API_ENDPOINTS.md`.
 
 ## Progress and persistence
 
-`Progress` is defined in `lib/types.ts`: settings, deck, patterns covered, learned pieces, session history (up to 60), activity date/streak, and XP. `lib/progress.ts` serializes writes through a promise queue and creates `data/` on first write. Treat `data/progress.json` and backups as learner data; never delete or overwrite them casually.
+`Progress` is defined in `lib/types.ts`: settings (including `targetLanguage`, `level`, `speechLevel`, `strict`), `setupComplete`, `placementComplete`, deck, patterns covered, learned pieces, session history (up to 60), activity date/streak, and XP. `lib/progress.ts` serializes writes through a promise queue and creates directories on first write. Treat `data/` and backups as learner data; never delete or overwrite them casually.
 
-- `addCards` deduplicates on Korean text. `addPiece` only adds a course block once.
-- `/api/progress` actions include `settings`, `activity`, `review`, `add-cards`, `edit-card`, `add-piece`, and `finish-session`.
+- Each language has its own progress file, so decks, pieces, sessions, and XP never mix. Legacy `data/progress.json` is migrated to `data/languages/<code>/progress.json` with a backup. `data_kr/`, `data_ch/`, and other `data_*` folders are deliberately ignored.
+- `addCards` deduplicates on target text. `addPiece` only adds a course block once.
+- `/api/progress` actions include `setup`, `settings`, `activity`, `review`, `add-cards`, `edit-card`, `add-piece`, and `finish-session`.
 - Normal completed sessions record XP and pattern history; repeat practice deliberately skips these writes.
 - SRS timing is defined in `lib/srs.ts`; XP values and level calculation are in `lib/game.ts`.
+
+## Patch notes
+
+- `lib/patch-notes.ts` holds the current version (currently `v2.1.1`) and user-facing change sections. Update it with each release.
+- On load, `components/PatchNotesModal.tsx` calls `GET /api/patch-notes` and shows a dismissible modal when `unseen` is true. Dismissing it calls `POST /api/patch-notes`, which records the current version in `data/patch-notes.json`; the modal stays hidden until the version changes.
 
 ## API map
 
@@ -70,6 +92,9 @@ Routes live in `app/api/` and are catalogued with request/response shapes in `AP
 - `/api/fix-card` — propose a flashcard correction.
 - `/api/help` — learner help chat.
 - `/api/lesson` — normal next lesson or explicit repeat lesson.
+- `/api/patch-notes` — current patch notes and marking them seen.
+- `/api/placement` — generate a placement test and assess it into a level plus first route.
+- `/api/practice-set` — deterministic drills for a hand-picked set of known words or phrases.
 - `/api/progress` — progress and settings actions.
 - `/api/roleplay` — roleplay replies and learner-message feedback.
 - `/api/speech` — generated speech audio (`audio/mpeg`).
@@ -79,9 +104,18 @@ Routes live in `app/api/` and are catalogued with request/response shapes in `AP
 
 - `app/page.tsx`: top-level state and session routing.
 - `app/globals.css`: theme variables and app styling.
-- `components/`: Home, learning path, lesson, review, roleplay, summary, library, games, help, and speech controls.
-- `lib/ai-prompts.ts`: centralized AI prompt text.
+- `components/`: Home, setup, placement, learning path, lesson, review, roleplay, summary, word/phrase-set practice, library, games, help, and speech controls.
+- `components/DrillView.tsx`: shared drill renderer used by lessons and word/phrase-set practice.
+- `components/SetPracticePhase.tsx`: word/phrase-set practice rounds and the repeat-until-first-try loop.
+- `components/PatchNotesModal.tsx`: dismissible patch-notes modal.
+- `lib/patch-notes.ts`: current release version, notes content, and seen-version persistence (`data/patch-notes.json`).
+- `lib/ai-prompts.ts`: centralized AI prompt text, including placement.
 - `lib/openai.ts`: model configuration, `askJson`, and shared error handling.
+- `lib/practice.ts`: deterministic drills for a hand-picked word/phrase set; single-item sets draw distractors from other known items.
+- `lib/check.ts`: shared answer checking, including the optional AI judgement for typed answers.
+- `lib/language-mapping.json`, `lib/languages.ts`: language metadata and helpers.
+- `lib/language-store.ts`: active-language file.
+- `lib/curriculum-file.ts`: per-language curriculum read/write and legacy seeds.
 - `lib/path.ts`: curriculum planning helpers.
 - `lib/progress.ts`, `lib/srs.ts`: progress persistence and spaced repetition.
 - `lib/speech.ts`: browser speech input, native autoplay speech, and generated-audio playback/cache.
@@ -90,7 +124,7 @@ Routes live in `app/api/` and are catalogued with request/response shapes in `AP
 ## Working conventions and checks
 
 - Keep server-only code (OpenAI keys, filesystem access) out of client components.
-- Preserve the casual-first course approach; polite speech is introduced later as a deliberate contrast.
+- Preserve each language’s course guidance (for Korean, casual-first: 반말 before polite speech). This comes from the mapping.
 - For meaningful code changes, run `npm run build && npm run typecheck`. There are no automated tests.
 - Restart `npm run dev` after changing `.env.local`.
-- Do not assume previous progress counts or state: inspect `data/progress.json` if current learner data matters.
+- Do not assume previous progress counts or state: inspect `data/language.json` and `data/languages/` if current learner data matters.

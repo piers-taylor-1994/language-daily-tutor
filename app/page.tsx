@@ -5,18 +5,24 @@ import { Controls } from '@/components/Controls';
 import { HelpChat } from '@/components/HelpChat';
 import { Home } from '@/components/Home';
 import { LessonPhase } from '@/components/LessonPhase';
+import { PatchNotesModal } from '@/components/PatchNotesModal';
+import { PlacementPhase } from '@/components/PlacementPhase';
 import { ReviewPhase } from '@/components/ReviewPhase';
 import { RoleplayPhase } from '@/components/RoleplayPhase';
+import { SetPracticePhase } from '@/components/SetPracticePhase';
 import { SummaryPhase } from '@/components/SummaryPhase';
+import { Setup } from '@/components/Setup';
 import { api, post } from '@/lib/api';
 import { levelOf } from '@/lib/game';
 import { scenarioFor } from '@/lib/scenarios';
 import { dueCards } from '@/lib/srs';
-import type { ChatTurn, DeckCard, DrillResult, Lesson, MessageFeedback, Progress, Scenario, Stage } from '@/lib/types';
+import { hasTargetScript, languageDefinition, languageDirection, languageGreeting } from '@/lib/languages';
+import { writeStoredLanguage } from '@/lib/use-target-language';
+import type { ChatTurn, DeckCard, DrillResult, Lesson, MessageFeedback, Phrase, Progress, Scenario, Stage } from '@/lib/types';
 
-type View = 'home' | 'review' | 'lesson' | 'roleplay' | 'summary';
+type View = 'home' | 'review' | 'lesson' | 'roleplay' | 'summary' | 'set';
 
-const STEPS: { id: Exclude<View, 'home'>; label: string; minutes: number }[] = [
+const STEPS: { id: Exclude<View, 'home' | 'set'>; label: string; minutes: number }[] = [
   { id: 'review', label: 'Warm-up', minutes: 3 },
   { id: 'lesson', label: 'New quest', minutes: 5 },
   { id: 'roleplay', label: 'Roleplay', minutes: 7 },
@@ -31,6 +37,7 @@ type SessionData = {
   scenario?: Scenario;
   transcript?: ChatTurn[];
   feedbacks?: MessageFeedback[];
+  practiceWords?: Phrase[];
 };
 
 export default function Page() {
@@ -41,11 +48,14 @@ export default function Page() {
   const [error, setError] = useState('');
 
   const refresh = useCallback(async () => {
-    const [next, course] = await Promise.all([
-      api<Progress>('/api/progress'),
-      api<{ stages: Stage[] }>('/api/curriculum'),
-    ]);
+    const next = await api<Progress>('/api/progress');
+    writeStoredLanguage(next.settings.targetLanguage);
     setProgress(next);
+    if (!next.setupComplete) {
+      setStages([]);
+      return next;
+    }
+    const course = await api<{ stages: Stage[] }>('/api/curriculum');
     setStages(course.stages);
     return next;
   }, []);
@@ -53,6 +63,10 @@ export default function Page() {
   useEffect(() => {
     refresh().catch((e) => setError((e as Error).message));
   }, [refresh]);
+
+  useEffect(() => {
+    if (progress) document.documentElement.dir = languageDirection(progress.settings.targetLanguage);
+  }, [progress]);
 
   async function startSession() {
     setError('');
@@ -66,10 +80,16 @@ export default function Page() {
     }
   }
 
-  function repeatLesson(korean: string) {
+  function repeatLesson(target: string) {
     setError('');
-    setSession({ repeatBlock: korean });
+    setSession({ repeatBlock: target });
     setView('lesson');
+  }
+
+  function practiceWordSet(words: Phrase[]) {
+    setError('');
+    setSession({ practiceWords: words });
+    setView('set');
   }
 
   async function recordPracticeActivity() {
@@ -97,10 +117,10 @@ export default function Page() {
           await post('/api/progress', { action: 'add-cards', source: 'game', cards: drills.learned });
         }
         if (drills.mastery === 'ready' && lesson.mode === 'intro' && lesson.block) {
-          await post('/api/progress', { action: 'add-piece', korean: lesson.block.korean });
+          await post('/api/progress', { action: 'add-piece', target: lesson.block.target });
         }
       }
-      setSession((s) => ({ ...s, lesson, drills, scenario: scenarioFor(lesson) }));
+      setSession((s) => ({ ...s, lesson, drills, scenario: scenarioFor(lesson, progress?.settings.targetLanguage) }));
       setView('roleplay');
     } catch (e) {
       setError((e as Error).message);
@@ -112,8 +132,8 @@ export default function Page() {
     // Sentences the learner produced correctly are things they know, so they join the library.
     // Summary suggestions are not added, since the learner did not say them.
     const produced = feedbacks
-      .filter((f) => f.ok && f.said && f.english && /[가-힣]/.test(f.said))
-      .map((f) => ({ korean: f.said as string, english: f.english as string }));
+      .filter((f) => f.ok && f.said && f.english && hasTargetScript(f.said, progress?.settings.targetLanguage))
+      .map((f) => ({ target: f.said as string, english: f.english as string }));
     if (produced.length && !session.repeatBlock) {
       try {
         await post('/api/progress', { action: 'add-cards', source: 'roleplay', cards: produced });
@@ -132,6 +152,7 @@ export default function Page() {
 
   const dueCount = progress ? dueCards(progress.deck, undefined, Infinity).length : 0;
   const inSession = view !== 'home';
+  const showStepper = inSession && view !== 'set';
   const stepIndex = STEPS.findIndex((s) => s.id === view);
   // Nothing was due, so the warm-up was skipped and must not look completed.
   const warmupSkipped = session.due !== undefined && session.due.length === 0;
@@ -141,9 +162,9 @@ export default function Page() {
     <main className="wrap">
       <header className="top">
         <div>
-          <h1>Korean Daily Tutor</h1>
+          <h1>{progress ? `${languageDefinition(progress.settings.targetLanguage).name} Daily Tutor` : 'Language Daily Tutor'}</h1>
           <p className="muted small">
-            안녕하세요! {progress && <span className="pill">Lv {levelOf(progress.xp)}</span>}
+            {progress ? languageGreeting(progress.settings.targetLanguage) : ''} {progress && <span className="pill">Lv {levelOf(progress.xp)}</span>}
           </p>
         </div>
         <div className="top-actions">
@@ -153,7 +174,9 @@ export default function Page() {
         </div>
       </header>
 
-      {inSession && (
+      <PatchNotesModal />
+
+      {showStepper && (
         <ol className="stepper">
           {STEPS.map((step, i) => (
             <li key={step.id} className={step.id === 'review' && warmupSkipped ? 'skipped' : i < stepIndex ? 'done' : i === stepIndex ? 'current' : ''}>
@@ -167,6 +190,20 @@ export default function Page() {
       {error && <p className="error banner">{error}</p>}
 
       {view === 'home' && progress && (
+        !progress.setupComplete ? <Setup onComplete={async (configured) => {
+          setProgress(configured);
+          if (configured.placementComplete) {
+            const course = await api<{ stages: Stage[] }>('/api/curriculum');
+            setStages(course.stages);
+          }
+        }} /> :
+        !progress.placementComplete ? <PlacementPhase
+          language={progress.settings.targetLanguage}
+          onComplete={(configured, course) => {
+            setProgress(configured);
+            setStages(course);
+          }}
+        /> :
         <Home
           progress={progress}
           stages={stages}
@@ -175,6 +212,7 @@ export default function Page() {
           onProgressChange={setProgress}
           onRefresh={refresh}
           onRepeatLesson={repeatLesson}
+          onPracticeSet={practiceWordSet}
         />
       )}
       {view === 'home' && !progress && !error && <p className="muted">Loading…</p>}
@@ -183,6 +221,16 @@ export default function Page() {
         <ReviewPhase cards={session.due} deck={progress.deck} strict={strict} onDone={() => setView('lesson')} />
       )}
       {view === 'lesson' && <LessonPhase strict={strict} repeatBlock={session.repeatBlock} onDone={lessonDone} onActivity={recordPracticeActivity} />}
+      {view === 'set' && session.practiceWords && progress && (
+        <SetPracticePhase
+          words={session.practiceWords}
+          distractors={[...progress.deck, ...progress.pieces]}
+          language={progress.settings.targetLanguage}
+          strict={strict}
+          onDone={finish}
+          onActivity={recordPracticeActivity}
+        />
+      )}
       {view === 'roleplay' && session.lesson && session.scenario && (
         <RoleplayPhase pattern={session.lesson.pattern} scenario={session.scenario} onDone={roleplayDone} />
       )}

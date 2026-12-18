@@ -7,6 +7,45 @@ export const ROLEPLAY_MODEL = 'gpt-5.4';
 
 export class ConfigError extends Error {}
 
+// The model sometimes appends text after the JSON object. Keep only the first
+// complete JSON value instead of failing on the trailing characters.
+function extractJson(text: string): string {
+  const cleaned = text.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
+  try {
+    JSON.parse(cleaned);
+    return cleaned;
+  } catch {
+    // Fall through and scan for a balanced JSON object or array.
+  }
+
+  const start = cleaned.search(/[{[]/);
+  if (start === -1) return cleaned;
+  const open = cleaned[start];
+  const close = open === '{' ? '}' : ']';
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+
+  for (let i = start; i < cleaned.length; i++) {
+    const ch = cleaned[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+    } else if (ch === open) {
+      depth++;
+    } else if (ch === close) {
+      depth--;
+      if (depth === 0) return cleaned.slice(start, i + 1);
+    }
+  }
+  return cleaned;
+}
+
 // Sends one prompt and parses the JSON reply. The key is only read on the server.
 export async function askJson<T>(input: string, model: string = MODEL): Promise<T> {
   const apiKey = process.env.OPENAI_API_KEY;
@@ -18,8 +57,7 @@ export async function askJson<T>(input: string, model: string = MODEL): Promise<
     input,
     text: { format: { type: 'json_object' } },
   });
-  const cleaned = response.output_text.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
-  return JSON.parse(cleaned) as T;
+  return JSON.parse(extractJson(response.output_text)) as T;
 }
 
 export function errorResponse(error: unknown, label: string) {

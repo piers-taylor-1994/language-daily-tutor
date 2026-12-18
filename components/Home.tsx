@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { post } from '@/lib/api';
+import { languageDefinition } from '@/lib/languages';
 import { pathStatus } from '@/lib/path';
-import type { Progress, Settings, Stage } from '@/lib/types';
+import type { Phrase, Progress, Stage } from '@/lib/types';
 import { Library } from './Library';
 import { PathPanel } from './PathPanel';
 
@@ -14,10 +15,11 @@ type Props = {
   onStart: () => void;
   onProgressChange: (progress: Progress) => void;
   onRefresh: () => Promise<unknown>;
-  onRepeatLesson: (korean: string) => void;
+  onRepeatLesson: (target: string) => void;
+  onPracticeSet: (words: Phrase[]) => void;
 };
 
-export function Home({ progress, stages, dueCount, onStart, onProgressChange, onRefresh, onRepeatLesson }: Props) {
+export function Home({ progress, stages, dueCount, onStart, onProgressChange, onRefresh, onRepeatLesson, onPracticeSet }: Props) {
   const [error, setError] = useState('');
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [pathOpen, setPathOpen] = useState(false);
@@ -39,7 +41,7 @@ export function Home({ progress, stages, dueCount, onStart, onProgressChange, on
   return (
     <div className="home-page">
       <section className="panel home-hero">
-        <div className="home-eyebrow"><span>YOUR NEXT CONVERSATION</span><span className="casual-badge">Casual-first · 반말</span></div>
+        <div className="home-eyebrow"><span>YOUR NEXT CONVERSATION</span><span className="casual-badge">{languageDefinition(progress.settings.targetLanguage).courseBadge}</span></div>
         <div className="home-focus">
           <div className="home-focus-icon" aria-hidden="true">💬</div>
           <div>
@@ -56,17 +58,17 @@ export function Home({ progress, stages, dueCount, onStart, onProgressChange, on
             </div>
             <div className="xp-bar unit-progress"><span style={{ width: `${focus.total ? (focus.learned / focus.total) * 100 : 0}%` }} /></div>
             <div className="unit-steps">
-              {focus.blocks.slice(0, 4).map((korean) => {
-                const block = path.current?.blocks.find((item) => item.korean === korean);
-                const done = progress.pieces.some((piece) => piece.korean === korean);
-                return <span className={`unit-step${done ? ' done' : ''}`} key={korean}><strong>{done ? '✓' : '·'} {korean}</strong><small>{block?.english}</small></span>;
+              {focus.blocks.slice(0, 4).map((target) => {
+                const block = path.current?.blocks.find((item) => item.target === target);
+                const done = progress.pieces.some((piece) => piece.target === target);
+                return <span className={`unit-step${done ? ' done' : ''}`} key={target}><strong className="target-text" lang={progress.settings.targetLanguage}>{done ? '✓' : '·'} {target}</strong><small>{block?.english}</small></span>;
               })}
               {focus.blocks.length > 4 && <span className="unit-step more">+{focus.blocks.length - 4} more</span>}
             </div>
             {path.next && (
               <div className="next-block">
                 <span className="next-block-label">NEXT STEP</span>
-                <strong className="korean">{path.next.korean}</strong>
+                <strong className="target-text" lang={progress.settings.targetLanguage}>{path.next.target}</strong>
                 <span className="muted">{path.next.english}</span>
               </div>
             )}
@@ -91,16 +93,15 @@ export function Home({ progress, stages, dueCount, onStart, onProgressChange, on
         <button className="big-secondary" onClick={() => setLibraryOpen(true)}>📚 My library</button>
       </div>
 
-      <details className="home-preferences">
-        <summary>Practice preferences</summary>
+      <section className="home-preferences">
         <label className="switch-row">
           <input type="checkbox" checked={progress.settings.strict} onChange={(e) => setStrict(e.target.checked)} />
           <span><strong>Challenge mode</strong><span className="muted small"> Hide hints and picture clues; make reviews typing-only.</span></span>
         </label>
-      </details>
+      </section>
 
-      {pathOpen && <PathPanel stages={stages} progress={progress} onChanged={onRefresh} onRepeat={onRepeatLesson} onClose={() => setPathOpen(false)} />}
-      {libraryOpen && <Library progress={progress} onClose={() => setLibraryOpen(false)} />}
+      {pathOpen && <PathPanel stages={stages} progress={progress} onChanged={onRefresh} onRepeat={onRepeatLesson} onPracticeSet={onPracticeSet} onClose={() => setPathOpen(false)} />}
+      {libraryOpen && <Library progress={progress} onClose={() => setLibraryOpen(false)} onPracticeSet={onPracticeSet} />}
     </div>
   );
 }

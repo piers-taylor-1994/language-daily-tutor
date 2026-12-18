@@ -74,7 +74,7 @@
       ],
       "blocks": [
         {
-          "korean": "나",
+          "target": "나",
           "english": "I / me",
           "romanization": "na",
           "kind": "pronoun",
@@ -82,7 +82,7 @@
           "mnemonic": "Point at yourself and say \"Nah, it's me!\""
         },
         {
-          "korean": "김치",
+          "target": "김치",
           "english": "kimchi",
           "romanization": "gimchi",
           "kind": "noun",
@@ -90,7 +90,7 @@
           "mnemonic": "Gim-CHEE: a cabbage that sits on every Korean table."
         },
         {
-          "korean": "좋아해요",
+          "target": "좋아해요",
           "english": "like (polite)",
           "romanization": "joahaeyo",
           "kind": "verb",
@@ -98,7 +98,7 @@
           "mnemonic": "Heart-eyes at kimchi: \"Jo-HAY-yo!\""
         },
         {
-          "korean": "는",
+          "target": "는",
           "english": "topic marker (\"as for…\")",
           "romanization": "neun",
           "kind": "particle",
@@ -106,7 +106,7 @@
           "mnemonic": "A name tag stuck on the topic: 나는 = \"as for me\""
         },
         {
-          "korean": "먹",
+          "target": "먹",
           "english": "eat (stem of 먹다)",
           "romanization": "meok",
           "kind": "stem",
@@ -114,7 +114,7 @@
           "mnemonic": "A monk eating noodles yells \"MEOK!\""
         },
         {
-          "korean": "~자",
+          "target": "~자",
           "english": "let's… (ending)",
           "romanization": "ja",
           "kind": "form",
@@ -122,7 +122,7 @@
           "mnemonic": "A party cheer: JA! Let's go! (먹자 = let's eat)"
         },
         {
-          "korean": "마시",
+          "target": "마시",
           "english": "drink (stem of 마시다)",
           "romanization": "masi",
           "kind": "stem",
@@ -130,7 +130,7 @@
           "mnemonic": "MA-SHI: mash a straw into a drink."
         },
         {
-          "korean": "고 싶어요",
+          "target": "고 싶어요",
           "english": "want to",
           "romanization": "go sipeoyo",
           "kind": "form",
@@ -138,7 +138,7 @@
           "mnemonic": "GO! I sip it, I want it!"
         },
         {
-          "korean": "랑",
+          "target": "랑",
           "english": "with; and (with people/things, casual)",
           "romanization": "rang",
           "kind": "particle",
@@ -146,7 +146,7 @@
           "mnemonic": "‘rang’ sounds like ‘along’ — together, with someone."
         },
         {
-          "korean": "뭐",
+          "target": "뭐",
           "english": "what",
           "romanization": "mwo",
           "kind": "word",
@@ -154,7 +154,7 @@
           "mnemonic": "Mwo? Like 'more?'—what more? means what?"
         },
         {
-          "korean": "같이",
+          "target": "같이",
           "english": "together",
           "romanization": "gachi",
           "kind": "word",
@@ -162,7 +162,7 @@
           "mnemonic": "GA-CHI: \"Got-cha!\" Hold hands together."
         },
         {
-          "korean": "먹을래?",
+          "target": "먹을래?",
           "english": "want to eat? / shall we eat? (casual)",
           "romanization": "meogeullae",
           "kind": "form",
@@ -170,7 +170,7 @@
           "mnemonic": "Ask with a friendly ‘lae?’ before sharing a meal."
         },
         {
-          "korean": "먹었어",
+          "target": "먹었어",
           "english": "ate (casual past)",
           "romanization": "meogeosseo",
           "kind": "form",
@@ -178,7 +178,7 @@
           "mnemonic": "The meal is finished: 먹었어, I ate it."
         },
         {
-          "korean": "먹을 거야",
+          "target": "먹을 거야",
           "english": "will eat (casual future)",
           "romanization": "meogeul geoya",
           "kind": "form",
@@ -186,7 +186,7 @@
           "mnemonic": "A crystal ball predicts: 먹을 거야, I will eat."
         },
         {
-          "korean": "먹고 있어",
+          "target": "먹고 있어",
           "english": "am eating (happening now)",
           "romanization": "meokgo isseo",
           "kind": "form",
@@ -194,7 +194,7 @@
           "mnemonic": "Keep the chopsticks moving: 먹고 있어, eating now."
         },
         {
-          "korean": "잤어",
+          "target": "잤어",
           "english": "slept (casual past)",
           "romanization": "jasseo",
           "kind": "verb",
@@ -202,7 +202,7 @@
           "mnemonic": "JASS-uh sounds like ‘just slept’ after a cozy night."
         },
         {
-          "korean": "안",
+          "target": "안",
           "english": "not (before a verb)",
           "romanization": "an",
           "kind": "form",
@@ -210,7 +210,7 @@
           "mnemonic": "An invisible stop sign before the verb means not."
         },
         {
-          "korean": "먹지 마",
+          "target": "먹지 마",
           "english": "don't eat (casual command)",
           "romanization": "meokji ma",
           "kind": "form",
@@ -218,7 +218,7 @@
           "mnemonic": "A hand says ‘ma!’—please don't take another bite."
         },
         {
-          "korean": "먹을 수 있어",
+          "target": "먹을 수 있어",
           "english": "can eat (casual ability)",
           "romanization": "meogeul su isseo",
           "kind": "form",
@@ -226,7 +226,7 @@
           "mnemonic": "You have the power: 먹을 수 있어, you can eat it."
         },
         {
-          "korean": "잘",
+          "target": "잘",
           "english": "well",
           "romanization": "jal",
           "kind": "word",
@@ -234,7 +234,7 @@
           "mnemonic": "'Jal' sounds like 'gel'—sleep smoothly, sleep well."
         },
         {
-          "korean": "자",
+          "target": "자",
           "english": "sleep (casual imperative / affectionate goodnight)",
           "romanization": "ja",
           "kind": "verb",
@@ -242,7 +242,7 @@
           "mnemonic": "'Ja' sounds like 'jaw' dropping when you're sleepy."
         },
         {
-          "korean": "너",
+          "target": "너",
           "english": "you (casual)",
           "romanization": "neo",
           "kind": "pronoun",
@@ -250,7 +250,7 @@
           "mnemonic": "Like Neo in The Matrix, pointing at YOU."
         },
         {
-          "korean": "를",
+          "target": "를",
           "english": "object marker (the thing you take)",
           "romanization": "reul",
           "kind": "particle",
@@ -258,7 +258,7 @@
           "mnemonic": "An arrow pointing at the thing: 커피를 = \"coffee (target)\""
         },
         {
-          "korean": "가",
+          "target": "가",
           "english": "go (stem of 가다)",
           "romanization": "ga",
           "kind": "stem",
@@ -266,7 +266,7 @@
           "mnemonic": "GA! \"Go, go, go!\""
         },
         {
-          "korean": "에",
+          "target": "에",
           "english": "to / at (a place)",
           "romanization": "e",
           "kind": "particle",
@@ -274,7 +274,7 @@
           "mnemonic": "A map pin: 집에 = \"at home\""
         },
         {
-          "korean": "집",
+          "target": "집",
           "english": "home",
           "romanization": "jip",
           "kind": "noun",
@@ -282,7 +282,7 @@
           "mnemonic": "JIP sounds like \"chip\": home has chips on the couch."
         },
         {
-          "korean": "이거",
+          "target": "이거",
           "english": "this thing, this one",
           "romanization": "igeo",
           "kind": "word",
@@ -290,7 +290,7 @@
           "mnemonic": "E-go? This goes here: this one."
         },
         {
-          "korean": "저거",
+          "target": "저거",
           "english": "that thing over there",
           "romanization": "jeo-geo",
           "kind": "pronoun",
@@ -298,7 +298,7 @@
           "mnemonic": "Jeo, go there—far thing: that over there."
         },
         {
-          "korean": "여기",
+          "target": "여기",
           "english": "here",
           "romanization": "yeogi",
           "kind": "word",
@@ -306,7 +306,7 @@
           "mnemonic": "Yo, key is HERE—여기 sounds like ‘yo-key.’"
         },
         {
-          "korean": "저기",
+          "target": "저기",
           "english": "over there / excuse me",
           "romanization": "jeogi",
           "kind": "word",
