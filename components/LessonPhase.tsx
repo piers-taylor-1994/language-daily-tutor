@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
+import { checkDrillAnswer } from '@/lib/check';
 import { XP } from '@/lib/game';
-import { isCorrect, shuffle } from '@/lib/normalize';
-import { languageDefinition, languageInputPlaceholder, languageName, type LanguageCode } from '@/lib/languages';
+import { shuffle } from '@/lib/normalize';
 import { playSfx } from '@/lib/sfx';
 import type { Drill, DrillKind, DrillResult, Lesson, Vocab } from '@/lib/types';
+import { DrillView } from './DrillView';
 import { GameKind, GameResult, GameRound, pickBonusGames } from './Games';
 import { SpeakButton } from './Speak';
 import { Waiting } from './Waiting';
@@ -78,20 +79,7 @@ export function LessonPhase({ strict, repeatBlock, onDone, onActivity }: Props) 
     const { drill, index, attempts } = current;
     setChecking(true);
     setCheckNote('');
-    let ok = isCorrect(guess, drill.answer, drill.alternatives, language);
-    let note = '';
-    if (['typeHint', 'typeStrict', 'script'].includes(drill.kind)) {
-      try {
-        const result = await api<{ ok: boolean; note?: string }>('/api/check-answer', {
-          method: 'POST',
-          body: JSON.stringify({ guess, answer: drill.answer, prompt: drill.prompt }),
-        });
-        ok = result.ok;
-        note = result.note || '';
-      } catch {
-        // Keep the local check available if the optional AI judgement is unavailable.
-      }
-    }
+    const { ok, note } = await checkDrillAnswer(drill, guess, language);
 
     if (ok) {
       const nextCombo = combo + 1;
@@ -329,112 +317,3 @@ export function LessonPhase({ strict, repeatBlock, onDone, onActivity }: Props) 
   );
 }
 
-function DrillView({
-  drill,
-  kind,
-  strict,
-  locked,
-  checking,
-  language,
-  onSubmit,
-}: {
-  drill: Drill;
-  kind: DrillKind;
-  strict: boolean;
-  locked: boolean;
-  checking: boolean;
-  language: LanguageCode;
-  onSubmit: (guess: string) => void;
-}) {
-  const [typed, setTyped] = useState('');
-  const [picked, setPicked] = useState<number[]>([]);
-  const tiles = useMemo(() => shuffle(drill.answer.split(/\s+/).filter(Boolean)), [drill.answer]);
-
-  if (kind === 'picture' || kind === 'choose') {
-    return (
-      <div className="drill">
-        {kind === 'picture' ? (
-          <>
-            {drill.emoji && <div className="emoji-big">{drill.emoji}</div>}
-            <p className="prompt">{drill.prompt}</p>
-            {!strict && drill.hint && <p className="mnemonic">🧠 {drill.hint}</p>}
-          </>
-        ) : (
-          <p className="prompt">{drill.prompt}</p>
-        )}
-        <div className="choices">
-          {drill.choices.map((choice) => (
-            <button key={choice} className="choice" disabled={locked} onClick={() => onSubmit(choice)}>
-              {choice}
-            </button>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (kind === 'build') {
-    const guess = picked.map((i) => tiles[i]).join(languageDefinition(language).wordSpacing === 'none' ? '' : ' ');
-    return (
-      <div className="drill">
-        <p className="prompt">{drill.prompt}</p>
-        {!strict && drill.hint && <p className="hint">{drill.hint}</p>}
-        <div className="tray">
-          {picked.length === 0 && <span className="muted small">Tap the words in order</span>}
-          {picked.map((i, n) => (
-            <button key={n} className="tile used" disabled={locked} onClick={() => setPicked(picked.filter((_, k) => k !== n))}>
-              {tiles[i]}
-            </button>
-          ))}
-        </div>
-        <div className="tiles">
-          {tiles.map((word, i) => (
-            <button key={i} className="tile" disabled={locked || picked.includes(i)} onClick={() => setPicked([...picked, i])}>
-              {word}
-            </button>
-          ))}
-        </div>
-        <div className="row">
-          <button onClick={() => setPicked([])} disabled={locked || picked.length === 0}>Clear</button>
-          <button className="primary grow" disabled={locked || picked.length === 0} onClick={() => onSubmit(guess)}>Check</button>
-        </div>
-      </div>
-    );
-  }
-
-  // Typed levels: typeHint, typeStrict, script
-  return (
-    <form
-      className="drill"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (typed.trim()) onSubmit(typed);
-      }}
-    >
-      {kind === 'script' ? (
-        <>
-          <p className="prompt">{drill.prompt}</p>
-          {drill.romanization && <div className="romanization big">{drill.romanization}</div>}
-        </>
-      ) : (
-        <>
-          <p className="prompt">{drill.prompt}</p>
-          {kind === 'typeHint' && !strict && drill.hint && <p className="hint">{drill.hint}</p>}
-        </>
-      )}
-      <div className="row">
-        <input
-          className="grow"
-          value={typed}
-          onChange={(e) => setTyped(e.target.value)}
-          placeholder={kind === 'script' ? languageInputPlaceholder(language) : `Type in ${languageName(language)}`}
-          dir={languageDefinition(language).direction}
-          disabled={locked}
-          autoFocus
-        />
-        <button type="submit" className="primary" disabled={locked || !typed.trim()}>Check</button>
-      </div>
-      {checking && <div className="checking-answer"><Waiting label={`Checking your ${languageName(language)}…`} /></div>}
-    </form>
-  );
-}

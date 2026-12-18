@@ -55,6 +55,10 @@ export function RoleplayPhase({ pattern, scenario, onDone }: Props) {
       if (autoplay) speakLanguage(data.reply.target, language);
     } catch (e) {
       setError((e as Error).message);
+      // A failed request did not use up a reply: undo the optimistic learner turn
+      // and put the text back in the input so the learner can retry.
+      setTurns(previous);
+      if (learnerMessage) setInput(learnerMessage);
     } finally {
       setBusy(false);
     }

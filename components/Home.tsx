@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { post } from '@/lib/api';
 import { languageDefinition } from '@/lib/languages';
 import { pathStatus } from '@/lib/path';
-import type { Progress, Settings, Stage } from '@/lib/types';
+import type { Phrase, Progress, Stage } from '@/lib/types';
 import { Library } from './Library';
 import { PathPanel } from './PathPanel';
 
@@ -16,9 +16,10 @@ type Props = {
   onProgressChange: (progress: Progress) => void;
   onRefresh: () => Promise<unknown>;
   onRepeatLesson: (target: string) => void;
+  onPracticeSet: (words: Phrase[]) => void;
 };
 
-export function Home({ progress, stages, dueCount, onStart, onProgressChange, onRefresh, onRepeatLesson }: Props) {
+export function Home({ progress, stages, dueCount, onStart, onProgressChange, onRefresh, onRepeatLesson, onPracticeSet }: Props) {
   const [error, setError] = useState('');
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [pathOpen, setPathOpen] = useState(false);
@@ -92,16 +93,15 @@ export function Home({ progress, stages, dueCount, onStart, onProgressChange, on
         <button className="big-secondary" onClick={() => setLibraryOpen(true)}>📚 My library</button>
       </div>
 
-      <details className="home-preferences">
-        <summary>Practice preferences</summary>
+      <section className="home-preferences">
         <label className="switch-row">
           <input type="checkbox" checked={progress.settings.strict} onChange={(e) => setStrict(e.target.checked)} />
           <span><strong>Challenge mode</strong><span className="muted small"> Hide hints and picture clues; make reviews typing-only.</span></span>
         </label>
-      </details>
+      </section>
 
-      {pathOpen && <PathPanel stages={stages} progress={progress} onChanged={onRefresh} onRepeat={onRepeatLesson} onClose={() => setPathOpen(false)} />}
-      {libraryOpen && <Library progress={progress} onClose={() => setLibraryOpen(false)} />}
+      {pathOpen && <PathPanel stages={stages} progress={progress} onChanged={onRefresh} onRepeat={onRepeatLesson} onPracticeSet={onPracticeSet} onClose={() => setPathOpen(false)} />}
+      {libraryOpen && <Library progress={progress} onClose={() => setLibraryOpen(false)} onPracticeSet={onPracticeSet} />}
     </div>
   );
 }

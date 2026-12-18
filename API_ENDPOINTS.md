@@ -26,6 +26,14 @@ Generates target-language speech with the server-side OpenAI TTS model and retur
 
 No fields are required for the next planned lesson. `repeatBlock` optionally regenerates a lesson for a previously learned block. Returns a `Lesson`: lesson mode, pattern, drills, vocabulary, and optional learning-unit context.
 
+### `POST /api/practice-set`
+
+```json
+{ "targets": ["오늘", "어제", "내일"] }
+```
+
+Builds a deterministic practice round from 1–6 known words or phrases the learner already owns (saved deck cards or learned path blocks). Returns `{ "words": Phrase[], "drills": PracticeSetDrill[] }`. Each item gets a multiple-choice and a writing drill, with an optional build drill for multi-word phrases. Choices come from the selected set, or from the learner's other known items when only one is selected. No AI request is made and no progress is written. The client re-drills missed items in later rounds until a round is answered correctly first try. Learned path phrases can be selected directly from **My learning path**.
+
 ### `POST /api/placement`
 
 Used once per language before the first route exists (`progress.placementComplete` is false). Post an `action`:
@@ -96,6 +104,11 @@ Returns `{ "answer": string }`. The answer may contain simple Markdown, rendered
 ```
 
 Returns a proposed corrected card and a `verdict` of `fix` or `keep`. The client must get the learner's approval before saving a correction.
+
+### `/api/patch-notes`
+
+- `GET` returns the current patch notes `{ "version": string, "title": string, "sections": [{ "heading": string, "items": string[] }], "unseen": boolean }`. `unseen` is true when the saved seen version differs from the current version.
+- `POST` records the current version as seen in `data/patch-notes.json` and returns `{ "ok": true, "version": string }`.
 
 ### `/api/curriculum`
 

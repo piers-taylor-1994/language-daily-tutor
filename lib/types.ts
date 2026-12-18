@@ -59,6 +59,12 @@ export type Drill = {
   explanation: string;
 };
 
+// A drill generated for a hand-picked word set. The word target ties every drill
+// back to the word it practises so missed words can be re-drilled in a new round.
+export type PracticeSetDrill = Drill & { wordTarget: string };
+
+export type PracticeSet = { words: Phrase[]; drills: PracticeSetDrill[] };
+
 // A basic word with a picture, used by the bonus games.
 export type Vocab = { target: string; english: string; romanization: string; emoji: string };
 

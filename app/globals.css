@@ -287,7 +287,7 @@ button.link { background: none; border: none; padding: 0.3rem 0; color: var(--mu
 .settings label { display: grid; gap: 0.3rem; font-size: 0.9rem; color: var(--muted); }
 .settings select { color: var(--ink); }
 
-.switch-row { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.7rem; border: 1px solid var(--line); border-radius: 14px; }
+.switch-row { display: flex; gap: 0.6rem; align-items: center; padding: 0.7rem; border: 1px solid var(--line); border-radius: 14px; }
 .switch-row input { margin-top: 0.3rem; width: 1.1rem; height: 1.1rem; padding: 0; }
 
 .toggle { display: flex; align-items: center; gap: 0.3rem; }
@@ -379,6 +379,13 @@ button.link { background: none; border: none; padding: 0.3rem 0; color: var(--mu
   box-shadow: 0 12px 40px rgb(0 0 0 / 0.25);
 }
 .help-modal { height: min(86vh, 760px); min-height: 24rem; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
+.patch-notes-modal { max-width: 36rem; }
+.patch-notes-heading { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.patch-notes-heading h2 { margin: 0; }
+.patch-notes-section { display: grid; gap: 0.3rem; }
+.patch-notes-section h3 { margin: 0; }
+.patch-notes-list { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.3rem; line-height: 1.45; }
+.patch-notes-footer { display: flex; justify-content: flex-end; }
 .help-chat { min-height: 0; max-height: none; }
 .help-chat .bubble.teacher { max-width: min(100%, 62ch); }
 .tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; }
@@ -397,6 +404,20 @@ button.link { background: none; border: none; padding: 0.3rem 0; color: var(--mu
 }
 .word-row[draggable="true"] { cursor: grab; }
 .word-row.dragging { opacity: 0.45; }
+.word-row.selected { border-color: var(--accent); background: var(--soft); }
+.practice-check { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+.practice-check input { width: 1.2rem; height: 1.2rem; }
+.practice-picker {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  padding: 0.6rem 0;
+  background: var(--panel);
+}
 .path-row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0.3rem; flex-wrap: wrap; }
 .word-emoji { font-size: 1.8rem; line-height: 1; }
 .word-body { display: grid; gap: 0.2rem; min-width: 0; }

@@ -62,6 +62,15 @@ Status: implemented on 2026-12-06 on the current branch. Changes are not committ
 - Missing-`language.json` recovery tested for canonical Spanish progress and legacy Mandarin progress.
 - Browser TTS voice quality and microphone behavior were not manually verified for every enabled language; the mapping/locale wiring is in place.
 
+### Post-plan additions (2026-12-14)
+
+- New language profiles now run a placement test after setup. `components/PlacementPhase.tsx` calls `/api/placement` to generate a mixed multiple-choice/typing test, judge the answers, estimate a level, and write a tailored first route. `Progress.placementComplete` gates the flow; progress files that predate the flag default to complete, so existing learners skip it.
+- Lesson drill count is language-driven: six drills including `script` when the mapping sets `requiresRomanization: true`, and five (no `script`) for Latin-script languages such as Spanish and French. The lesson HUD labels stages from the actual drill kinds rather than a fixed order.
+
+### Post-plan additions (2026-12-18)
+
+- Word/phrase-set practice is language-agnostic: `lib/practice.ts` builds deterministic drills from selected known items using the mapping for script, romanization, and word spacing, and `components/SetPracticePhase.tsx` reuses the shared `DrillView` and `lib/check.ts`. Primary entry is ticking learned phrases in `components/PathPanel.tsx` (1–6 items); **My library → Practice set** remains secondary. No XP, deck/path, or session writes.
+
 ## Original Limitations (resolved)
 
 All items below were addressed by the implementation above and are kept for context.

@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { post } from '@/lib/api';
 import { pathStatus } from '@/lib/path';
 import { languageDefinition } from '@/lib/languages';
-import type { Block, Progress, Stage } from '@/lib/types';
+import { MAX_PRACTICE_WORDS, MIN_PRACTICE_WORDS } from '@/lib/practice';
+import type { Block, Phrase, Progress, Stage } from '@/lib/types';
 import { SpeakButton } from './Speak';
 import { Waiting } from './Waiting';
 
@@ -13,11 +14,12 @@ type Props = {
   progress: Progress;
   onChanged: () => Promise<unknown>;
   onRepeat: (target: string) => void;
+  onPracticeSet: (words: Phrase[]) => void;
   onClose: () => void;
 };
 
 // Your learning path: the route you're on, plus options to offer new routes or switch.
-export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Props) {
+export function PathPanel({ stages, progress, onChanged, onRepeat, onPracticeSet, onClose }: Props) {
   const [routes, setRoutes] = useState<Stage[] | null>(null);
   const [request, setRequest] = useState('');
   const [busy, setBusy] = useState<'routes' | 'choose' | null>(null);
@@ -33,7 +35,12 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
   const [suggesting, setSuggesting] = useState(false);
   const [dragging, setDragging] = useState<string | null>(null);
   const [dropping, setDropping] = useState<string | null>(null);
+  // Learned phrases the learner is picking to drill together as a set.
+  const [practice, setPractice] = useState<Record<string, Phrase>>({});
   const learned = new Set(progress.pieces.map((p) => p.target));
+  const learnedByTarget = new Map(progress.pieces.map((piece) => [piece.target, piece]));
+  const practiceWords = Object.values(practice);
+  const canPractice = practiceWords.length >= MIN_PRACTICE_WORDS;
   const { current, currentLearned, currentTotal, complete } = pathStatus(stages, progress.pieces);
   const leaving = !!current && !complete && currentLearned < currentTotal;
   // The first unlearned block is the next intro lesson, so it gets the marker.
@@ -173,6 +180,24 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
     }
   }
 
+  function togglePractice(phrase: Phrase) {
+    setPractice((current) => {
+      if (current[phrase.target]) {
+        const next = { ...current };
+        delete next[phrase.target];
+        return next;
+      }
+      if (Object.keys(current).length >= MAX_PRACTICE_WORDS) return current;
+      return { ...current, [phrase.target]: phrase };
+    });
+  }
+
+  function startPractice() {
+    if (!canPractice) return;
+    onPracticeSet(practiceWords);
+    onClose();
+  }
+
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal" role="dialog" aria-modal="true" aria-label="My learning path" onClick={(e) => e.stopPropagation()}>
@@ -204,11 +229,14 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
                 })}
               </div>
             )}
+            <p className="muted small">Tick learned phrases to practise them together, in the context you learned them.</p>
             <ul className="word-list">
-              {current.blocks.map((block) => (
+              {current.blocks.map((block) => {
+                const piece = learnedByTarget.get(block.target);
+                return (
                 <li
                   key={block.target}
-                  className={`word-row${dragging === block.target ? ' dragging' : ''}`}
+                  className={`word-row${dragging === block.target ? ' dragging' : ''}${practice[block.target] ? ' selected' : ''}`}
                   draggable={!learned.has(block.target)}
                   title={learned.has(block.target) ? undefined : 'Drag to reorder'}
                   onDragStart={() => setDragging(block.target)}
@@ -216,7 +244,20 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
                   onDrop={(e) => { e.preventDefault(); if (dragging) reorderBlocks(current.id, dragging, block.target); }}
                   onDragEnd={() => setDragging(null)}
                 >
-                  <div className="word-emoji">{block.emoji || '🧱'}</div>
+                  {piece ? (
+                    <label className="practice-check">
+                      <input
+                        type="checkbox"
+                        checked={!!practice[block.target]}
+                        disabled={!practice[block.target] && practiceWords.length >= MAX_PRACTICE_WORDS}
+                        onChange={() => togglePractice(piece)}
+                        aria-label={`Select ${block.target} for practice`}
+                      />
+                      <span className="word-emoji">{block.emoji || '🧱'}</span>
+                    </label>
+                  ) : (
+                    <div className="word-emoji">{block.emoji || '🧱'}</div>
+                  )}
                   <div className="word-body">
                     <div className="word-top">
                       <strong className="target-text" lang={progress.settings.targetLanguage}>{block.target}</strong>
@@ -270,8 +311,22 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onClose }: Pr
                     <SpeakButton text={block.target} />
                   </div>
                 </li>
-              ))}
+                );
+              })}
             </ul>
+            {progress.pieces.length > 0 && (
+              <div className="practice-picker">
+                <span className="muted small">
+                  {practiceWords.length}/{MAX_PRACTICE_WORDS} selected
+                </span>
+                <div className="row">
+                  {practiceWords.length > 0 && <button className="link" onClick={() => setPractice({})}>Clear</button>}
+                  <button className="primary" onClick={startPractice} disabled={!canPractice}>
+                    Practice selected{practiceWords.length ? ` (${practiceWords.length})` : ''}
+                  </button>
+                </div>
+              </div>
+            )}
           </>
         ) : (
           <p className="muted">No route yet. Offer some below to start.</p>
