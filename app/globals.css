@@ -379,7 +379,23 @@ button.link { background: none; border: none; padding: 0.3rem 0; color: var(--mu
   box-shadow: 0 12px 40px rgb(0 0 0 / 0.25);
 }
 .help-modal { height: min(86vh, 760px); min-height: 24rem; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
+.patch-notes-preview { display: grid; gap: 0.5rem; margin: 0.75rem 0; padding: 0.75rem; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); }
+.patch-notes-preview-label { color: var(--muted); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.patch-preview-toolbar { display: flex; justify-content: flex-end; gap: 0.4rem; }
+.patch-preview-options { max-height: none; }
+.patch-preview-frame { display: grid; gap: 0.5rem; }
+.patch-preview-frame .word-list { gap: 0.5rem; }
+.patch-preview-frame .practice-picker { position: static; padding: 0; background: transparent; }
+.patch-preview-frame .switch-row { padding: 0.6rem; }
+.patch-preview-note { display: grid; gap: 0.4rem; padding: 0.75rem; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.patch-preview-note p { margin: 0; }
+.voice-modal { max-width: 28rem; }
+.voice-options { display: grid; gap: 0.5rem; max-height: 50vh; overflow-y: auto; }
+.voice-option { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; text-align: left; background: var(--panel); color: var(--ink); }
+.voice-option.selected { background: var(--soft); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .patch-notes-modal { max-width: 36rem; }
+.patch-notes-release { display: grid; gap: 0.5rem; }
+.patch-notes-release + .patch-notes-release { padding-top: 1rem; border-top: 1px solid var(--line); }
 .patch-notes-heading { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 .patch-notes-heading h2 { margin: 0; }
 .patch-notes-section { display: grid; gap: 0.3rem; }

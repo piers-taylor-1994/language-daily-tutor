@@ -4,19 +4,11 @@ All routes are local Next.js App Router handlers under `app/api/`. JSON errors u
 
 ## AI prompt editing
 
-AI instructions are centralized in [`lib/ai-prompts.ts`](lib/ai-prompts.ts). Language names, scripts, examples, speech guidance, spelling guidance, and writing prompts come from [`lib/language-mapping.json`](lib/language-mapping.json). Edit the named prompt builder or mapping entry to change how the tutor behaves; request validation and response shaping remain in the route handlers. The OpenAI key and model configuration stay server-side in `lib/openai.ts`.
+AI instructions are centralized in [`lib/ai-prompts.ts`](lib/ai-prompts.ts). Language names, scripts, examples, spelling guidance, and writing prompts come from [`lib/language-mapping.json`](lib/language-mapping.json). Edit the named prompt builder or mapping entry to change how the tutor behaves; request validation and response shaping remain in the route handlers. The OpenAI key and model configuration stay server-side in `lib/openai.ts`.
 
 Target-language text uses the neutral `target` field throughout request and response JSON. Legacy `korean` / `chinese` fields are accepted where useful during migration.
 
 ## Routes
-
-### `POST /api/speech`
-
-```json
-{ "text": "안녕하세요", "language": "ko" }
-```
-
-Generates target-language speech with the server-side OpenAI TTS model and returns `audio/mpeg`. `language` must be a code present in `lib/language-mapping.json`. Audio URLs are cached in memory for the current page session, so replaying the same phrase does not create another TTS request.
 
 ### `POST /api/lesson`
 
@@ -107,8 +99,8 @@ Returns a proposed corrected card and a `verdict` of `fix` or `keep`. The client
 
 ### `/api/patch-notes`
 
-- `GET` returns the current patch notes `{ "version": string, "title": string, "sections": [{ "heading": string, "items": string[] }], "unseen": boolean }`. `unseen` is true when the saved seen version differs from the current version.
-- `POST` records the current version as seen in `data/patch-notes.json` and returns `{ "ok": true, "version": string }`.
+- `GET` returns the unreleased-to-the-learner patch notes `{ "releases": [{ "version": string, "title": string, "sections": [{ "heading": string, "items": string[], "preview"?: string }] }], "unseen": boolean }`. Releases are ordered oldest to newest and exclude any version recorded as seen. A section’s optional `preview` id renders a live UI preview component in the modal.
+- `POST` with an optional `{ "versions": string[] }` records those versions as seen in `data/patch-notes.json` (omitting `versions` marks all known releases seen) and returns `{ "ok": true, "seenVersions": string[] }`.
 
 ### `/api/curriculum`
 
@@ -137,7 +129,7 @@ All operations use the active language's curriculum file.
 | --- | --- | --- |
 | `setup` | `targetLanguage` | Updated `Progress`; selects an enabled language and starts placement (`placementComplete: false`) |
 | `activity` | — | Updated `Progress`; records a meaningful practice day for the streak |
-| `settings` | `settings` (`level`, `speechLevel`, `strict`, optional `targetLanguage`) | Updated `Progress` |
+| `settings` | `settings` (`level`, `speechLevel`, `strict`, `speechVoice`, optional `targetLanguage`) | Updated `Progress` |
 | `review` | `id`, `remembered` | Updated `Progress` |
 | `add-cards` | `cards`, `source?` | Updated `Progress` |
 | `edit-card` | `id`, `card` | Updated `Progress` |

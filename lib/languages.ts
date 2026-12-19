@@ -28,7 +28,6 @@ export type LanguageDefinition = {
   tokenValidation: 'prefix' | 'none';
   requiresRomanization: boolean;
   courseBadge: string;
-  speechGuidance: string;
   spellingGuidance: string;
   courseGuidance: string;
   writingPrompt: string;

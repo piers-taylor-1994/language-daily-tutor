@@ -37,6 +37,7 @@ export async function POST(request: Request) {
         level: levels.includes(incoming.level) ? incoming.level : DEFAULT_SETTINGS.level,
         speechLevel: speechLevels.includes(incoming.speechLevel) ? incoming.speechLevel : DEFAULT_SETTINGS.speechLevel,
         strict: incoming.strict === true,
+        speechVoice: str(incoming.speechVoice).slice(0, 500),
         targetLanguage: requested,
       };
       if (requested !== current.settings.targetLanguage) {

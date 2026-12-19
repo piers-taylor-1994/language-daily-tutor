@@ -4,7 +4,7 @@ export type Level = 'beginner' | 'elementary' | 'intermediate';
 export type SpeechLevel = 'polite' | 'casual';
 export type TargetLanguage = LanguageCode;
 
-export type Settings = { level: Level; speechLevel: SpeechLevel; strict: boolean; targetLanguage: TargetLanguage };
+export type Settings = { level: Level; speechLevel: SpeechLevel; strict: boolean; speechVoice: string; targetLanguage: TargetLanguage };
 
 // Optional visual-memory fields: an emoji picture and a sound-based mnemonic.
 export type Phrase = {

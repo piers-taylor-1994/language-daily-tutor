@@ -2,11 +2,17 @@
 
 import { useEffect, useState } from 'react';
 import { api, post } from '@/lib/api';
+import type { PatchNotePreviewId } from '@/lib/patch-notes';
+import { PatchNotePreview } from './PatchNotePreview';
 
-type PatchNotesData = {
+type PatchNoteRelease = {
   version: string;
   title: string;
-  sections: { heading: string; items: string[] }[];
+  sections: { heading: string; items: string[]; preview?: PatchNotePreviewId }[];
+};
+
+type PatchNotesData = {
+  releases: PatchNoteRelease[];
   unseen: boolean;
 };
 
@@ -28,8 +34,9 @@ export function PatchNotesModal() {
   if (!notes) return null;
 
   function dismiss() {
+    const versions = notes?.releases.map((release) => release.version) ?? [];
     setNotes(null);
-    void post('/api/patch-notes', {}).catch(() => undefined);
+    void post('/api/patch-notes', { versions }).catch(() => undefined);
   }
 
   return <PatchNotesDialog notes={notes} onDismiss={dismiss} />;
@@ -49,19 +56,26 @@ function PatchNotesDialog({ notes, onDismiss }: { notes: PatchNotesData; onDismi
       <div className="modal patch-notes-modal" role="dialog" aria-modal="true" aria-labelledby="patch-notes-title" onClick={(e) => e.stopPropagation()}>
         <div className="panel-head">
           <div className="patch-notes-heading">
-            <span className="pill">{notes.version}</span>
             <h2 id="patch-notes-title">What&apos;s new</h2>
           </div>
           <button className="icon-btn" onClick={onDismiss} aria-label="Close patch notes" title="Close">✕</button>
         </div>
-        <p className="muted small">{notes.title}</p>
-        {notes.sections.map((section) => (
-          <section className="patch-notes-section" key={section.heading}>
-            <h3>{section.heading}</h3>
-            <ul className="patch-notes-list">
-              {section.items.map((item) => <li key={item}>{item}</li>)}
-            </ul>
-          </section>
+        {notes.releases.map((release) => (
+          <article className="patch-notes-release" key={release.version}>
+            <div className="patch-notes-heading">
+              <span className="pill">{release.version}</span>
+            </div>
+            <p className="muted small">{release.title}</p>
+            {release.sections.map((section) => (
+              <section className="patch-notes-section" key={`${release.version}-${section.heading}`}>
+                <h3>{section.heading}</h3>
+                <ul className="patch-notes-list">
+                  {section.items.map((item) => <li key={item}>{item}</li>)}
+                </ul>
+                {section.preview && <PatchNotePreview preview={section.preview} />}
+              </section>
+            ))}
+          </article>
         ))}
         <div className="patch-notes-footer">
           <button className="primary" onClick={onDismiss}>Got it</button>

@@ -1,52 +1,132 @@
 import { promises as fs } from 'fs';
 import path from 'path';
 
-export const PATCH_NOTES = {
-  version: 'v2.1.1',
-  title: 'Practice sets, a more visible challenge mode, and smoother roleplay.',
-  sections: [
-    {
-      heading: 'New: practice sets',
-      items: [
-        'Pick 1–6 saved words or learned phrases in My library → Practice set, or tick learned phrases directly in My learning path.',
-        'Each item gets multiple-choice, writing, and build drills for multi-word phrases. Missed items come back in a new round until you get them right on the first try.',
-        'Practice counts toward your daily streak, but does not award XP or change your path.',
-      ],
-    },
-    {
-      heading: 'Improvements',
-      items: [
-        'Challenge mode is now visible right on the home screen instead of being tucked into Practice preferences.',
-        'Roleplay replies are more reliable: extra text from the AI no longer breaks a reply, and a failed reply no longer uses up a turn — your message is put back so you can retry.',
-        'Added patch notes so you can see what changed after each update.',
-      ],
-    },
-  ],
+export type PatchNotePreviewId = 'practice-set' | 'challenge-mode' | 'speech-playback' | 'voice-picker' | 'patch-notes-preview';
+
+export type PatchNoteSection = {
+  heading: string;
+  items: string[];
+  preview?: PatchNotePreviewId;
 };
 
-type PatchNotesFile = { seenVersion?: string };
+export type PatchNoteRelease = {
+  version: string;
+  title: string;
+  sections: PatchNoteSection[];
+};
+
+export const PATCH_RELEASES: PatchNoteRelease[] = [
+  {
+    version: 'v2.1.1',
+    title: 'Practice sets, a more visible challenge mode, and smoother roleplay.',
+    sections: [
+      {
+        heading: 'New: practice sets',
+        items: [
+          'Pick 1–6 saved words or learned phrases in My library → Practice set, or tick learned phrases directly in My learning path.',
+          'Each item gets multiple-choice, writing, and build drills for multi-word phrases. Missed items come back in a new round until you get them right on the first try.',
+          'Practice counts toward your daily streak, but does not award XP or change your path.',
+        ],
+        preview: 'practice-set',
+      },
+      {
+        heading: 'Improvements',
+        items: [
+          'Challenge mode is now visible right on the home screen instead of being tucked into Practice preferences.',
+          'Roleplay replies are more reliable: extra text from the AI no longer breaks a reply, and a failed reply no longer uses up a turn — your message is put back so you can retry.',
+          'Added patch notes so you can see what changed after each update.',
+        ],
+        preview: 'challenge-mode',
+      },
+    ],
+  },
+  {
+    version: 'v2.1.2',
+    title: 'Speech playback now uses your browser’s voices.',
+    sections: [
+      {
+        heading: 'Change',
+        items: [
+          'Pronunciation playback uses built-in browser speech voices, so speech starts immediately without calling an audio service.',
+        ],
+        preview: 'speech-playback',
+      },
+    ],
+  },
+  {
+    version: 'v2.1.3',
+    title: 'Choose and preview your playback voice from the toolbar.',
+    sections: [
+      {
+        heading: 'New',
+        items: [
+          'Open the Voice button next to AI to pick a male or female browser voice for your language at any point during practice.',
+          'Picking a voice plays a quick greeting preview so you can hear it before continuing.',
+          'Your voice choice is saved with your language settings.',
+        ],
+        preview: 'voice-picker',
+      },
+    ],
+  },
+  {
+    version: 'v2.1.4',
+    title: 'Visual previews in patch notes and a cleaner voice picker.',
+    sections: [
+      {
+        heading: 'Voice picker',
+        items: [
+          'The voice picker now lists only the voices your browser actually provides.',
+        ],
+        preview: 'voice-picker',
+      },
+    ],
+  },
+];
+
+export const PATCH_NOTES = PATCH_RELEASES[PATCH_RELEASES.length - 1];
+
+type PatchNotesFile = { seenVersion?: string; seenVersions?: string[] };
 
 const DATA_DIR = path.join(process.cwd(), 'data');
 const NOTES_FILE = path.join(DATA_DIR, 'patch-notes.json');
 
-async function readSeenVersion(): Promise<string | null> {
+async function readSeenVersions(): Promise<string[]> {
   try {
-    const raw = JSON.parse(await fs.readFile(NOTES_FILE, 'utf8'));
-    return typeof raw?.seenVersion === 'string' ? raw.seenVersion : null;
+    const raw = JSON.parse(await fs.readFile(NOTES_FILE, 'utf8')) as PatchNotesFile;
+    if (Array.isArray(raw?.seenVersions)) {
+      return raw.seenVersions.filter((version): version is string => typeof version === 'string');
+    }
+    // Migrate the old single-version record.
+    return typeof raw?.seenVersion === 'string' ? [raw.seenVersion] : [];
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT' || error instanceof SyntaxError) return null;
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT' || error instanceof SyntaxError) return [];
     throw error;
   }
 }
 
 export async function getPatchNotes() {
-  const seenVersion = await readSeenVersion();
-  return { ...PATCH_NOTES, unseen: seenVersion !== PATCH_NOTES.version };
+  const seen = new Set(await readSeenVersions());
+  // Seeing a release implies all earlier releases were already seen.
+  const latestSeenIndex = PATCH_RELEASES.reduce(
+    (latest, release, index) => (seen.has(release.version) ? index : latest),
+    -1,
+  );
+  const releases = PATCH_RELEASES.slice(latestSeenIndex + 1);
+  return { releases, unseen: releases.length > 0 };
 }
 
-export async function markPatchNotesSeen() {
+export async function markPatchNotesSeen(versions?: string[]) {
+  const seen = new Set(await readSeenVersions());
+  const requested = versions?.length
+    ? versions
+    : PATCH_RELEASES.map((release) => release.version);
+  const known = new Set(PATCH_RELEASES.map((release) => release.version));
+  for (const version of requested) {
+    if (known.has(version)) seen.add(version);
+  }
+  const ordered = PATCH_RELEASES.map((release) => release.version).filter((version) => seen.has(version));
   await fs.mkdir(DATA_DIR, { recursive: true });
-  const data: PatchNotesFile = { seenVersion: PATCH_NOTES.version };
+  const data: PatchNotesFile = { seenVersions: ordered };
   await fs.writeFile(NOTES_FILE, `${JSON.stringify(data, null, 2)}\n`);
-  return PATCH_NOTES.version;
+  return ordered;
 }

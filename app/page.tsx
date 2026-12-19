@@ -17,6 +17,7 @@ import { levelOf } from '@/lib/game';
 import { scenarioFor } from '@/lib/scenarios';
 import { dueCards } from '@/lib/srs';
 import { hasTargetScript, languageDefinition, languageDirection, languageGreeting } from '@/lib/languages';
+import { setPreferredVoice } from '@/lib/speech';
 import { writeStoredLanguage } from '@/lib/use-target-language';
 import type { ChatTurn, DeckCard, DrillResult, Lesson, MessageFeedback, Phrase, Progress, Scenario, Stage } from '@/lib/types';
 
@@ -65,7 +66,10 @@ export default function Page() {
   }, [refresh]);
 
   useEffect(() => {
-    if (progress) document.documentElement.dir = languageDirection(progress.settings.targetLanguage);
+    if (progress) {
+      document.documentElement.dir = languageDirection(progress.settings.targetLanguage);
+      setPreferredVoice(progress.settings.speechVoice);
+    }
   }, [progress]);
 
   async function startSession() {
@@ -169,7 +173,7 @@ export default function Page() {
         </div>
         <div className="top-actions">
           <HelpChat />
-          <Controls />
+          <Controls progress={progress} onProgressChange={setProgress} />
           {inSession && <button className="link" onClick={finish}>Leave</button>}
         </div>
       </header>
