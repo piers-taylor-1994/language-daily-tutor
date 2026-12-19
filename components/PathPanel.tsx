@@ -200,7 +200,7 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onPracticeSet
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label="My learning path" onClick={(e) => e.stopPropagation()}>
+      <div className="modal practice-modal" role="dialog" aria-modal="true" aria-label="My learning path" onClick={(e) => e.stopPropagation()}>
         <div className="panel-head">
           <h2>My learning path</h2>
           <button className="icon-btn" onClick={onClose} aria-label="Close learning path">✕</button>
@@ -314,15 +314,15 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onPracticeSet
                 );
               })}
             </ul>
-            {progress.pieces.length > 0 && (
+            {practiceWords.length > 0 && (
               <div className="practice-picker">
                 <span className="muted small">
                   {practiceWords.length}/{MAX_PRACTICE_WORDS} selected
                 </span>
                 <div className="row">
-                  {practiceWords.length > 0 && <button className="link" onClick={() => setPractice({})}>Clear</button>}
+                  <button className="link" onClick={() => setPractice({})}>Clear</button>
                   <button className="primary" onClick={startPractice} disabled={!canPractice}>
-                    Practice selected{practiceWords.length ? ` (${practiceWords.length})` : ''}
+                    Practice selected ({practiceWords.length})
                   </button>
                 </div>
               </div>
@@ -383,7 +383,7 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onPracticeSet
           onChange={(e) => setRequest(e.target.value)}
           maxLength={300}
         />
-        <div className="row">
+        <div className="row bottom-modal">
           <button onClick={offerRoutes} disabled={busy !== null}>
             {busy === 'routes' ? <Waiting label="Thinking…" /> : request.trim() ? 'Build routes from this' : 'Offer me 3 routes'}
           </button>
