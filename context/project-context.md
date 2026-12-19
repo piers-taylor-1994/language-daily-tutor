@@ -64,13 +64,13 @@ Normal flow is Home → Warm-up/review (skipped if no cards are due) → Lesson 
 ## Audio and speech
 
 - Speech input uses browser Web Speech recognition where supported (best in Chrome/Edge), using the mapping locale.
-- Clicking a `SpeakButton` uses `POST /api/speech`, which generates target-language MP3 with OpenAI `gpt-4o-mini-tts`, the `coral` voice, and the mapping’s speech guidance. Generated object URLs are cached in memory for the page session (up to 50 phrases), avoiding repeat TTS calls for cached phrases.
-- Calls made without a user gesture, such as autoplay, continue to use native `speechSynthesis` to respect browser autoplay restrictions.
-- If generated playback fails, the speaker button reports the error. TTS is documented in `API_ENDPOINTS.md`.
+- Speech playback uses the browser-native `speechSynthesis` API for all calls (clicked speaker buttons and autoplay), preferring a voice matching the mapping locale. There is no AI/API TTS request or audio cache.
+- A **Voice** button in the top toolbar (next to AI) opens a modal listing only the browser’s actual installed voices for the active language (with inferred male/female labels where possible). Selecting a voice immediately previews it with the language greeting; the chosen voice URI is saved as `settings.speechVoice` in that language’s progress and used for playback. Empty means automatic. `speech.ts` holds the preferred voice for the current session.
+- If browser voices fail to load or speak, the speaker button reports the error.
 
 ## Progress and persistence
 
-`Progress` is defined in `lib/types.ts`: settings (including `targetLanguage`, `level`, `speechLevel`, `strict`), `setupComplete`, `placementComplete`, deck, patterns covered, learned pieces, session history (up to 60), activity date/streak, and XP. `lib/progress.ts` serializes writes through a promise queue and creates directories on first write. Treat `data/` and backups as learner data; never delete or overwrite them casually.
+`Progress` is defined in `lib/types.ts`: settings (including `targetLanguage`, `level`, `speechLevel`, `strict`, `speechVoice`), `setupComplete`, `placementComplete`, deck, patterns covered, learned pieces, session history (up to 60), activity date/streak, and XP. `lib/progress.ts` serializes writes through a promise queue and creates directories on first write. Treat `data/` and backups as learner data; never delete or overwrite them casually.
 
 - Each language has its own progress file, so decks, pieces, sessions, and XP never mix. Legacy `data/progress.json` is migrated to `data/languages/<code>/progress.json` with a backup. `data_kr/`, `data_ch/`, and other `data_*` folders are deliberately ignored.
 - `addCards` deduplicates on target text. `addPiece` only adds a course block once.
@@ -80,8 +80,8 @@ Normal flow is Home → Warm-up/review (skipped if no cards are due) → Lesson 
 
 ## Patch notes
 
-- `lib/patch-notes.ts` holds the current version (currently `v2.1.1`) and user-facing change sections. Update it with each release.
-- On load, `components/PatchNotesModal.tsx` calls `GET /api/patch-notes` and shows a dismissible modal when `unseen` is true. Dismissing it calls `POST /api/patch-notes`, which records the current version in `data/patch-notes.json`; the modal stays hidden until the version changes.
+- `lib/patch-notes.ts` holds the release history oldest to newest (latest is currently `v2.1.4`) and user-facing change sections. Update it with each release. A section may set `preview` to a preview id; `components/PatchNotePreview.tsx` renders those previews with real app markup/CSS so visual changes can be shown inside the patch note.
+- On load, `components/PatchNotesModal.tsx` calls `GET /api/patch-notes` and shows a dismissible modal listing every release the learner has not seen yet (so multiple missed releases all appear). Dismissing it calls `POST /api/patch-notes` with the shown versions, which merges them into `seenVersions` in `data/patch-notes.json`; legacy `seenVersion` records are migrated automatically.
 
 ## API map
 
@@ -97,17 +97,18 @@ Routes live in `app/api/` and are catalogued with request/response shapes in `AP
 - `/api/practice-set` — deterministic drills for a hand-picked set of known words or phrases.
 - `/api/progress` — progress and settings actions.
 - `/api/roleplay` — roleplay replies and learner-message feedback.
-- `/api/speech` — generated speech audio (`audio/mpeg`).
 - `/api/summary` — end-of-session feedback.
 
 ## Useful file map
 
 - `app/page.tsx`: top-level state and session routing.
 - `app/globals.css`: theme variables and app styling.
-- `components/`: Home, setup, placement, learning path, lesson, review, roleplay, summary, word/phrase-set practice, library, games, help, and speech controls.
+- `components/`: Home, setup, placement, learning path, lesson, review, roleplay, summary, word/phrase-set practice, library, games, help, speech controls, and the toolbar voice picker.
 - `components/DrillView.tsx`: shared drill renderer used by lessons and word/phrase-set practice.
 - `components/SetPracticePhase.tsx`: word/phrase-set practice rounds and the repeat-until-first-try loop.
 - `components/PatchNotesModal.tsx`: dismissible patch-notes modal.
+- `components/PatchNotePreview.tsx`: preview renderer for visual changes in patch notes.
+- `components/VoicePicker.tsx`: toolbar voice button, modal picker, and greeting preview.
 - `lib/patch-notes.ts`: current release version, notes content, and seen-version persistence (`data/patch-notes.json`).
 - `lib/ai-prompts.ts`: centralized AI prompt text, including placement.
 - `lib/openai.ts`: model configuration, `askJson`, and shared error handling.
@@ -118,7 +119,7 @@ Routes live in `app/api/` and are catalogued with request/response shapes in `AP
 - `lib/curriculum-file.ts`: per-language curriculum read/write and legacy seeds.
 - `lib/path.ts`: curriculum planning helpers.
 - `lib/progress.ts`, `lib/srs.ts`: progress persistence and spaced repetition.
-- `lib/speech.ts`: browser speech input, native autoplay speech, and generated-audio playback/cache.
+- `lib/speech.ts`: browser speech input, native speech synthesis playback, voice options/gender labels, and selected-voice preference.
 - `API_ENDPOINTS.md`: API endpoint catalog.
 
 ## Working conventions and checks

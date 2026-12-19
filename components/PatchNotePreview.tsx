@@ -1,0 +1,150 @@
+'use client';
+
+import { languageDefinition, languageLocale, languageName } from '@/lib/languages';
+import type { PatchNotePreviewId } from '@/lib/patch-notes';
+import { useTargetLanguage } from '@/lib/use-target-language';
+
+function wordExample(language: ReturnType<typeof useTargetLanguage>) {
+  const definition = languageDefinition(language);
+  const [target, meaning] = definition.promptExamples.word.split('=').map((part) => part.trim());
+  return {
+    target: target || definition.greeting,
+    meaning: meaning || 'Hello',
+    locale: languageLocale(language),
+    name: definition.name,
+  };
+}
+
+export function PatchNotePreview({ preview }: { preview: PatchNotePreviewId }) {
+  const language = useTargetLanguage();
+  const word = wordExample(language);
+
+  if (preview === 'practice-set') {
+    return (
+      <div className="patch-notes-preview">
+        <span className="patch-notes-preview-label">Preview · Practice set</span>
+        <div className="patch-preview-frame" aria-hidden="true">
+          <ul className="word-list">
+            <li className="word-row selected">
+              <label className="practice-check">
+                <input type="checkbox" defaultChecked tabIndex={-1} />
+                <span className="word-emoji">🍚</span>
+              </label>
+              <div className="word-body">
+                <div className="word-top">
+                  <strong className="target-text" lang={word.locale}>{word.target}</strong>
+                  <span className="muted small">{word.meaning}</span>
+                  <span className="stage solid">Learned</span>
+                </div>
+              </div>
+            </li>
+            <li className="word-row">
+              <div className="word-emoji">💬</div>
+              <div className="word-body">
+                <div className="word-top">
+                  <strong className="target-text" lang={word.locale}>{languageDefinition(language).greeting}</strong>
+                  <span className="muted small">Hello</span>
+                  <span className="stage learning">Next up</span>
+                </div>
+              </div>
+              <button type="button" className="icon-btn" tabIndex={-1}>🔊</button>
+            </li>
+          </ul>
+          <div className="practice-picker">
+            <span className="muted small">1/6 selected</span>
+            <button type="button" className="primary" tabIndex={-1}>Practice selected (1)</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (preview === 'challenge-mode') {
+    return (
+      <div className="patch-notes-preview">
+        <span className="patch-notes-preview-label">Preview · Home preference</span>
+        <div className="patch-preview-frame" aria-hidden="true">
+          <div className="home-preferences">
+            <label className="switch-row">
+              <input type="checkbox" defaultChecked tabIndex={-1} />
+              <span>
+                <strong>Challenge mode</strong>
+                <span className="muted small"> Hide hints and picture clues; make reviews typing-only.</span>
+              </span>
+            </label>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (preview === 'speech-playback') {
+    return (
+      <div className="patch-notes-preview">
+        <span className="patch-notes-preview-label">Preview · Phrase playback</span>
+        <div className="patch-preview-frame" aria-hidden="true">
+          <ul className="word-list">
+            <li className="word-row">
+              <div className="word-emoji">🗣️</div>
+              <div className="word-body">
+                <div className="word-top">
+                  <strong className="target-text" lang={word.locale}>{word.target}</strong>
+                  <span className="muted small">{word.meaning}</span>
+                </div>
+                <div className="muted small">Browser voice playback</div>
+              </div>
+              <button type="button" className="icon-btn" tabIndex={-1}>🔊</button>
+            </li>
+          </ul>
+        </div>
+      </div>
+    );
+  }
+
+  if (preview === 'voice-picker') {
+    return (
+      <div className="patch-notes-preview">
+        <span className="patch-notes-preview-label">Preview · Voice picker</span>
+        <div className="patch-preview-toolbar" aria-hidden="true">
+          <button type="button" className="icon-btn" tabIndex={-1}>✨ AI</button>
+          <button type="button" className="icon-btn" tabIndex={-1}>🔊</button>
+        </div>
+        <div className="voice-options patch-preview-options" aria-hidden="true">
+          <button type="button" className="voice-option selected" tabIndex={-1}>
+            <span>Automatic ({languageName(language)})</span>
+          </button>
+          <button type="button" className="voice-option" tabIndex={-1}>
+            <span>Installed voice · Female (default)</span>
+            <small className="muted">{word.locale}</small>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (preview === 'patch-notes-preview') {
+    return (
+      <div className="patch-notes-preview">
+        <span className="patch-notes-preview-label">Preview · Patch note preview</span>
+        <div className="patch-preview-frame" aria-hidden="true">
+          <div className="patch-preview-note">
+            <div className="patch-notes-heading">
+              <span className="pill">Example</span>
+              <strong>What&apos;s new</strong>
+            </div>
+            <p className="muted small">Visual changes can include a preview.</p>
+            <div className="patch-notes-preview">
+              <span className="patch-notes-preview-label">Preview</span>
+              <div className="patch-preview-toolbar">
+                <button type="button" className="icon-btn" tabIndex={-1}>✨ AI</button>
+                <button type="button" className="icon-btn" tabIndex={-1}>🔊</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return null;
+}

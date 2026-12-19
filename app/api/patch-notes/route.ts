@@ -7,7 +7,11 @@ export async function GET() {
   return NextResponse.json(await getPatchNotes());
 }
 
-export async function POST() {
-  const version = await markPatchNotesSeen();
-  return NextResponse.json({ ok: true, version });
+export async function POST(request: Request) {
+  const body = await request.json().catch(() => null);
+  const versions = Array.isArray(body?.versions)
+    ? body.versions.filter((version: unknown): version is string => typeof version === 'string')
+    : undefined;
+  const seenVersions = await markPatchNotesSeen(versions);
+  return NextResponse.json({ ok: true, seenVersions });
 }

@@ -12,7 +12,7 @@ import { str, targetText } from './validate';
 const DATA_DIR = path.join(process.cwd(), 'data');
 const LANGUAGES_DIR = path.join(DATA_DIR, 'languages');
 
-export const DEFAULT_SETTINGS: Settings = { level: 'beginner', speechLevel: 'casual', strict: false, targetLanguage: DEFAULT_LANGUAGE };
+export const DEFAULT_SETTINGS: Settings = { level: 'beginner', speechLevel: 'casual', strict: false, speechVoice: '', targetLanguage: DEFAULT_LANGUAGE };
 
 function progressFile(language: LanguageCode) {
   return path.join(LANGUAGES_DIR, language, 'progress.json');
@@ -111,6 +111,7 @@ function normalizeProgress(raw: any, language: LanguageCode): Progress {
       level: ['beginner', 'elementary', 'intermediate'].includes(raw?.settings?.level) ? raw.settings.level : DEFAULT_SETTINGS.level,
       speechLevel: ['polite', 'casual'].includes(raw?.settings?.speechLevel) ? raw.settings.speechLevel : DEFAULT_SETTINGS.speechLevel,
       strict: raw?.settings?.strict === true,
+      speechVoice: str(raw?.settings?.speechVoice),
       targetLanguage: language,
     },
     deck: (Array.isArray(raw?.deck) ? raw.deck : []).map((card: any) => normalizeCard(card, language)).filter((card: DeckCard | null): card is DeckCard => card !== null),

@@ -1,5 +1,4 @@
-// Speech input is browser-native; clicked playback uses generated audio with
-// native speech synthesis retained for autoplay calls.
+// Speech input and playback are both browser-native.
 import { DEFAULT_LANGUAGE, languageLocale, languageName, type LanguageCode } from './languages';
 
 type RecognitionInstance = {
@@ -15,10 +14,89 @@ type RecognitionInstance = {
 type RecognitionCtor = new () => RecognitionInstance;
 
 let activeUtterance: SpeechSynthesisUtterance | null = null;
-let activeAudio: HTMLAudioElement | null = null;
-const audioUrls = new Map<string, string>();
-const pendingAudio = new Map<string, Promise<string>>();
 let playbackId = 0;
+let preferredVoiceURI = '';
+
+export type SpeechVoiceOption = {
+  value: string;
+  name: string;
+  lang: string;
+  gender: 'female' | 'male' | 'unknown';
+  isDefault: boolean;
+  label: string;
+};
+
+const FEMALE_NAMES = new Set([
+  'zira', 'hazel', 'aria', 'jenny', 'michelle', 'ana', 'monica', 'mónica', 'paulina', 'elvira',
+  'dalia', 'luciana', 'valentina', 'camila', 'sabina', 'helena', 'laura', 'lucia', 'lucía',
+  'yuna', 'heami', 'sunhi', 'sora', 'kyoko', 'o-ren', 'tingting', 'ting-ting', 'meijia',
+  'mei-jia', 'sinji', 'hanhan', 'yaoyao', 'huihui', 'xiaoxiao', 'lili', 'amelie', 'amélie',
+  'audrey', 'marie', 'denise', 'jacqueline', 'celeste', 'celine', 'chantal', 'flo', 'grandma',
+  'sandy', 'shelley', 'kathy', 'samantha', 'karen', 'moira', 'tessa', 'fiona', 'victoria',
+  'allison', 'ava', 'susan', 'zoe', 'serena', 'kate', 'anna', 'nicky', 'joelle', 'siri',
+]);
+const MALE_NAMES = new Set([
+  'david', 'mark', 'george', 'guy', 'ravi', 'diego', 'jorge', 'pablo', 'carlos', 'raul',
+  'juan', 'alvaro', 'gonzalo', 'mateo', 'thomas', 'nicolas', 'henri', 'claude', 'jacques',
+  'eddy', 'reed', 'rocko', 'alex', 'daniel', 'fred', 'albert', 'ralph', 'lee', 'rishi',
+  'aaron', 'arthur', 'gordon', 'gookmin', 'minsu', 'jinho', 'yunxi', 'yunyang', 'kangkang',
+  'danny', 'grandpa', 'junior',
+]);
+
+export function inferVoiceGender(name: string): 'female' | 'male' | 'unknown' {
+  const lower = name.toLowerCase();
+  if (lower.includes('female') || lower.includes('woman')) return 'female';
+  if (lower.includes('male') || lower.includes('man')) return 'male';
+  const tokens = lower.split(/[^a-z0-9-]+/).filter(Boolean);
+  if (tokens.some((token) => FEMALE_NAMES.has(token))) return 'female';
+  if (tokens.some((token) => MALE_NAMES.has(token))) return 'male';
+  return 'unknown';
+}
+
+export function setPreferredVoice(voiceURI: string): void {
+  preferredVoiceURI = voiceURI;
+}
+
+function voiceLabel(name: string, gender: 'female' | 'male' | 'unknown', isDefault: boolean): string {
+  const genderLabel = gender === 'unknown' ? '' : ` · ${gender === 'female' ? 'Female' : 'Male'}`;
+  return `${name}${genderLabel}${isDefault ? ' (default)' : ''}`;
+}
+
+function matchesLanguage(voice: SpeechSynthesisVoice, language: LanguageCode): boolean {
+  const locale = languageLocale(language).toLowerCase();
+  const voiceLang = voice.lang.toLowerCase();
+  return voiceLang === locale || voiceLang.startsWith(locale.split('-')[0]);
+}
+
+export function availableSpeechVoices(language: LanguageCode): SpeechVoiceOption[] {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
+  const locale = languageLocale(language).toLowerCase();
+  const seen = new Set<string>();
+  const options: SpeechVoiceOption[] = [];
+  for (const voice of window.speechSynthesis.getVoices()) {
+    if (!matchesLanguage(voice, language)) continue;
+    // Some browsers expose the same installed voice more than once (for example
+    // a local and a remote copy with different voice URIs).
+    const key = `${voice.name.toLowerCase()}|${voice.lang.toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const uri = voice.voiceURI || voice.name;
+    const gender = inferVoiceGender(voice.name);
+    options.push({
+      value: uri,
+      name: voice.name,
+      lang: voice.lang,
+      gender,
+      isDefault: voice.default,
+      label: voiceLabel(voice.name, gender, voice.default),
+    });
+  }
+  return options.sort((a, b) =>
+    Number(b.lang.toLowerCase() === locale) - Number(a.lang.toLowerCase() === locale)
+    || Number(b.isDefault) - Number(a.isDefault)
+    || a.name.localeCompare(b.name),
+  );
+}
 
 function getRecognitionCtor(): RecognitionCtor | null {
   const w = window as unknown as { SpeechRecognition?: RecognitionCtor; webkitSpeechRecognition?: RecognitionCtor };
@@ -57,71 +135,13 @@ export function speakLanguage(
   if (typeof window === 'undefined') return;
 
   const requestId = ++playbackId;
-  activeAudio?.pause();
-  activeAudio = null;
-
-  // Autoplay calls happen outside a user gesture; keep those on native speech
-  // to respect browser autoplay rules. Clicked speaker buttons use generated audio.
-  if (!navigator.userActivation?.isActive) {
-    speakWithBrowser(text, language, onError, onStatus);
-    return;
-  }
-
-  void playGeneratedAudio(text, language, requestId, onError, onStatus);
-}
-
-async function playGeneratedAudio(
-  text: string,
-  language: LanguageCode,
-  requestId: number,
-  onError?: (message: string) => void,
-  onStatus?: (message: string) => void,
-) {
-  try {
-    const cacheKey = `${language}:${text}`;
-    let pending = pendingAudio.get(cacheKey);
-    if (!pending) {
-      pending = fetch('/api/speech', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, language }),
-      }).then(async (response) => {
-        if (!response.ok) {
-          const data = await response.json().catch(() => null);
-          throw new Error(data?.error || `Audio request failed (${response.status}).`);
-        }
-        return URL.createObjectURL(await response.blob());
-      }).then((url) => {
-        audioUrls.set(cacheKey, url);
-        if (audioUrls.size > 50) {
-          const oldest = audioUrls.entries().next().value as [string, string] | undefined;
-          if (oldest) {
-            URL.revokeObjectURL(oldest[1]);
-            audioUrls.delete(oldest[0]);
-          }
-        }
-        return url;
-      }).finally(() => pendingAudio.delete(cacheKey));
-      pendingAudio.set(cacheKey, pending);
-    }
-    const url = audioUrls.get(cacheKey) ?? await pending;
-    if (requestId !== playbackId) return;
-    const audio = new Audio(url);
-    activeAudio = audio;
-    audio.onplay = () => onStatus?.('');
-    audio.onended = () => {
-      if (activeAudio === audio) activeAudio = null;
-    };
-    await audio.play();
-  } catch (error) {
-    if (requestId !== playbackId) return;
-    onError?.((error as Error).message || 'Generated speech audio could not be played.');
-  }
+  speakWithBrowser(text, language, requestId, onError, onStatus);
 }
 
 function speakWithBrowser(
   text: string,
   language: LanguageCode,
+  requestId: number,
   onError?: (message: string) => void,
   onStatus?: (message: string) => void,
 ): void {
@@ -132,7 +152,7 @@ function speakWithBrowser(
   const synthesis = window.speechSynthesis;
   const loadedVoices = synthesis.getVoices();
   if (loadedVoices.length === 0) {
-    onStatus?.('Waiting for Chrome to load its speech voices…');
+    onStatus?.('Loading browser speech voices…');
     let finished = false;
     let timer = 0;
     const onVoicesChanged = () => {
@@ -140,16 +160,17 @@ function speakWithBrowser(
       finished = true;
       window.clearTimeout(timer);
       synthesis.removeEventListener('voiceschanged', onVoicesChanged);
-      speakWithBrowser(text, language, onError, onStatus);
+      if (requestId !== playbackId) return;
+      speakWithBrowser(text, language, requestId, onError, onStatus);
     };
     synthesis.addEventListener('voiceschanged', onVoicesChanged);
     timer = window.setTimeout(() => {
       if (finished) return;
       finished = true;
       synthesis.removeEventListener('voiceschanged', onVoicesChanged);
-      onError?.('Chrome did not load any speech voices. Check chrome://settings/accessibility and your system speech voices, then reload this page.');
+      onError?.('This browser did not load any speech voices. Check your system speech voices, then reload this page.');
     }, 8000);
-    // Recheck after listening in case Chrome populated its list between calls.
+    // Recheck after listening in case the browser populated its list between calls.
     onVoicesChanged();
     return;
   }
@@ -162,22 +183,33 @@ function speakWithBrowser(
   const locale = languageLocale(language);
   utterance.lang = locale;
   utterance.rate = 0.9;
-  const voices = loadedVoices;
-  const voicePrefix = locale.split('-')[0].toLowerCase();
-  const voice = voices.find((v) => v.lang.toLowerCase().startsWith(voicePrefix));
-  const voicesReport = voices.map((v) => `${v.name} (${v.lang})`).join(', ') || 'none';
+  const normalizedLocale = locale.toLowerCase();
+  const voicePrefix = normalizedLocale.split('-')[0];
+  const matching = loadedVoices.filter((v) => {
+    const voiceLang = v.lang.toLowerCase();
+    return voiceLang === normalizedLocale || voiceLang.startsWith(voicePrefix);
+  });
+  const sorted = matching.sort((a, b) =>
+    Number(b.lang.toLowerCase() === normalizedLocale) - Number(a.lang.toLowerCase() === normalizedLocale)
+    || Number(b.default) - Number(a.default),
+  );
+  const preferred = preferredVoiceURI
+    ? sorted.find((v) => (v.voiceURI || v.name) === preferredVoiceURI)
+    : undefined;
+  const voice = preferred ?? sorted[0];
   // Keep the locale even when the browser has no explicitly listed voice.
   if (voice) utterance.voice = voice;
   const spokenName = languageName(language);
-  onStatus?.(voice
-    ? `Chrome selected ${spokenName} voice: ${voice.name} (${voice.lang}). Available voices: ${voicesReport}.`
-    : `Chrome reports no ${spokenName} voice. Available voices: ${voicesReport}.`);
+  if (!voice) onStatus?.(`No ${spokenName} voice found; using the browser default.`);
+  else if (preferredVoiceURI && !preferred) {
+    onStatus?.(`The selected ${spokenName} voice is unavailable; using ${voice.name}.`);
+  }
   const startTimer = window.setTimeout(() => {
-    onError?.(`Chrome did not start speech playback. ${spokenName} voice: ${voice ? `${voice.name} (${voice.lang})` : 'none'}. Available voices: ${voicesReport}.`);
+    onError?.(`Speech did not start for ${spokenName}. Check that your device has speech audio enabled.`);
   }, 4000);
   utterance.onstart = () => {
     window.clearTimeout(startTimer);
-    onStatus?.(`Chrome started speech using ${voice?.name ?? 'its default voice'}.`);
+    onStatus?.('');
   };
   utterance.onerror = (event) => {
     window.clearTimeout(startTimer);

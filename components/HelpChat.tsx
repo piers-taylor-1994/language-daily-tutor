@@ -100,7 +100,7 @@ export function HelpChat() {
 
   return (
     <>
-      <button className="icon-btn" onClick={() => setOpen(true)} aria-label="Ask the AI tutor for help" title="Ask the AI tutor">✨ AI</button>
+      <button className="icon-btn" onClick={() => setOpen(true)} aria-label="Ask the AI tutor for help" title="Ask the AI tutor">✨</button>
       {open && (
         <div className="modal-backdrop" onClick={() => setOpen(false)}>
           <div className="modal help-modal" role="dialog" aria-modal="true" aria-label="AI tutor help" onClick={(e) => e.stopPropagation()}>
