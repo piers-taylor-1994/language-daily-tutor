@@ -87,7 +87,7 @@ export function Library({ progress, onClose, onPracticeSet }: { progress: Progre
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label="My library" onClick={(e) => e.stopPropagation()}>
+      <div className="modal practice-modal" role="dialog" aria-modal="true" aria-label="My library" onClick={(e) => e.stopPropagation()}>
         <div className="panel-head">
           <h2>My library</h2>
           <button className="icon-btn" onClick={onClose} aria-label="Close library">✕</button>
@@ -120,7 +120,7 @@ export function Library({ progress, onClose, onPracticeSet }: { progress: Progre
             />
             {candidates.length === 0 && <p className="muted">Learn a word or finish a quest and it will appear here.</p>}
             {candidates.length > 0 && practiceList.length === 0 && <p className="muted">Nothing matches that search.</p>}
-            <ul className="word-list">
+            <ul className="word-list bottom-modal">
               {practiceList.map(({ phrase, source }) => {
                 const active = !!selected[phrase.target];
                 const atLimit = !active && selectedWords.length >= MAX_PRACTICE_WORDS;
@@ -144,15 +144,17 @@ export function Library({ progress, onClose, onPracticeSet }: { progress: Progre
                 );
               })}
             </ul>
-            <div className="practice-picker">
-              <span className="muted small">{selectedWords.length}/{MAX_PRACTICE_WORDS} selected</span>
-              <div className="row">
-                {selectedWords.length > 0 && <button className="link" onClick={() => setSelected({})}>Clear</button>}
-                <button className="primary" onClick={startPractice} disabled={!canPractice}>
-                  Practice selected{selectedWords.length ? ` (${selectedWords.length})` : ''}
-                </button>
+            {selectedWords.length > 0 && (
+              <div className="practice-picker">
+                <span className="muted small">{selectedWords.length}/{MAX_PRACTICE_WORDS} selected</span>
+                <div className="row">
+                  <button className="link" onClick={() => setSelected({})}>Clear</button>
+                  <button className="primary" onClick={startPractice} disabled={!canPractice}>
+                    Practice selected ({selectedWords.length})
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
           </>
         )}
 
