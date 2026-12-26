@@ -3,8 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { post } from '@/lib/api';
 import { speakLanguage } from '@/lib/speech';
-import { languageName } from '@/lib/languages';
-import { useTargetLanguage } from '@/lib/use-target-language';
+import { languageName, type LanguageCode } from '@/lib/languages';
 import type { ChatTurn, MessageFeedback, Pattern, RoleplayReply, Scenario } from '@/lib/types';
 import { MicButton, SpeakButton } from './Speak';
 import { Waiting } from './Waiting';
@@ -12,13 +11,13 @@ import { Waiting } from './Waiting';
 const MAX_TURNS = 4;
 
 type Props = {
+  language: LanguageCode;
   pattern: Pattern;
   scenario: Scenario;
   onDone: (transcript: ChatTurn[], feedbacks: MessageFeedback[]) => void;
 };
 
-export function RoleplayPhase({ pattern, scenario, onDone }: Props) {
-  const language = useTargetLanguage();
+export function RoleplayPhase({ language, pattern, scenario, onDone }: Props) {
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [feedbacks, setFeedbacks] = useState<MessageFeedback[]>([]);
   const [latest, setLatest] = useState<MessageFeedback | null>(null);
@@ -101,7 +100,7 @@ export function RoleplayPhase({ pattern, scenario, onDone }: Props) {
             {turn.role === 'teacher' && turn.english && (
               <div className="small muted">{turn.english}</div>
             )}
-            {turn.role === 'teacher' && <SpeakButton text={turn.text} />}
+            {turn.role === 'teacher' && <SpeakButton text={turn.text} language={language} />}
           </div>
         ))}
         {busy && <div className="bubble teacher"><Waiting variant="dots" /></div>}
@@ -160,7 +159,7 @@ export function RoleplayPhase({ pattern, scenario, onDone }: Props) {
              placeholder={`Reply in ${languageName(language)} (or English if stuck)`}
             disabled={busy}
           />
-          <MicButton onText={(text) => setInput(text)} disabled={busy} />
+          <MicButton language={language} onText={(text) => setInput(text)} disabled={busy} />
           <button type="submit" className="primary" disabled={busy || !input.trim()}>Send</button>
           {learnerTurns > 0 && (
             <button type="button" onClick={() => onDone(turns, feedbacks)} disabled={busy}>Finish</button>

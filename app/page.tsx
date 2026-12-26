@@ -235,8 +235,13 @@ export default function Page() {
           onActivity={recordPracticeActivity}
         />
       )}
-      {view === 'roleplay' && session.lesson && session.scenario && (
-        <RoleplayPhase pattern={session.lesson.pattern} scenario={session.scenario} onDone={roleplayDone} />
+      {view === 'roleplay' && session.lesson && session.scenario && progress && (
+        <RoleplayPhase
+          language={progress.settings.targetLanguage}
+          pattern={session.lesson.pattern}
+          scenario={session.scenario}
+          onDone={roleplayDone}
+        />
       )}
       {view === 'summary' && session.lesson && session.drills && session.transcript && session.feedbacks && (
         <SummaryPhase
