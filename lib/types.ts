@@ -34,6 +34,17 @@ export type LearningUnit = { title: string; goal: string; blocks: string[] };
 // A route of about 16 blocks, stored in a per-language curriculum file. abandoned: the learner switched to another route.
 export type Stage = { id: string; title: string; summary: string; blocks: Block[]; units?: LearningUnit[]; abandoned?: boolean };
 
+export type PathwayUnit = { emoji: string; title: string; goal: string; blocks: string[] };
+export type PathwayOption = {
+  id: string;
+  theme: string;
+  emoji: string;
+  title: string;
+  summary: string;
+  units: PathwayUnit[];
+  blocks: Block[];
+};
+
 // "intro" teaches one new block. "puzzle" combines blocks the learner already knows.
 export type LessonMode = 'intro' | 'puzzle';
 

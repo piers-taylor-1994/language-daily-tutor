@@ -450,3 +450,78 @@ button.link { background: none; border: none; padding: 0.3rem 0; color: var(--mu
 .lesson-notes p { margin: 0.2rem 0; font-size: 0.92rem; }
 .suggested-lessons { background: var(--soft); border: 1px solid var(--line); border-radius: 14px; padding: 0.8rem; display: grid; gap: 0.6rem; }
 .suggestion-card { display: grid; grid-template-columns: auto 1fr auto; gap: 0.6rem; align-items: center; padding: 0.65rem; background: var(--panel); border: 1px dashed var(--gold); border-radius: 12px; }
+
+/* Next pathways */
+.pathway-screen { display: grid; gap: 1rem; }
+.pathway-hero { background: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--gold) 16%, transparent), transparent 48%), var(--panel); }
+.pathway-actions { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.pathway-generate .row { width: 100%; }
+.pathway-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; align-items: stretch; }
+.pathway-card {
+  --pathway-accent: var(--accent);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0.8rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--pathway-accent);
+  border-radius: 16px;
+  box-shadow: 0 2px 12px rgb(0 0 0 / 0.04);
+}
+.pathway-card.accent-1 { --pathway-accent: var(--accent); }
+.pathway-card.accent-2 { --pathway-accent: var(--gold); }
+.pathway-card.accent-3 { --pathway-accent: var(--good); }
+.pathway-theme {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: fit-content;
+  padding: 0.28rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--pathway-accent) 35%, var(--line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--pathway-accent) 14%, transparent);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+.pathway-card h3 { margin: 0; font-size: 1.02rem; line-height: 1.25; }
+.pathway-summary { margin: 0.15rem 0 0; color: var(--muted); font-size: 0.82rem; line-height: 1.4; }
+.pathway-track { display: grid; }
+.pathway-stop { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 0.55rem; align-items: start; padding-bottom: 0.55rem; }
+.pathway-stop:last-child { padding-bottom: 0; }
+.pathway-stop::before { content: ''; position: absolute; left: 0.84rem; top: 1.6rem; bottom: 0; width: 2px; background: var(--line); }
+.pathway-stop:last-child::before { display: none; }
+.pathway-stop-icon { position: relative; z-index: 1; width: 1.7rem; height: 1.7rem; display: grid; place-items: center; border-radius: 50%; background: var(--soft); border: 1px solid var(--line); font-size: 0.95rem; }
+.pathway-stop-body { display: grid; gap: 0.05rem; min-width: 0; padding-top: 0.12rem; }
+.pathway-stop-body strong { font-size: 0.8rem; line-height: 1.25; overflow-wrap: anywhere; }
+.pathway-stop-body small { color: var(--muted); font-size: 0.68rem; }
+.pathway-examples { display: grid; gap: 0.35rem; border-top: 1px solid var(--line); padding-top: 0.55rem; }
+.pathway-section-label { color: var(--muted); font-size: 0.62rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.pathway-example { display: grid; grid-template-columns: auto 1fr; gap: 0.45rem; align-items: center; }
+.pathway-example-emoji { font-size: 1.05rem; line-height: 1; }
+.pathway-example-body { display: grid; gap: 0.02rem; min-width: 0; }
+.pathway-example-body .target-text { font-size: 0.92rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.pathway-example-body small { color: var(--muted); font-size: 0.72rem; line-height: 1.2; }
+.pathway-all { font-size: 0.78rem; }
+.pathway-all summary { cursor: pointer; color: var(--muted); width: fit-content; }
+.pathway-all-unit { display: grid; gap: 0.15rem; margin-top: 0.45rem; }
+.pathway-all-unit strong { font-size: 0.74rem; }
+.pathway-all-unit span { color: var(--muted); font-size: 0.74rem; line-height: 1.35; overflow-wrap: anywhere; }
+.pathway-all-unit .target-text { font-size: inherit; font-weight: 600; color: var(--ink); }
+.pathway-card > button.primary { width: 100%; margin-top: auto; padding: 0.55rem 0.8rem; font-size: 0.88rem; }
+.pathway-loading { margin: 0; }
+.pathway-skeleton { min-height: 18rem; }
+.skeleton-line, .skeleton-block { border-radius: 999px; background: var(--soft); animation: thinking-pulse 1.2s ease-in-out infinite; }
+.skeleton-line { height: 0.7rem; }
+.skeleton-line.short { width: 42%; }
+.skeleton-line.medium { width: 68%; }
+.skeleton-block { height: 7.5rem; border-radius: 12px; margin: 0.2rem 0; }
+
+@media (max-width: 680px) {
+  .pathway-grid { grid-template-columns: 1fr; }
+  .pathway-skeleton { min-height: 12rem; }
+}

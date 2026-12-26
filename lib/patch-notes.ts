@@ -81,6 +81,18 @@ export const PATCH_RELEASES: PatchNoteRelease[] = [
       },
     ],
   },
+  {
+    version: 'v2.1.5',
+    title: 'Your chosen playback voice now applies in roleplay too.',
+    sections: [
+      {
+        heading: 'Fix',
+        items: [
+          'Roleplay replies now use the voice you picked for your language instead of falling back to a default voice.',
+        ],
+      },
+    ],
+  },
 ];
 
 export const PATCH_NOTES = PATCH_RELEASES[PATCH_RELEASES.length - 1];

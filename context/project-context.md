@@ -1,6 +1,6 @@
 # Language Daily Tutor — Project Context
 
-Reference for future agents. Verified against the code on 2026-12-18. The workspace is a git repository.
+Reference for future agents. Verified against the code on 2026-12-26. The workspace is a git repository.
 
 ## What it is
 
@@ -43,6 +43,7 @@ Normal flow is Home → Warm-up/review (skipped if no cards are due) → Lesson 
 
 - `data/languages/<code>/curriculum.json` stores route stages, blocks, and optional learning units. Seed files in `content/` are read-only starting points. The app can rewrite the active language’s curriculum when routes are chosen or edited; do not assume it is read-only.
 - `lib/path.ts` provides pure path helpers. `planLesson()` chooses the next unlearned active block, then puzzles after the route is learned. Learned pieces—not lesson history—determine the next normal lesson.
+- `pathStatus().complete` marks the end-of-route state. A preview of the planned end-of-route "next pathways" screen lives at `/test-pathway` (`components/NextPathways.tsx`, `components/PathwayCard.tsx`), fed by hardcoded sample pathways from `GET /api/test-pathway`. It is read-only and not yet wired into Home.
 - The **My learning path** panel (`components/PathPanel.tsx`) has a **Repeat lesson** action beside learned blocks. It generates a fresh practice lesson for that learned block; it does not replay a stored copy of the historical lesson. Learned blocks also have checkboxes for phrase-set practice (below).
 - Repeat practice follows the lesson/roleplay/feedback flow but does not add cards or pieces, save a session, or award XP. An attempted repeat can still count as practice activity for the daily streak. It does not advance or replace the next normal lesson.
 - `/api/lesson` accepts an optional `{ "repeatBlock": "..." }`, validates that it is an active learned block, and generates a review lesson. Normal requests without `repeatBlock` continue to use `planLesson()`.
@@ -56,7 +57,7 @@ Normal flow is Home → Warm-up/review (skipped if no cards are due) → Lesson 
 
 ## AI prompts and validation
 
-- All editable AI prompt builders are centralized in `lib/ai-prompts.ts`; edit the relevant builder there. Language behavior (name, script, spelling, spacing, examples, speech guidance) comes from `lib/language-mapping.json`.
+- All editable AI prompt builders are centralized in `lib/ai-prompts.ts`; edit the relevant builder there. Language behavior (name, script, spelling, spacing, examples) comes from `lib/language-mapping.json`.
 - API handlers validate and shape model output. `/api/lesson` checks that answers use allowed vocabulary, that drill kinds/answers are valid, and retries if a generated lesson is incomplete. Review lessons may deliberately reuse a previously taught pattern.
 - `/api/placement` validates generated questions and routes, including target-script checks, before saving them.
 - `lib/validate.ts` has shared sanitizers. Keep server-side OpenAI calls and filesystem persistence out of client components.
@@ -80,7 +81,7 @@ Normal flow is Home → Warm-up/review (skipped if no cards are due) → Lesson 
 
 ## Patch notes
 
-- `lib/patch-notes.ts` holds the release history oldest to newest (latest is currently `v2.1.4`) and user-facing change sections. Update it with each release. A section may set `preview` to a preview id; `components/PatchNotePreview.tsx` renders those previews with real app markup/CSS so visual changes can be shown inside the patch note.
+- `lib/patch-notes.ts` holds the release history oldest to newest (latest is currently `v2.1.5`) and user-facing change sections. Update it with each release. A section may set `preview` to one of the current preview ids (`practice-set`, `challenge-mode`, `speech-playback`, `voice-picker`, `patch-notes-preview`); `components/PatchNotePreview.tsx` renders those previews with real app markup/CSS so visual changes can be shown inside the patch note (all current releases have previews).
 - On load, `components/PatchNotesModal.tsx` calls `GET /api/patch-notes` and shows a dismissible modal listing every release the learner has not seen yet (so multiple missed releases all appear). Dismissing it calls `POST /api/patch-notes` with the shown versions, which merges them into `seenVersions` in `data/patch-notes.json`; legacy `seenVersion` records are migrated automatically.
 
 ## API map
@@ -92,12 +93,13 @@ Routes live in `app/api/` and are catalogued with request/response shapes in `AP
 - `/api/fix-card` — propose a flashcard correction.
 - `/api/help` — learner help chat.
 - `/api/lesson` — normal next lesson or explicit repeat lesson.
-- `/api/patch-notes` — current patch notes and marking them seen.
+- `/api/patch-notes` — unseen patch-notes releases and marking them seen.
 - `/api/placement` — generate a placement test and assess it into a level plus first route.
 - `/api/practice-set` — deterministic drills for a hand-picked set of known words or phrases.
 - `/api/progress` — progress and settings actions.
 - `/api/roleplay` — roleplay replies and learner-message feedback.
 - `/api/summary` — end-of-session feedback.
+- `/api/test-pathway` — temporary read-only sample pathways for the `/test-pathway` preview screen.
 
 ## Useful file map
 
@@ -109,7 +111,10 @@ Routes live in `app/api/` and are catalogued with request/response shapes in `AP
 - `components/PatchNotesModal.tsx`: dismissible patch-notes modal.
 - `components/PatchNotePreview.tsx`: preview renderer for visual changes in patch notes.
 - `components/VoicePicker.tsx`: toolbar voice button, modal picker, and greeting preview.
-- `lib/patch-notes.ts`: current release version, notes content, and seen-version persistence (`data/patch-notes.json`).
+- `components/NextPathways.tsx`: end-of-route completion screen and pathway grid (currently previewed at `/test-pathway`).
+- `components/PathwayCard.tsx`: pathway card with theme, unit route track, example lessons, and all-lessons disclosure.
+- `app/test-pathway/page.tsx`: read-only preview harness for the next-pathways screen.
+- `lib/patch-notes.ts`: release history, notes/section preview ids, and seen-version persistence (`data/patch-notes.json`).
 - `lib/ai-prompts.ts`: centralized AI prompt text, including placement.
 - `lib/openai.ts`: model configuration, `askJson`, and shared error handling.
 - `lib/practice.ts`: deterministic drills for a hand-picked word/phrase set; single-item sets draw distractors from other known items.

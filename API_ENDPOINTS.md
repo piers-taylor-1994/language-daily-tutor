@@ -120,6 +120,10 @@ All operations use the active language's curriculum file.
 | `move-block` | `stageId`, `target`, `direction` (`up` or `down`) | `{ "stages": Stage[] }` |
 | `remove-block` | `stageId`, `target` | `{ "stages": Stage[] }` |
 
+### `GET /api/test-pathway`
+
+Temporary preview endpoint for `/test-pathway`. Returns hardcoded Korean sample pathways plus completion context from the active learner (`language`, `routeTitle`, `learnedCount`, `dueCount`). It reads progress/curriculum but does not write anything; real AI pathway generation is not wired yet.
+
 ### `/api/progress`
 
 - `GET` returns the active language's complete `Progress` record.
