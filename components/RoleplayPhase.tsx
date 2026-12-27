@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { post } from '@/lib/api';
 import { speakLanguage } from '@/lib/speech';
 import { languageName, type LanguageCode } from '@/lib/languages';
+import { RoleplaySprite } from './RoleplaySprite';
 import type { ChatTurn, MessageFeedback, Pattern, RoleplayReply, Scenario } from '@/lib/types';
 import { MicButton, SpeakButton } from './Speak';
 import { Waiting } from './Waiting';
@@ -25,6 +26,7 @@ export function RoleplayPhase({ language, pattern, scenario, onDone }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [autoplay, setAutoplay] = useState(true);
+  const [speakingTurnIndex, setSpeakingTurnIndex] = useState<number | null>(null);
   const started = useRef(false);
   const transcriptEnd = useRef<HTMLDivElement>(null);
 
@@ -51,7 +53,13 @@ export function RoleplayPhase({ language, pattern, scenario, onDone }: Props) {
         setLatest(judged);
         setFeedbacks((f) => [...f, judged]);
       }
-      if (autoplay) speakLanguage(data.reply.target, language);
+      if (autoplay) {
+        const replyIndex = base.length;
+        speakLanguage(data.reply.target, language, undefined, undefined, {
+          onStart: () => setSpeakingTurnIndex(replyIndex),
+          onEnd: () => setSpeakingTurnIndex((current) => current === replyIndex ? null : current),
+        });
+      }
     } catch (e) {
       setError((e as Error).message);
       // A failed request did not use up a reply: undo the optimistic learner turn
@@ -94,13 +102,23 @@ export function RoleplayPhase({ language, pattern, scenario, onDone }: Props) {
       <p className="small">Try to use <strong className="target-text" lang={language}>{pattern.target}</strong> ({pattern.english}).</p>
 
       <div className="chat">
-        {turns.map((turn, i) => (
-          <div key={i} className={`bubble ${turn.role}`}>
+        {turns.map((turn, i) => turn.role === 'teacher' ? (
+          <div key={i} className="roleplay-teacher-row">
+            <RoleplaySprite language={language} speaking={speakingTurnIndex === i} />
+            <div className="bubble teacher">
+              <div className="target-text" lang={language}>{turn.text}</div>
+              {turn.english && <div className="small muted">{turn.english}</div>}
+              <SpeakButton
+                text={turn.text}
+                language={language}
+                onPlaybackStart={() => setSpeakingTurnIndex(i)}
+                onPlaybackEnd={() => setSpeakingTurnIndex((current) => current === i ? null : current)}
+              />
+            </div>
+          </div>
+        ) : (
+          <div key={i} className="bubble learner">
             <div className="target-text" lang={language}>{turn.text}</div>
-            {turn.role === 'teacher' && turn.english && (
-              <div className="small muted">{turn.english}</div>
-            )}
-            {turn.role === 'teacher' && <SpeakButton text={turn.text} language={language} />}
           </div>
         ))}
         {busy && <div className="bubble teacher"><Waiting variant="dots" /></div>}

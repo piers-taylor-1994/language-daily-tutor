@@ -15,6 +15,11 @@ type RecognitionInstance = {
 type RecognitionCtor = new () => RecognitionInstance;
 
 let activeUtterance: SpeechSynthesisUtterance | null = null;
+
+export type SpeechPlaybackEvents = {
+  onStart?: () => void;
+  onEnd?: () => void;
+};
 let playbackId = 0;
 let preferredVoiceURI = '';
 let preferredRate = DEFAULT_SPEECH_RATE;
@@ -136,12 +141,13 @@ export function speakLanguage(
   language: LanguageCode = DEFAULT_LANGUAGE,
   onError?: (message: string) => void,
   onStatus?: (message: string) => void,
+  events?: SpeechPlaybackEvents,
 ): void {
   if (!text.trim()) return;
   if (typeof window === 'undefined') return;
 
   const requestId = ++playbackId;
-  speakWithBrowser(text, language, requestId, onError, onStatus);
+  speakWithBrowser(text, language, requestId, onError, onStatus, events);
 }
 
 function speakWithBrowser(
@@ -150,9 +156,11 @@ function speakWithBrowser(
   requestId: number,
   onError?: (message: string) => void,
   onStatus?: (message: string) => void,
+  events?: SpeechPlaybackEvents,
 ): void {
   if (!('speechSynthesis' in window)) {
     onError?.('Speech playback is not available in this browser.');
+    events?.onEnd?.();
     return;
   }
   const synthesis = window.speechSynthesis;
@@ -166,8 +174,11 @@ function speakWithBrowser(
       finished = true;
       window.clearTimeout(timer);
       synthesis.removeEventListener('voiceschanged', onVoicesChanged);
-      if (requestId !== playbackId) return;
-      speakWithBrowser(text, language, requestId, onError, onStatus);
+      if (requestId !== playbackId) {
+        events?.onEnd?.();
+        return;
+      }
+      speakWithBrowser(text, language, requestId, onError, onStatus, events);
     };
     synthesis.addEventListener('voiceschanged', onVoicesChanged);
     timer = window.setTimeout(() => {
@@ -175,6 +186,7 @@ function speakWithBrowser(
       finished = true;
       synthesis.removeEventListener('voiceschanged', onVoicesChanged);
       onError?.('This browser did not load any speech voices. Check your system speech voices, then reload this page.');
+      events?.onEnd?.();
     }, 8000);
     // Recheck after listening in case the browser populated its list between calls.
     onVoicesChanged();
@@ -210,12 +222,21 @@ function speakWithBrowser(
   else if (preferredVoiceURI && !preferred) {
     onStatus?.(`The selected ${spokenName} voice is unavailable; using ${voice.name}.`);
   }
+  let playbackFinished = false;
+  const finishPlayback = () => {
+    if (playbackFinished) return;
+    playbackFinished = true;
+    events?.onEnd?.();
+  };
   const startTimer = window.setTimeout(() => {
     onError?.(`Speech did not start for ${spokenName}. Check that your device has speech audio enabled.`);
+    finishPlayback();
   }, 4000);
   utterance.onstart = () => {
     window.clearTimeout(startTimer);
+    if (playbackFinished) return;
     onStatus?.('');
+    events?.onStart?.();
   };
   utterance.onerror = (event) => {
     window.clearTimeout(startTimer);
@@ -223,10 +244,12 @@ function speakWithBrowser(
     if (event.error !== 'interrupted' && event.error !== 'canceled') {
       onError?.(`Speech playback failed (${event.error}). Check that your device has speech audio enabled.`);
     }
+    finishPlayback();
   };
   utterance.onend = () => {
     window.clearTimeout(startTimer);
     if (activeUtterance === utterance) activeUtterance = null;
+    finishPlayback();
   };
   synthesis.speak(utterance);
 }

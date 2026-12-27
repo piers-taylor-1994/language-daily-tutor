@@ -332,7 +332,7 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onPracticeSet
           <p className="muted">No route yet. Offer some below to start.</p>
         )}
 
-        {complete && <p className="rule">You&apos;ve finished this route. Pick what comes next.</p>}
+        {complete && <p className="rule">You've finished this route. Pick what comes next.</p>}
 
         {current && (
           <>
@@ -389,7 +389,7 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onPracticeSet
           </button>
         </div>
         {leaving && routes && (
-          <p className="muted small">Taking a new route sets aside the {currentTotal - currentLearned} blocks you haven&apos;t learned yet. The words you&apos;ve learned stay.</p>
+          <p className="muted small">Taking a new route sets aside the {currentTotal - currentLearned} blocks you haven't learned yet. The words you've learned stay.</p>
         )}
         {error && <p className="error">{error}</p>}
 

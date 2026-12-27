@@ -56,7 +56,7 @@ function PatchNotesDialog({ notes, onDismiss }: { notes: PatchNotesData; onDismi
       <div className="modal patch-notes-modal" role="dialog" aria-modal="true" aria-labelledby="patch-notes-title" onClick={(e) => e.stopPropagation()}>
         <div className="panel-head">
           <div className="patch-notes-heading">
-            <h2 id="patch-notes-title">What&apos;s new</h2>
+            <h2 id="patch-notes-title">What's new</h2>
           </div>
           <button className="icon-btn" onClick={onDismiss} aria-label="Close patch notes" title="Close">✕</button>
         </div>

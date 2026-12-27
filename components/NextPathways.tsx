@@ -50,7 +50,7 @@ export function NextPathways({
           <div>
             <h2>You finished “{routeTitle}”</h2>
             <p className="muted">
-              You&apos;ve learned all {learnedCount} building blocks in this route. There are no more new lessons here —
+              You've learned all {learnedCount} building blocks in this route. There are no more new lessons here —
               your reviews, saved words, and repeat lessons are still yours.
             </p>
           </div>
@@ -65,7 +65,7 @@ export function NextPathways({
 
       <section className="panel pathway-generate">
         <div>
-          <h3>What&apos;s next?</h3>
+          <h3>What's next?</h3>
           <p className="muted small">
             Pick a new pathway. Each one has 16 lessons across 4 units, built from what you already know.
           </p>
@@ -95,7 +95,7 @@ export function NextPathways({
       {loading && (
         <>
           <p className="muted small pathway-loading">
-            <Waiting label="Reading what you&apos;ve learned and planning your next steps…" />
+            <Waiting label="Reading what you've learned and planning your next steps…" />
           </p>
           <div className="pathway-grid" aria-hidden="true">
             {[0, 1, 2].map((index) => (

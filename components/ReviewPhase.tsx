@@ -106,7 +106,7 @@ export function ReviewPhase({ cards, deck, strict, onDone }: Props) {
               <div className="english">{card.english}</div>
               {card.mnemonic && <div className="mnemonic">🧠 {card.mnemonic}</div>}
               <div className="row">
-                <button onClick={() => finish(false)}>Didn&apos;t know</button>
+                <button onClick={() => finish(false)}>Didn't know</button>
                 <button className="primary" onClick={() => finish(true)}>Knew it</button>
               </div>
             </>

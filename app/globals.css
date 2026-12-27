@@ -50,6 +50,53 @@ h3 { font-size: 0.95rem; }
 p { margin: 0.4rem 0; line-height: 1.5; }
 
 .wrap { max-width: 720px; margin: 0 auto; padding: 1.5rem 1rem 4rem; display: grid; gap: 1rem; }
+.sprite-page { max-width: 1080px; }
+.sprite-eyebrow { color: var(--accent); font-size: 0.75rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.sprite-sample textarea { width: 100%; resize: vertical; padding: 0.75rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; }
+.sprite-sample .row { align-items: center; }
+.sprite-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.sprite-card { min-width: 0; gap: 0.75rem; }
+.sprite-language-panel { gap: 0.8rem; }
+.sprite-language-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 0.65rem; }
+.sprite-language-card { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.sprite-language-title { display: grid; gap: 0.1rem; padding: 0.6rem 0.7rem; }
+.sprite-language-stage { min-height: 140px; display: grid; place-items: center; padding: 0.55rem; background: var(--soft); }
+.sprite-pixel-gallery { font-size: 0.9rem; line-height: 1.3; }
+.sprite-language-card.is-speaking .sprite-pixel-gallery { animation: sprite-bob 0.5s ease-in-out infinite alternate; }
+.sprite-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.4rem; }
+.sprite-card-head h2 { margin: 0.1rem 0; }
+.sprite-card-head p { margin: 0; }
+.sprite-index { color: var(--accent); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.12em; }
+.sprite-state { border: 1px solid var(--line); border-radius: 999px; padding: 0.22rem 0.5rem; color: var(--muted); font-size: 0.7rem; white-space: nowrap; }
+.is-speaking .sprite-state { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, var(--line)); background: var(--good-bg); }
+.sprite-stage { min-height: 190px; position: relative; display: grid; place-items: center; overflow: hidden; border-radius: 14px; background: radial-gradient(ellipse at 50% 80%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 68%), var(--soft); }
+.sprite-emoji { font-size: 6rem; line-height: 1; filter: drop-shadow(0 8px 10px rgb(0 0 0 / 0.12)); }
+.is-speaking .sprite-emoji { animation: sprite-bob 0.5s ease-in-out infinite alternate; }
+.sprite-pixel { max-width: 100%; margin: 0; color: var(--ink); font: 700 1.15rem/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; text-align: center; }
+.is-speaking .sprite-pixel { animation: sprite-bob 0.5s ease-in-out infinite alternate; }
+.sprite-minimal { display: grid; justify-items: center; gap: 0.25rem; font: 700 2.2rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.sprite-eyes { letter-spacing: 0.06em; }
+.sprite-minimal-mouth { min-width: 2.8rem; text-align: center; font-size: 3.2rem; }
+.is-speaking .sprite-minimal { animation: sprite-bob 0.5s ease-in-out infinite alternate; }
+.sprite-soundwave { position: absolute; right: 1rem; bottom: 1rem; display: flex; align-items: center; gap: 3px; height: 1.4rem; }
+.sprite-soundwave i { width: 3px; height: 35%; border-radius: 4px; background: var(--accent); animation: sprite-wave 0.48s ease-in-out infinite alternate; }
+.sprite-soundwave i:nth-child(2) { height: 85%; animation-delay: 0.15s; }
+.sprite-soundwave i:nth-child(3) { height: 55%; animation-delay: 0.3s; }
+.sprite-chat-bubble { display: grid; gap: 0.2rem; padding: 0.7rem; border: 1px solid var(--line); border-radius: 12px 12px 12px 3px; background: var(--bg); }
+.sprite-speaker { color: var(--muted); font-size: 0.67rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.07em; }
+.sprite-chat-bubble .target-text { overflow-wrap: anywhere; }
+.sprite-note { min-height: 2.2em; margin: 0; }
+.sprite-footnote { text-align: center; }
+.sprite-roleplay-preview { margin-top: 0.4rem; }
+.sprite-roleplay-chat { max-height: none; padding: 0.75rem; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
+.sprite-roleplay-reply { display: flex; align-items: flex-end; gap: 0.6rem; max-width: 90%; }
+.sprite-roleplay-avatar { flex: 0 0 5.5rem; min-height: 5.5rem; display: grid; place-items: center; overflow: hidden; border-radius: 12px; background: var(--soft); }
+.sprite-roleplay-avatar .sprite-pixel { font-size: 0.58rem; line-height: 1.2; }
+.sprite-roleplay-bubble { max-width: min(80%, 28rem); }
+@media (max-width: 460px) { .sprite-roleplay-reply { max-width: 100%; gap: 0.4rem; } .sprite-roleplay-avatar { flex-basis: 4.4rem; min-height: 4.4rem; } .sprite-roleplay-avatar .sprite-pixel { font-size: 0.46rem; } .sprite-roleplay-bubble { max-width: calc(100% - 4.8rem); } }
+@keyframes sprite-bob { from { transform: translateY(0) scale(1); } to { transform: translateY(-4px) scale(1.025); } }
+@keyframes sprite-wave { from { transform: scaleY(0.45); opacity: 0.55; } to { transform: scaleY(1); opacity: 1; } }
+@media (max-width: 760px) { .sprite-grid { grid-template-columns: 1fr; } .sprite-stage { min-height: 150px; } }
 .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
 .top-actions { display: flex; align-items: center; gap: 0.5rem; }
 .controls { display: flex; gap: 0.4rem; }
@@ -258,6 +305,12 @@ button.link { background: none; border: none; padding: 0.3rem 0; color: var(--mu
 }
 [data-theme='dark'] .feedback.awkward .muted { color: #d4c29b; }
 .roleplay-result { min-width: 12rem; }
+.roleplay-teacher-row { display: flex; align-items: flex-end; gap: 0.55rem; width: 100%; }
+.roleplay-teacher-row > .bubble.teacher { max-width: calc(100% - 4rem); }
+.roleplay-sprite { flex: 0 0 3.55rem; width: 3.55rem; height: 3.55rem; display: grid; place-items: center; overflow: hidden; border-radius: 12px; background: var(--soft); }
+.roleplay-sprite-art { margin: 0; color: var(--ink); font: 700 0.36rem/1.15 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; }
+.roleplay-sprite.is-speaking { animation: sprite-bob 0.5s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .roleplay-sprite.is-speaking { animation: none; } }
 .pop { animation: pop 0.35s ease-out; }
 .shake { animation: shake 0.35s ease-in-out; }
 
@@ -532,4 +585,10 @@ button.link { background: none; border: none; padding: 0.3rem 0; color: var(--mu
 @media (max-width: 680px) {
   .pathway-grid { grid-template-columns: 1fr; }
   .pathway-skeleton { min-height: 12rem; }
+}
+@media (max-width: 460px) {
+  .roleplay-teacher-row { gap: 0.4rem; }
+  .roleplay-sprite { flex-basis: 3rem; width: 3rem; height: 3rem; }
+  .roleplay-sprite-art { font-size: 0.31rem; }
+  .roleplay-teacher-row > .bubble.teacher { max-width: calc(100% - 3.4rem); }
 }

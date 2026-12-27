@@ -5,14 +5,14 @@ import { languageName, type LanguageCode } from '@/lib/languages';
 import { listenLanguage, speakLanguage, speechInputSupported } from '@/lib/speech';
 import { useTargetLanguage } from '@/lib/use-target-language';
 
-export function SpeakButton({ text, language: requestedLanguage }: { text: string; language?: LanguageCode }) {
+export function SpeakButton({ text, language: requestedLanguage, onPlaybackStart, onPlaybackEnd }: { text: string; language?: LanguageCode; onPlaybackStart?: () => void; onPlaybackEnd?: () => void }) {
   const savedLanguage = useTargetLanguage();
   const language = requestedLanguage ?? savedLanguage;
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   return (
     <>
-      <button type="button" className="icon-btn" onClick={() => { setError(''); setStatus(''); speakLanguage(text, language, setError, setStatus); }} aria-label={error || 'Play audio'} title={error || 'Play audio'}>
+      <button type="button" className="icon-btn" onClick={() => { setError(''); setStatus(''); speakLanguage(text, language, setError, setStatus, { onStart: onPlaybackStart, onEnd: onPlaybackEnd }); }} aria-label={error || 'Play audio'} title={error || 'Play audio'}>
         🔊
       </button>
       {status && <span className="muted small" role="status">{status}</span>}

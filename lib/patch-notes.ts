@@ -1,7 +1,7 @@
 import { promises as fs } from 'fs';
 import path from 'path';
 
-export type PatchNotePreviewId = 'practice-set' | 'challenge-mode' | 'speech-playback' | 'voice-picker' | 'speech-speed' | 'next-pathways' | 'patch-notes-preview';
+export type PatchNotePreviewId = 'practice-set' | 'challenge-mode' | 'speech-playback' | 'voice-picker' | 'speech-speed' | 'next-pathways' | 'patch-notes-preview' | 'roleplay-sprite';
 
 export type PatchNoteSection = {
   heading: string;
@@ -146,6 +146,20 @@ export const PATCH_RELEASES: PatchNoteRelease[] = [
         items: [
           'If a generated pathway is missing blocks or unit details, the tutor now asks for a corrected set before showing an error.',
         ],
+      },
+    ],
+  },
+  {
+    version: 'v2.3.2',
+    title: 'Meet the speaking sprite in roleplay.',
+    sections: [
+      {
+        heading: 'Roleplay sprites',
+        items: [
+          'Tutor replies now have a small pixel sprite with Unicode hat art matched to your language.',
+          'The sprite moves and cycles its mouth while a reply is spoken, including when you replay a tutor line.',
+        ],
+        preview: 'roleplay-sprite',
       },
     ],
   },

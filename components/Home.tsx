@@ -78,7 +78,7 @@ export function Home({ progress, stages, dueCount, onStart, onChoosePathway, onP
 
         <div className="home-start-row">
           <button className="primary big" onClick={path.complete ? onChoosePathway : onStart}>
-            {path.complete ? 'Choose next pathway' : 'Start today&apos;s practice'}
+            {path.complete ? 'Choose next pathway' : 'Start today\'s practice'}
           </button>
           <span className="muted small">{dueCount ? `${dueCount} review${dueCount === 1 ? '' : 's'} + ` : ''}about 15 minutes</span>
         </div>
