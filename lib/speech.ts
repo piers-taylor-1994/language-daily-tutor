@@ -1,5 +1,6 @@
 // Speech input and playback are both browser-native.
 import { DEFAULT_LANGUAGE, languageLocale, languageName, type LanguageCode } from './languages';
+import { DEFAULT_SPEECH_RATE, normalizeSpeechRate } from './speech-rate';
 
 type RecognitionInstance = {
   lang: string;
@@ -16,6 +17,7 @@ type RecognitionCtor = new () => RecognitionInstance;
 let activeUtterance: SpeechSynthesisUtterance | null = null;
 let playbackId = 0;
 let preferredVoiceURI = '';
+let preferredRate = DEFAULT_SPEECH_RATE;
 
 export type SpeechVoiceOption = {
   value: string;
@@ -55,6 +57,10 @@ export function inferVoiceGender(name: string): 'female' | 'male' | 'unknown' {
 
 export function setPreferredVoice(voiceURI: string): void {
   preferredVoiceURI = voiceURI;
+}
+
+export function setPreferredRate(rate: number): void {
+  preferredRate = normalizeSpeechRate(rate);
 }
 
 function voiceLabel(name: string, gender: 'female' | 'male' | 'unknown', isDefault: boolean): string {
@@ -182,7 +188,7 @@ function speakWithBrowser(
   activeUtterance = utterance;
   const locale = languageLocale(language);
   utterance.lang = locale;
-  utterance.rate = 0.9;
+  utterance.rate = preferredRate;
   const normalizedLocale = locale.toLowerCase();
   const voicePrefix = normalizedLocale.split('-')[0];
   const matching = loadedVoices.filter((v) => {

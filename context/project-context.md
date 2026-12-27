@@ -1,6 +1,10 @@
 # Language Daily Tutor — Project Context
 
+<<<<<<< Updated upstream
 Reference for future agents. Verified against the code on 2026-12-26. The workspace is a git repository.
+=======
+Reference for future agents. Verified against the code on 2026-12-27. The workspace is a git repository.
+>>>>>>> Stashed changes
 
 ## What it is
 
@@ -29,7 +33,7 @@ Normal flow is Home → Warm-up/review (skipped if no cards are due) → Lesson 
 
 - **Review** (`components/ReviewPhase.tsx`): due Leitner cards.
 - **Lesson** (`components/LessonPhase.tsx`): `/api/lesson` generates the next lesson. Intro lessons teach one path block; puzzle lessons combine known blocks. Drill kinds are `picture`, `choose`, `build`, `typeHint`, `typeStrict`, and `script`. Lessons have six drills when the language requires romanization (for example Korean or Mandarin), and five drills (no `script`) for Latin-script languages such as Spanish or French, where a romanization-to-script drill is confusing. Bonus games follow when enough vocabulary is available. The lesson HUD labels each stage from the actual drill kinds, not a fixed index.
-- **Roleplay** (`components/RoleplayPhase.tsx`): `/api/roleplay` returns the tutor reply and optional judgement of the learner’s response. Natural, understandable answers are accepted as `ok`.
+- **Roleplay** (`components/RoleplayPhase.tsx`): `/api/roleplay` returns the tutor reply and optional judgement of the learner’s response. Natural, understandable answers are accepted as `ok`. Target text is kept in the language’s script: for non-Latin languages, pinyin/romanization/English annotations are stripped from `reply.target` and `feedback.target`, `reply.english` must be a plain English translation without target text, and invalid replies are retried once with a corrective prompt.
 - **Summary** (`components/SummaryPhase.tsx`): `/api/summary` creates feedback; normal sessions save XP, streak, and session history. Suggested phrases are not auto-added to the deck.
 
 ### Answer checking
@@ -60,18 +64,19 @@ Normal flow is Home → Warm-up/review (skipped if no cards are due) → Lesson 
 - All editable AI prompt builders are centralized in `lib/ai-prompts.ts`; edit the relevant builder there. Language behavior (name, script, spelling, spacing, examples) comes from `lib/language-mapping.json`.
 - API handlers validate and shape model output. `/api/lesson` checks that answers use allowed vocabulary, that drill kinds/answers are valid, and retries if a generated lesson is incomplete. Review lessons may deliberately reuse a previously taught pattern.
 - `/api/placement` validates generated questions and routes, including target-script checks, before saving them.
+- `/api/roleplay` cleans target text and retries malformed replies once. Roleplay prompts define target-only fields and require `reply.english` to be a full English translation with no target characters, pinyin, or gloss pairs. Mandarin `courseGuidance` only allows pinyin in explicitly romanized fields.
 - `lib/validate.ts` has shared sanitizers. Keep server-side OpenAI calls and filesystem persistence out of client components.
 
 ## Audio and speech
 
 - Speech input uses browser Web Speech recognition where supported (best in Chrome/Edge), using the mapping locale.
 - Speech playback uses the browser-native `speechSynthesis` API for all calls (clicked speaker buttons and autoplay), preferring a voice matching the mapping locale. There is no AI/API TTS request or audio cache.
-- A **Voice** button in the top toolbar (next to AI) opens a modal listing only the browser’s actual installed voices for the active language (with inferred male/female labels where possible). Selecting a voice immediately previews it with the language greeting; the chosen voice URI is saved as `settings.speechVoice` in that language’s progress and used for playback. Empty means automatic. `speech.ts` holds the preferred voice for the current session.
+- A **Voice** button in the top toolbar (next to AI) opens a modal listing only the browser’s actual installed voices for the active language (with inferred male/female labels where possible). Selecting a voice immediately previews it with the language greeting; the chosen voice URI is saved as `settings.speechVoice` in that language’s progress and used for playback. Empty means automatic. The modal also has a **Speed** slider (0.5×–1.5× in 0.05 steps, default 0.9×); releasing it previews the greeting at the new rate and saves `settings.speechRate`. `speech.ts` holds the preferred voice and rate for the current session; spoken replies and roleplay use both.
 - If browser voices fail to load or speak, the speaker button reports the error.
 
 ## Progress and persistence
 
-`Progress` is defined in `lib/types.ts`: settings (including `targetLanguage`, `level`, `speechLevel`, `strict`, `speechVoice`), `setupComplete`, `placementComplete`, deck, patterns covered, learned pieces, session history (up to 60), activity date/streak, and XP. `lib/progress.ts` serializes writes through a promise queue and creates directories on first write. Treat `data/` and backups as learner data; never delete or overwrite them casually.
+`Progress` is defined in `lib/types.ts`: settings (including `targetLanguage`, `level`, `speechLevel`, `strict`, `speechVoice`, `speechRate`), `setupComplete`, `placementComplete`, deck, patterns covered, learned pieces, session history (up to 60), activity date/streak, and XP. `lib/progress.ts` serializes writes through a promise queue and creates directories on first write. Treat `data/` and backups as learner data; never delete or overwrite them casually.
 
 - Each language has its own progress file, so decks, pieces, sessions, and XP never mix. Legacy `data/progress.json` is migrated to `data/languages/<code>/progress.json` with a backup. `data_kr/`, `data_ch/`, and other `data_*` folders are deliberately ignored.
 - `addCards` deduplicates on target text. `addPiece` only adds a course block once.
@@ -81,7 +86,11 @@ Normal flow is Home → Warm-up/review (skipped if no cards are due) → Lesson 
 
 ## Patch notes
 
+<<<<<<< Updated upstream
 - `lib/patch-notes.ts` holds the release history oldest to newest (latest is currently `v2.1.5`) and user-facing change sections. Update it with each release. A section may set `preview` to one of the current preview ids (`practice-set`, `challenge-mode`, `speech-playback`, `voice-picker`, `patch-notes-preview`); `components/PatchNotePreview.tsx` renders those previews with real app markup/CSS so visual changes can be shown inside the patch note (all current releases have previews).
+=======
+- `lib/patch-notes.ts` holds the release history oldest to newest (latest is currently `v2.2.0`) and user-facing change sections. Update it with each release. A section may set `preview` to one of the current preview ids (`practice-set`, `challenge-mode`, `speech-playback`, `voice-picker`, `speech-speed`, `patch-notes-preview`); `components/PatchNotePreview.tsx` renders those previews with real app markup/CSS so visual changes can be shown inside the patch note.
+>>>>>>> Stashed changes
 - On load, `components/PatchNotesModal.tsx` calls `GET /api/patch-notes` and shows a dismissible modal listing every release the learner has not seen yet (so multiple missed releases all appear). Dismissing it calls `POST /api/patch-notes` with the shown versions, which merges them into `seenVersions` in `data/patch-notes.json`; legacy `seenVersion` records are migrated automatically.
 
 ## API map
@@ -110,7 +119,7 @@ Routes live in `app/api/` and are catalogued with request/response shapes in `AP
 - `components/SetPracticePhase.tsx`: word/phrase-set practice rounds and the repeat-until-first-try loop.
 - `components/PatchNotesModal.tsx`: dismissible patch-notes modal.
 - `components/PatchNotePreview.tsx`: preview renderer for visual changes in patch notes.
-- `components/VoicePicker.tsx`: toolbar voice button, modal picker, and greeting preview.
+- `components/VoicePicker.tsx`: toolbar voice and speed button, modal picker, speed slider, and greeting preview.
 - `components/NextPathways.tsx`: end-of-route completion screen and pathway grid (currently previewed at `/test-pathway`).
 - `components/PathwayCard.tsx`: pathway card with theme, unit route track, example lessons, and all-lessons disclosure.
 - `app/test-pathway/page.tsx`: read-only preview harness for the next-pathways screen.
@@ -124,7 +133,8 @@ Routes live in `app/api/` and are catalogued with request/response shapes in `AP
 - `lib/curriculum-file.ts`: per-language curriculum read/write and legacy seeds.
 - `lib/path.ts`: curriculum planning helpers.
 - `lib/progress.ts`, `lib/srs.ts`: progress persistence and spaced repetition.
-- `lib/speech.ts`: browser speech input, native speech synthesis playback, voice options/gender labels, and selected-voice preference.
+- `lib/speech.ts`: browser speech input, native speech synthesis playback, voice options/gender labels, and selected voice/rate preferences.
+- `lib/speech-rate.ts`: shared speech-rate range, default, normalization, and formatting helpers.
 - `API_ENDPOINTS.md`: API endpoint catalog.
 
 ## Working conventions and checks

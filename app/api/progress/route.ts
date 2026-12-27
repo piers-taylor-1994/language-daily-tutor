@@ -4,6 +4,7 @@ import { writeSelectedLanguage } from '@/lib/language-store';
 import { isEnabledLanguage } from '@/lib/languages';
 import { allBlocks } from '@/lib/path';
 import { addCards, addPiece, configureProgress, DEFAULT_SETTINGS, editCard, finishSession, readProgress, recordActivity, recordReview, updateProgress } from '@/lib/progress';
+import { normalizeSpeechRate } from '@/lib/speech-rate';
 import { phrase, str } from '@/lib/validate';
 import type { Level, LessonMode, Settings, SpeechLevel, Summary } from '@/lib/types';
 
@@ -38,6 +39,7 @@ export async function POST(request: Request) {
         speechLevel: speechLevels.includes(incoming.speechLevel) ? incoming.speechLevel : DEFAULT_SETTINGS.speechLevel,
         strict: incoming.strict === true,
         speechVoice: str(incoming.speechVoice).slice(0, 500),
+        speechRate: normalizeSpeechRate(incoming.speechRate),
         targetLanguage: requested,
       };
       if (requested !== current.settings.targetLanguage) {

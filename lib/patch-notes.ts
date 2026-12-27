@@ -1,7 +1,7 @@
 import { promises as fs } from 'fs';
 import path from 'path';
 
-export type PatchNotePreviewId = 'practice-set' | 'challenge-mode' | 'speech-playback' | 'voice-picker' | 'patch-notes-preview';
+export type PatchNotePreviewId = 'practice-set' | 'challenge-mode' | 'speech-playback' | 'voice-picker' | 'speech-speed' | 'patch-notes-preview';
 
 export type PatchNoteSection = {
   heading: string;
@@ -90,6 +90,35 @@ export const PATCH_RELEASES: PatchNoteRelease[] = [
         items: [
           'Roleplay replies now use the voice you picked for your language instead of falling back to a default voice.',
         ],
+      },
+    ],
+  },
+  {
+    version: 'v2.1.6',
+    title: 'Cleaner roleplay replies for Mandarin and other non-Latin languages.',
+    sections: [
+      {
+        heading: 'Fix',
+        items: [
+          'Roleplay replies no longer repeat pinyin or translations inside the target-language bubble.',
+          'The English line now shows a full translation instead of word pairs like “apple = 苹果”.',
+          'Malformed roleplay replies are cleaned up or retried automatically before they reach the chat.',
+        ],
+      },
+    ],
+  },
+  {
+    version: 'v2.2.0',
+    title: 'Set your playback speed from the voice picker.',
+    sections: [
+      {
+        heading: 'New',
+        items: [
+          'Open the Voice button next to AI to adjust playback speed with a slider, from slower to faster.',
+          'Release the slider to hear a preview at the new speed.',
+          'Your speed is saved with each language and applies to spoken replies and roleplay.',
+        ],
+        preview: 'speech-speed',
       },
     ],
   },

@@ -17,7 +17,7 @@ import { levelOf } from '@/lib/game';
 import { scenarioFor } from '@/lib/scenarios';
 import { dueCards } from '@/lib/srs';
 import { hasTargetScript, languageDefinition, languageDirection, languageGreeting } from '@/lib/languages';
-import { setPreferredVoice } from '@/lib/speech';
+import { setPreferredRate, setPreferredVoice } from '@/lib/speech';
 import { writeStoredLanguage } from '@/lib/use-target-language';
 import type { ChatTurn, DeckCard, DrillResult, Lesson, MessageFeedback, Phrase, Progress, Scenario, Stage } from '@/lib/types';
 
@@ -69,6 +69,7 @@ export default function Page() {
     if (progress) {
       document.documentElement.dir = languageDirection(progress.settings.targetLanguage);
       setPreferredVoice(progress.settings.speechVoice);
+      setPreferredRate(progress.settings.speechRate);
     }
   }, [progress]);
 

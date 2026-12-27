@@ -390,6 +390,14 @@ button.link { background: none; border: none; padding: 0.3rem 0; color: var(--mu
 .patch-preview-note { display: grid; gap: 0.4rem; padding: 0.75rem; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
 .patch-preview-note p { margin: 0; }
 .voice-modal { max-width: 28rem; }
+.voice-speed { display: grid; gap: 0.45rem; padding: 0.75rem; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); }
+.voice-speed-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; font-weight: 700; }
+.voice-speed-head label { cursor: pointer; }
+.voice-speed-head output { color: var(--accent); font-variant-numeric: tabular-nums; }
+.voice-speed input[type='range'] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+.voice-speed input[type='range']:disabled { cursor: default; opacity: 0.6; }
+.voice-speed-scale { display: flex; justify-content: space-between; gap: 0.75rem; }
+.voice-speed p { margin: 0; }
 .voice-options { display: grid; gap: 0.5rem; max-height: 50vh; overflow-y: auto; }
 .voice-option { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; text-align: left; background: var(--panel); color: var(--ink); }
 .voice-option.selected { background: var(--soft); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }

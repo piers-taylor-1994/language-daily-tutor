@@ -46,7 +46,7 @@
       "requiresRomanization": true,
       "courseBadge": "Standard Mandarin · 简体",
       "spellingGuidance": "Accept simplified character and common punctuation/spacing variations when meaning is clear. Check that the characters express the requested meaning; do not require pinyin unless requested. Accept obvious minor character typos when the intended meaning remains clear.",
-      "courseGuidance": "Use standard spoken Mandarin and Simplified Chinese characters. Include Hanyu Pinyin for pronunciation and teach useful conversational vocabulary and sentence patterns.",
+      "courseGuidance": "Use standard spoken Mandarin and Simplified Chinese characters. Teach useful conversational vocabulary and sentence patterns. Give Hanyu Pinyin only in fields that explicitly ask for romanization; never put pinyin inside target-language text.",
       "writingPrompt": "Write this in Chinese characters",
       "inputPlaceholder": "用汉字书写",
       "promptExamples": {

@@ -117,12 +117,13 @@ export function roleplayPrompt(input: {
 }): string {
   const language = definition(input.settings);
   const example = language.promptExamples.sentence;
+  const targetOnlyRule = `In every target-language field ("reply.target" and "feedback.target"), write ONLY ${language.name} in ${language.characters}. Never put ${language.romanization}, English, transliteration, or a vocabulary gloss like "English = target" inside a target-language field.`;
   const feedbackInstructions = input.learnerMessage
     ? `Judge the learner's latest message:
 - "severity": use "good" for natural/correct/small spelling errors only, "awkward" for understandable and basically correct but unnatural, and "incorrect" only when the meaning is wrong, not understandable, or the grammar is wrong. ${language.spellingGuidance} "ok" is true for both "good" and "awkward".
-- "target": the most natural ${language.name} for what they meant. If they wrote English, give the ${language.name} they should have used. If their answer was already right, repeat it.
+- "target": the most natural ${language.name} for what they meant, in ${language.characters} only; do not include ${language.romanization} or English. If they wrote English, give the ${language.name} they should have used. If their answer was already right, repeat it.
 - "note": one short friendly English sentence. For "awkward", say it is understandable and explain the natural alternative gently, while making sure you point out the small mistake succinctly and clearly.
-- "english": the English meaning of the learner's message as they meant it. Only needed when "ok" is true.
+- "english": the English meaning of the learner's message as they meant it, written in plain English with no ${language.name} characters or ${language.romanization}. Only needed when "ok" is true.
 - "saidMeaning": what the learner's own words literally mean in English, phrase by phrase. Needed when "ok" is false. Example: "${example}".
 - "problem": explain specifically what was wrong with what they said (wrong word, wrong particle or ending, wrong politeness level, English instead of ${language.name}, unnatural for the situation). Quote the part that is wrong. Needed when "ok" is false.
 - "betterMeaning": explain the ${language.name} in "target" phrase by phrase, giving the meaning of each new word or particle, so a beginner learns what it means. Needed when "ok" is false.
@@ -139,7 +140,7 @@ The learner's goal: ${input.goal}
 The learner is practising this pattern: ${input.pattern.target} (${input.pattern.english}). Steer the conversation so they have natural chances to use it. Do not force it.
 
 Keep your reply to 1-2 short sentences using simple vocabulary a beginner can follow.
-Words the learner already knows: ${input.known || '(none yet)'}. Build mostly from these, plus the pattern. You may use at most one new word per reply, and gloss it in the English line. Stay on the scenario's topic; do not bring up places, directions or other topics the learner has not studied.
+Words the learner already knows: ${input.known || '(none yet)'}. Build mostly from these, plus the pattern. You may use at most one new word per reply; translate the whole reply naturally in "reply.english" and explain that new word within the English translation, not as a separate vocabulary entry or "word = target" pair. Stay on the scenario's topic; do not bring up places, directions or other topics the learner has not studied.
 
 Conversation flow rules:
 - Respond directly to the learner's latest message: acknowledge its meaning and emotional tone before continuing. If they say they dislike something, react to that instead of ignoring it.
@@ -147,6 +148,9 @@ Conversation flow rules:
 - Do not ask for information the learner already gave you. Use the transcript, not just the latest turn, to maintain continuity.
 - Move the scene forward with a relevant reaction, a new detail, or a different simple question. Avoid fallback loops like repeatedly asking what someone is eating; if the exchange has run its course, make a natural closing remark.
 - Keep each turn conversational and varied; don't repeat your own previous sentence or simply restate the learner's answer as a question.
+- ${targetOnlyRule}
+- Write "reply.target" as the dialogue only, with no ${language.romanization}, English, or translation beside it.
+- Write "reply.english" as a natural, complete English translation of "reply.target", in plain English only: no ${language.name} characters, no ${language.romanization}, and no gloss pairs.
 - Every reply must use the correct script and characters for ${language.name}: ${language.characters}. Don't mix scripts.
 
 Conversation so far:
@@ -157,6 +161,10 @@ Learner's latest message: ${input.learnerMessage || '(none yet; you speak first)
 ${feedbackInstructions}
 
 Return ONLY JSON: {"reply":{"target":"","english":""},"feedback":${input.learnerMessage ? '{"ok":true,"severity":"good|awkward|incorrect","target":"","note":"","english":"","saidMeaning":"","problem":"","betterMeaning":"","whyBetter":""}' : 'null'}}`;
+}
+
+export function roleplayRetryPrompt(prompt: string, validationIssue: string): string {
+  return `${prompt}\n\nYour previous reply failed validation: ${validationIssue}\nRegenerate the complete JSON reply. Follow the target and English field rules exactly: "reply.target" and "feedback.target" must contain only target-language text in the target script, with no pinyin, romanization, transliteration, English translations, or "word = target" glosses. "reply.english" must be a full natural English translation with no target-language characters, pinyin, romanization, or gloss pairs. Return the complete JSON object.`;
 }
 
 export function lessonPrompt(input: {

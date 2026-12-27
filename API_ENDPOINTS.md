@@ -66,7 +66,7 @@ Returns `{ "ok": boolean, "note": string, "answer": string }`. The active langua
 }
 ```
 
-`learnerMessage` may be omitted for the tutor's opening turn. Returns a `RoleplayReply` containing a target-language/English tutor reply and optional learner feedback.
+`learnerMessage` may be omitted for the tutor's opening turn. Returns a `RoleplayReply` containing a target-language/English tutor reply and optional learner feedback. `reply.target` and `feedback.target` are target-script text only (pinyin/romanization/English annotations are stripped for non-Latin languages); `reply.english` is a plain English translation without target characters, pinyin, or gloss pairs. Invalid model output is retried once before the route returns an error.
 
 ### `POST /api/summary`
 
@@ -133,7 +133,7 @@ Temporary preview endpoint for `/test-pathway`. Returns hardcoded Korean sample 
 | --- | --- | --- |
 | `setup` | `targetLanguage` | Updated `Progress`; selects an enabled language and starts placement (`placementComplete: false`) |
 | `activity` | — | Updated `Progress`; records a meaningful practice day for the streak |
-| `settings` | `settings` (`level`, `speechLevel`, `strict`, `speechVoice`, optional `targetLanguage`) | Updated `Progress` |
+| `settings` | `settings` (`level`, `speechLevel`, `strict`, `speechVoice`, `speechRate`, optional `targetLanguage`) | Updated `Progress`; `speechRate` is clamped to 0.5–1.5× in 0.05 steps and defaults to 0.9× |
 | `review` | `id`, `remembered` | Updated `Progress` |
 | `add-cards` | `cards`, `source?` | Updated `Progress` |
 | `edit-card` | `id`, `card` | Updated `Progress` |

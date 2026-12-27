@@ -5,6 +5,7 @@ import { XP } from './game';
 import { DEFAULT_LANGUAGE, isLanguageCode, resolveLanguage, type LanguageCode } from './languages';
 import { readLanguageRecord, writeSelectedLanguage } from './language-store';
 import { addDays, applyReview, todayISO } from './srs';
+import { DEFAULT_SPEECH_RATE, normalizeSpeechRate } from './speech-rate';
 import type { Block, DeckCard, Level, LessonMode, Phrase, Piece, Progress, SessionRecord, Settings, Summary, TargetLanguage } from './types';
 import { str, targetText } from './validate';
 
@@ -12,7 +13,7 @@ import { str, targetText } from './validate';
 const DATA_DIR = path.join(process.cwd(), 'data');
 const LANGUAGES_DIR = path.join(DATA_DIR, 'languages');
 
-export const DEFAULT_SETTINGS: Settings = { level: 'beginner', speechLevel: 'casual', strict: false, speechVoice: '', targetLanguage: DEFAULT_LANGUAGE };
+export const DEFAULT_SETTINGS: Settings = { level: 'beginner', speechLevel: 'casual', strict: false, speechVoice: '', speechRate: DEFAULT_SPEECH_RATE, targetLanguage: DEFAULT_LANGUAGE };
 
 function progressFile(language: LanguageCode) {
   return path.join(LANGUAGES_DIR, language, 'progress.json');
@@ -112,6 +113,7 @@ function normalizeProgress(raw: any, language: LanguageCode): Progress {
       speechLevel: ['polite', 'casual'].includes(raw?.settings?.speechLevel) ? raw.settings.speechLevel : DEFAULT_SETTINGS.speechLevel,
       strict: raw?.settings?.strict === true,
       speechVoice: str(raw?.settings?.speechVoice),
+      speechRate: normalizeSpeechRate(raw?.settings?.speechRate),
       targetLanguage: language,
     },
     deck: (Array.isArray(raw?.deck) ? raw.deck : []).map((card: any) => normalizeCard(card, language)).filter((card: DeckCard | null): card is DeckCard => card !== null),

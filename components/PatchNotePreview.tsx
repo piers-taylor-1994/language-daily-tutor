@@ -2,6 +2,7 @@
 
 import { languageDefinition, languageLocale, languageName } from '@/lib/languages';
 import type { PatchNotePreviewId } from '@/lib/patch-notes';
+import { DEFAULT_SPEECH_RATE, formatSpeechRate, MAX_SPEECH_RATE, MIN_SPEECH_RATE, SPEECH_RATE_STEP } from '@/lib/speech-rate';
 import { useTargetLanguage } from '@/lib/use-target-language';
 
 function wordExample(language: ReturnType<typeof useTargetLanguage>) {
@@ -117,6 +118,35 @@ export function PatchNotePreview({ preview }: { preview: PatchNotePreviewId }) {
             <span>Installed voice · Female (default)</span>
             <small className="muted">{word.locale}</small>
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (preview === 'speech-speed') {
+    return (
+      <div className="patch-notes-preview">
+        <span className="patch-notes-preview-label">Preview · Playback speed</span>
+        <div className="patch-preview-frame" aria-hidden="true">
+          <div className="voice-speed">
+            <div className="voice-speed-head">
+              <span>Speed</span>
+              <output>{formatSpeechRate(DEFAULT_SPEECH_RATE)}</output>
+            </div>
+            <input
+              type="range"
+              min={MIN_SPEECH_RATE}
+              max={MAX_SPEECH_RATE}
+              step={SPEECH_RATE_STEP}
+              defaultValue={DEFAULT_SPEECH_RATE}
+              tabIndex={-1}
+            />
+            <div className="voice-speed-scale muted small">
+              <span>Slower</span>
+              <span>Faster</span>
+            </div>
+            <p className="muted small">Hear {languageName(language)} at your chosen speed.</p>
+          </div>
         </div>
       </div>
     );

@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { post } from '@/lib/api';
 import { languageGreeting, languageName } from '@/lib/languages';
-import { availableSpeechVoices, setPreferredVoice, speakLanguage, type SpeechVoiceOption } from '@/lib/speech';
+import { availableSpeechVoices, setPreferredRate, setPreferredVoice, speakLanguage, type SpeechVoiceOption } from '@/lib/speech';
+import { formatSpeechRate, MAX_SPEECH_RATE, MIN_SPEECH_RATE, normalizeSpeechRate, SPEECH_RATE_STEP } from '@/lib/speech-rate';
 import type { Progress, Settings } from '@/lib/types';
 
 type Props = {
@@ -19,6 +20,7 @@ export function VoicePicker({ progress, onProgressChange }: Props) {
   const [supported, setSupported] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [draftRate, setDraftRate] = useState<number | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
@@ -50,10 +52,39 @@ export function VoicePicker({ progress, onProgressChange }: Props) {
 
   const saved = progress.settings.speechVoice;
   const selected = voices.some((voice) => voice.value === saved) ? saved : '';
+  const savedRate = normalizeSpeechRate(progress.settings.speechRate);
+  const rate = draftRate ?? savedRate;
 
   function close() {
     setOpen(false);
     setError('');
+    setDraftRate(null);
+  }
+
+  async function commitRate(next: number) {
+    if (!progress || !language) return;
+    const normalized = normalizeSpeechRate(next);
+    setDraftRate(normalized);
+    if (saving) return;
+    if (normalized === savedRate) {
+      setDraftRate(null);
+      return;
+    }
+    setError('');
+    setPreferredRate(normalized);
+    speakLanguage(languageGreeting(language), language, setError);
+    setSaving(true);
+    try {
+      const settings: Settings = { ...progress.settings, speechRate: normalized };
+      onProgressChange(await post<Progress>('/api/progress', { action: 'settings', settings }));
+      setDraftRate(null);
+    } catch (e) {
+      setPreferredRate(savedRate);
+      setDraftRate(null);
+      setError((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function choose(voiceURI: string) {
@@ -83,37 +114,64 @@ export function VoicePicker({ progress, onProgressChange }: Props) {
             <div className="panel-head">
               <div>
                 <h2 id="voice-modal-title">Playback voice</h2>
-                <p className="muted small">Pick a voice to hear a preview for {languageName(language)}.</p>
+                <p className="muted small">Pick a voice and speed to hear a preview for {languageName(language)}.</p>
               </div>
               <button className="icon-btn" onClick={close} aria-label="Close voice picker" title="Close">✕</button>
             </div>
             {supported ? (
-              <div className="voice-options" role="radiogroup" aria-label="Playback voice">
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={selected === ''}
-                  className={`voice-option${selected === '' ? ' selected' : ''}`}
-                  onClick={() => void choose('')}
-                  disabled={saving || !loaded}
-                >
-                  <span>Automatic ({languageName(language)})</span>
-                </button>
-                {voices.map((voice) => (
+              <>
+                <div className="voice-speed">
+                  <div className="voice-speed-head">
+                    <label htmlFor="speech-speed">Speed</label>
+                    <output htmlFor="speech-speed">{formatSpeechRate(rate)}</output>
+                  </div>
+                  <input
+                    id="speech-speed"
+                    type="range"
+                    min={MIN_SPEECH_RATE}
+                    max={MAX_SPEECH_RATE}
+                    step={SPEECH_RATE_STEP}
+                    value={rate}
+                    onChange={(e) => setDraftRate(normalizeSpeechRate(e.target.value))}
+                    onPointerUp={(e) => void commitRate(normalizeSpeechRate(e.currentTarget.value))}
+                    onKeyUp={(e) => void commitRate(normalizeSpeechRate(e.currentTarget.value))}
+                    onBlur={(e) => void commitRate(normalizeSpeechRate(e.currentTarget.value))}
+                    disabled={saving}
+                    aria-describedby="speech-speed-hint"
+                  />
+                  <div className="voice-speed-scale muted small" aria-hidden="true">
+                    <span>Slower</span>
+                    <span>Faster</span>
+                  </div>
+                  <p id="speech-speed-hint" className="muted small">Applies to spoken replies and roleplay.</p>
+                </div>
+                <div className="voice-options" role="radiogroup" aria-label="Playback voice">
                   <button
                     type="button"
                     role="radio"
-                    aria-checked={selected === voice.value}
-                    className={`voice-option${selected === voice.value ? ' selected' : ''}`}
-                    key={voice.value}
-                    onClick={() => void choose(voice.value)}
+                    aria-checked={selected === ''}
+                    className={`voice-option${selected === '' ? ' selected' : ''}`}
+                    onClick={() => void choose('')}
                     disabled={saving || !loaded}
                   >
-                    <span>{voice.label}</span>
-                    <small className="muted">{voice.lang}</small>
+                    <span>Automatic ({languageName(language)})</span>
                   </button>
-                ))}
-              </div>
+                  {voices.map((voice) => (
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={selected === voice.value}
+                      className={`voice-option${selected === voice.value ? ' selected' : ''}`}
+                      key={voice.value}
+                      onClick={() => void choose(voice.value)}
+                      disabled={saving || !loaded}
+                    >
+                      <span>{voice.label}</span>
+                      <small className="muted">{voice.lang}</small>
+                    </button>
+                  ))}
+                </div>
+              </>
             ) : (
               <p className="muted small">Speech playback is not available in this browser.</p>
             )}
