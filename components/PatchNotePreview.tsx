@@ -234,5 +234,26 @@ export function PatchNotePreview({ preview }: { preview: PatchNotePreviewId }) {
     );
   }
 
+  if (preview === 'roleplay-moods') {
+    return (
+      <div className="patch-notes-preview">
+        <span className="patch-notes-preview-label">Preview · Roleplay mood</span>
+        <div className="patch-preview-frame">
+          <div className="chat roleplay-preview-chat" aria-hidden="true">
+            <div className="bubble learner target-text" lang={word.locale}>{word.target}</div>
+            <div className="roleplay-teacher-row">
+              <RoleplaySprite language={language} speaking={false} mood="happy" />
+              <div className="bubble teacher">
+                <span className="target-text" lang={word.locale}>{languageDefinition(language).greeting}</span>
+                <span className="small muted">{word.meaning}</span>
+                <button type="button" className="icon-btn" tabIndex={-1}>🔊</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return null;
 }

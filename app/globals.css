@@ -54,7 +54,12 @@ p { margin: 0.4rem 0; line-height: 1.5; }
 .sprite-eyebrow { color: var(--accent); font-size: 0.75rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
 .sprite-sample textarea { width: 100%; resize: vertical; padding: 0.75rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; }
 .sprite-sample .row { align-items: center; }
+.sprite-examples { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.sprite-example-button { padding: 0.35rem 0.65rem; border-radius: 999px; font-size: 0.78rem; }
+.sprite-example-button.is-active { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); font-weight: 700; }
 .sprite-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.sprite-expression-grid { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; }
+.sprite-expression-grid .sprite-card { flex: 0 1 calc((100% - 2rem) / 3); }
 .sprite-card { min-width: 0; gap: 0.75rem; }
 .sprite-language-panel { gap: 0.8rem; }
 .sprite-language-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 0.65rem; }
@@ -70,6 +75,9 @@ p { margin: 0.4rem 0; line-height: 1.5; }
 .sprite-state { border: 1px solid var(--line); border-radius: 999px; padding: 0.22rem 0.5rem; color: var(--muted); font-size: 0.7rem; white-space: nowrap; }
 .is-speaking .sprite-state { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, var(--line)); background: var(--good-bg); }
 .sprite-stage { min-height: 190px; position: relative; display: grid; place-items: center; overflow: hidden; border-radius: 14px; background: radial-gradient(ellipse at 50% 80%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 68%), var(--soft); }
+.sprite-expression-stage { min-height: 175px; }
+.sprite-human { max-width: 100%; margin: 0; color: var(--ink); font: 750 clamp(1.05rem, 1.8vw, 1.35rem)/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; text-align: center; }
+.sprite-card.is-speaking .sprite-human { animation: sprite-bob 0.5s ease-in-out infinite alternate; }
 .sprite-emoji { font-size: 6rem; line-height: 1; filter: drop-shadow(0 8px 10px rgb(0 0 0 / 0.12)); }
 .is-speaking .sprite-emoji { animation: sprite-bob 0.5s ease-in-out infinite alternate; }
 .sprite-pixel { max-width: 100%; margin: 0; color: var(--ink); font: 700 1.15rem/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; text-align: center; }
@@ -86,6 +94,8 @@ p { margin: 0.4rem 0; line-height: 1.5; }
 .sprite-speaker { color: var(--muted); font-size: 0.67rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.07em; }
 .sprite-chat-bubble .target-text { overflow-wrap: anywhere; }
 .sprite-note { min-height: 2.2em; margin: 0; }
+.sprite-roleplay-sample { display: grid; align-content: center; min-height: 5.5rem; }
+.sprite-bubble-speak { display: inline-grid; place-items: center; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
 .sprite-footnote { text-align: center; }
 .sprite-roleplay-preview { margin-top: 0.4rem; }
 .sprite-roleplay-chat { max-height: none; padding: 0.75rem; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
@@ -96,7 +106,8 @@ p { margin: 0.4rem 0; line-height: 1.5; }
 @media (max-width: 460px) { .sprite-roleplay-reply { max-width: 100%; gap: 0.4rem; } .sprite-roleplay-avatar { flex-basis: 4.4rem; min-height: 4.4rem; } .sprite-roleplay-avatar .sprite-pixel { font-size: 0.46rem; } .sprite-roleplay-bubble { max-width: calc(100% - 4.8rem); } }
 @keyframes sprite-bob { from { transform: translateY(0) scale(1); } to { transform: translateY(-4px) scale(1.025); } }
 @keyframes sprite-wave { from { transform: scaleY(0.45); opacity: 0.55; } to { transform: scaleY(1); opacity: 1; } }
-@media (max-width: 760px) { .sprite-grid { grid-template-columns: 1fr; } .sprite-stage { min-height: 150px; } }
+@media (max-width: 900px) { .sprite-expression-grid .sprite-card { flex-basis: calc((100% - 1rem) / 2); } }
+@media (max-width: 760px) { .sprite-grid { grid-template-columns: 1fr; } .sprite-stage { min-height: 150px; } .sprite-expression-grid .sprite-card { flex-basis: 100%; } .sprite-expression-stage { min-height: 165px; } }
 .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
 .top-actions { display: flex; align-items: center; gap: 0.5rem; }
 .controls { display: flex; gap: 0.4rem; }
@@ -305,7 +316,7 @@ button.link { background: none; border: none; padding: 0.3rem 0; color: var(--mu
 }
 [data-theme='dark'] .feedback.awkward .muted { color: #d4c29b; }
 .roleplay-result { min-width: 12rem; }
-.roleplay-teacher-row { display: flex; align-items: flex-end; gap: 0.55rem; width: 100%; }
+.roleplay-teacher-row { display: flex; align-items: center; gap: 0.55rem; width: 100%; }
 .roleplay-teacher-row > .bubble.teacher { max-width: calc(100% - 4rem); }
 .roleplay-sprite { flex: 0 0 3.55rem; width: 3.55rem; height: 3.55rem; display: grid; place-items: center; overflow: hidden; border-radius: 12px; background: var(--soft); }
 .roleplay-sprite-art { margin: 0; color: var(--ink); font: 700 0.36rem/1.15 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; }

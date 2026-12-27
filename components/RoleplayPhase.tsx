@@ -46,7 +46,12 @@ export function RoleplayPhase({ language, pattern, scenario, onDone }: Props) {
         history: previous,
         learnerMessage,
       });
-      const teacherTurn: ChatTurn = { role: 'teacher', text: data.reply.target, english: data.reply.english };
+      const teacherTurn: ChatTurn = {
+        role: 'teacher',
+        text: data.reply.target,
+        english: data.reply.english,
+        mood: data.feedback?.mood ?? 'neutral',
+      };
       setTurns([...base, teacherTurn]);
       if (data.feedback) {
         const judged: MessageFeedback = { ...data.feedback, said: learnerMessage ?? '' };
@@ -104,7 +109,7 @@ export function RoleplayPhase({ language, pattern, scenario, onDone }: Props) {
       <div className="chat">
         {turns.map((turn, i) => turn.role === 'teacher' ? (
           <div key={i} className="roleplay-teacher-row">
-            <RoleplaySprite language={language} speaking={speakingTurnIndex === i} />
+            <RoleplaySprite language={language} speaking={speakingTurnIndex === i} mood={turn.mood ?? 'neutral'} />
             <div className="bubble teacher">
               <div className="target-text" lang={language}>{turn.text}</div>
               {turn.english && <div className="small muted">{turn.english}</div>}

@@ -9,6 +9,7 @@ export type PromptExamples = {
   rule: string;
   construct: string;
   sentence: string;
+  longSentence?: string;
 };
 
 export type LanguageDefinition = {

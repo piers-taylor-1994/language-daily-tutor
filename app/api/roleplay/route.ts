@@ -3,6 +3,7 @@ import { ROLEPLAY_MODEL, askJson, errorResponse } from '@/lib/openai';
 import { roleplayPrompt, roleplayRetryPrompt } from '@/lib/ai-prompts';
 import { readProgress } from '@/lib/progress';
 import { hasTargetScript, languageDefinition, scriptPattern, type LanguageCode } from '@/lib/languages';
+import { normalizeRoleplayMood } from '@/lib/roleplay-sprite';
 import { list, str, targetText } from '@/lib/validate';
 import type { ChatTurn, MessageFeedback, RoleplayReply } from '@/lib/types';
 
@@ -18,6 +19,49 @@ function usesLatinScript(language: LanguageCode): boolean {
 
 function hasTargetCharacters(text: string, language: LanguageCode): boolean {
   return !usesLatinScript(language) && hasTargetScript(text, language);
+}
+
+function normalizeForRepeat(text: string): string {
+  return text.toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '');
+}
+
+function bigramSimilarity(a: string, b: string): number {
+  if (a === b) return 1;
+  if (a.length < 2 || b.length < 2) return 0;
+  const grams = new Map<string, number>();
+  for (let i = 0; i < a.length - 1; i++) {
+    const gram = a.slice(i, i + 2);
+    grams.set(gram, (grams.get(gram) ?? 0) + 1);
+  }
+  let overlap = 0;
+  for (let i = 0; i < b.length - 1; i++) {
+    const gram = b.slice(i, i + 2);
+    const count = grams.get(gram) ?? 0;
+    if (count > 0) {
+      overlap++;
+      grams.set(gram, count - 1);
+    }
+  }
+  return (2 * overlap) / (Math.max(0, a.length - 1) + Math.max(0, b.length - 1));
+}
+
+function findRepeatedReply(target: string, history: ChatTurn[]): string | null {
+  const normalized = normalizeForRepeat(target);
+  if (!normalized) return null;
+  for (const turn of history) {
+    if (turn.role !== 'teacher') continue;
+    const previous = normalizeForRepeat(turn.text);
+    if (!previous) continue;
+    if (normalized === previous) return turn.text;
+    if (normalized.length >= 6 && previous.length >= 6 && bigramSimilarity(normalized, previous) >= 0.82) {
+      return turn.text;
+    }
+  }
+  return null;
+}
+
+function extractQuestions(text: string): string[] {
+  return (text.match(/[^.!?。！？\n]+[?？]/g) ?? []).map((part) => part.trim()).filter(Boolean);
 }
 
 // Some models append pinyin, transliteration, or English glosses to target text.
@@ -78,6 +122,7 @@ function validateReply(raw: any, hadLearnerMessage: boolean, language: LanguageC
       problem: str(raw.feedback.problem),
       betterMeaning: str(raw.feedback.betterMeaning),
       whyBetter: str(raw.feedback.whyBetter),
+      mood: normalizeRoleplayMood(raw.feedback.mood),
     };
   }
   return { reply, feedback };
@@ -95,6 +140,7 @@ export async function POST(request: Request) {
     .map((turn: any) => ({
       role: turn?.role === 'teacher' ? 'teacher' : 'learner',
       text: str(turn?.text),
+      english: str(turn?.english) || undefined,
     }) as ChatTurn)
     .filter((turn) => turn.text)
     .slice(-12);
@@ -103,8 +149,11 @@ export async function POST(request: Request) {
   try {
     const progress = await readProgress();
     const transcript = history
-      .map((turn) => `${turn.role === 'teacher' ? 'Teacher' : 'Learner'}: ${turn.text}`)
+      .map((turn) => turn.role === 'teacher'
+        ? `Teacher: ${turn.text}${turn.english ? ` (English: ${turn.english})` : ''}`
+        : `Learner: ${turn.text}`)
       .join('\n') || '(the conversation has just started; you speak first)';
+    const askedQuestions = [...new Set(history.flatMap((turn) => turn.role === 'teacher' ? extractQuestions(turn.text) : []))];
 
     // Words the learner has met. Replies stay close to these so the roleplay is a step up, not a jump.
     const known = [...progress.pieces.map((p) => p.target), ...progress.deck.map((c) => c.target)].slice(-80).join(', ');
@@ -118,6 +167,7 @@ export async function POST(request: Request) {
       known,
       transcript,
       learnerMessage,
+      askedQuestions,
     });
 
     let retryPrompt = prompt;
@@ -125,7 +175,20 @@ export async function POST(request: Request) {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const raw = await askJson<any>(retryPrompt, ROLEPLAY_MODEL);
-        return NextResponse.json(validateReply(raw, Boolean(learnerMessage), progress.settings.targetLanguage));
+        const reply = validateReply(raw, Boolean(learnerMessage), progress.settings.targetLanguage);
+        const repeated = findRepeatedReply(reply.reply.target, history);
+        if (repeated) {
+          if (attempt === 0) {
+            console.warn(`Roleplay reply repeated an earlier tutor line: ${repeated}`);
+            retryPrompt = roleplayRetryPrompt(
+              prompt,
+              `reply repeated an earlier tutor line ("${repeated}"). Write a fresh reply that responds to the learner's latest message and moves the conversation forward.`,
+            );
+            continue;
+          }
+          console.warn(`Roleplay reply still repeated an earlier tutor line after retry: ${repeated}`);
+        }
+        return NextResponse.json(reply);
       } catch (error) {
         if (!(error instanceof RoleplayValidationError)) throw error;
         lastValidationError = error;

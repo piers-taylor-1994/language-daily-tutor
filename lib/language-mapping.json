@@ -26,7 +26,8 @@
         "word": "먹 = eat",
         "rule": "먹다 (stem 먹 = eat)",
         "construct": "Stem 먹 + 자 = let's eat",
-        "sentence": "오늘 집에 가고 싶어 = today I want to go home"
+        "sentence": "오늘 집에 가고 싶어 = today I want to go home",
+        "longSentence": "안녕! 오늘 뭐 하고 싶어? 내일은 어때? = Hi! What do you want to do today? And tomorrow?"
       },
       "tokenValidation": "prefix"
     },
@@ -55,7 +56,8 @@
         "word": "吃 = eat",
         "rule": "吃 (to eat)",
         "construct": "吃 + 饭 = eat a meal",
-        "sentence": "我今天想回家 = today I want to go home"
+        "sentence": "我今天想回家 = today I want to go home",
+        "longSentence": "你好！今天你想做什么？明天呢？ = Hi! What do you want to do today? And tomorrow?"
       },
       "tokenValidation": "none"
     },
@@ -113,7 +115,8 @@
         "word": "manger = to eat",
         "rule": "manger (to eat)",
         "construct": "je + mange = I eat",
-        "sentence": "aujourd'hui je veux rentrer à la maison = today I want to go home"
+        "sentence": "aujourd'hui je veux rentrer à la maison = today I want to go home",
+        "longSentence": "Salut ! Qu'est-ce que tu veux faire aujourd'hui ? Et demain ? = Hi! What do you want to do today? And tomorrow?"
       },
       "tokenValidation": "none"
     },
@@ -142,7 +145,8 @@
         "word": "comer = to eat",
         "rule": "comer (to eat)",
         "construct": "yo + como = I eat",
-        "sentence": "hoy quiero ir a casa = today I want to go home"
+        "sentence": "hoy quiero ir a casa = today I want to go home",
+        "longSentence": "¡Hola! ¿Qué quieres hacer hoy? ¿Y mañana? = Hi! What do you want to do today? And tomorrow?"
       },
       "tokenValidation": "none"
     },

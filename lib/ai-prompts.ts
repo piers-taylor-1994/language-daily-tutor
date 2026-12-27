@@ -114,6 +114,7 @@ export function roleplayPrompt(input: {
   known: string;
   transcript: string;
   learnerMessage: string;
+  askedQuestions?: string[];
 }): string {
   const language = definition(input.settings);
   const example = language.promptExamples.sentence;
@@ -128,6 +129,7 @@ export function roleplayPrompt(input: {
 - "problem": explain specifically what was wrong with what they said (wrong word, wrong particle or ending, wrong politeness level, English instead of ${language.name}, unnatural for the situation). Quote the part that is wrong. Needed when "ok" is false.
 - "betterMeaning": explain the ${language.name} in "target" phrase by phrase, giving the meaning of each new word or particle, so a beginner learns what it means. Needed when "ok" is false.
 - "whyBetter": explain why "target" is more correct or natural here than what they said. Needed when "ok" is false.
+- "mood": in response to what the learner has sent, send an emotion that reflects the impression given off. The options are happy|sad|angry|confused|neutral.
 For a message that is ok, leave "saidMeaning", "problem", "betterMeaning" and "whyBetter" as empty strings.`
     : 'Set "feedback" to null because there is no learner message yet.';
 
@@ -137,16 +139,18 @@ You play: ${input.character}
 Setting: ${input.setting}
 The learner's goal: ${input.goal}
 
-The learner is practising this pattern: ${input.pattern.target} (${input.pattern.english}). Steer the conversation so they have natural chances to use it. Do not force it.
+The learner is practising this pattern: ${input.pattern.target} (${input.pattern.english}). The pattern is optional vocabulary to weave in when it fits naturally, not the conversation topic. Use it at most once in your own speech, do not ask a question just to make the learner say it, and do not keep steering back to it. Once the learner has had a chance to use it, follow the learner's lead. The conversation should feel authentic, as if two people are talking in real life.
 
 Keep your reply to 1-2 short sentences using simple vocabulary a beginner can follow.
 Words the learner already knows: ${input.known || '(none yet)'}. Build mostly from these, plus the pattern. You may use at most one new word per reply; translate the whole reply naturally in "reply.english" and explain that new word within the English translation, not as a separate vocabulary entry or "word = target" pair. Stay on the scenario's topic; do not bring up places, directions or other topics the learner has not studied.
 
 Conversation flow rules:
-- Respond directly to the learner's latest message: acknowledge its meaning and emotional tone before continuing. If they say they dislike something, react to that instead of ignoring it.
-- Keep track of facts already established and questions already asked or answered. Never ask the same question again (including in different words) unless the learner's answer was genuinely unclear and you need clarification.
+- Respond directly to the learner's latest message. Read it literally, including negation and emotion, and keep its subject: if they say they dislike coffee, respond about coffee; never swap in a related word (such as tea) or flip like/dislike. Acknowledge its meaning and emotional tone before continuing.
+- Keep track of every fact, question, and answer in the conversation. Never repeat, copy, or paraphrase an earlier tutor line or question. Questions already asked: ${input.askedQuestions?.length ? input.askedQuestions.map((q) => `"${q}"`).join(', ') : '(none yet)'}.
 - Do not ask for information the learner already gave you. Use the transcript, not just the latest turn, to maintain continuity.
-- Move the scene forward with a relevant reaction, a new detail, or a different simple question. Avoid fallback loops like repeatedly asking what someone is eating; if the exchange has run its course, make a natural closing remark.
+- Ask at most one question in a reply. If the learner answered your last question, do not stay on that topic: react and add a new detail, or move to a different simple topic. If a topic has been covered for two turns, let it go.
+- If the learner's message is unclear or off-topic, acknowledge that briefly and ask a different, simpler choice question or offer two options. Never repeat your previous question verbatim.
+- Move the scene forward with a relevant reaction, a new detail, or a different simple question. Avoid fallback loops like repeatedly asking about eating, sleeping, or breakfast; if the exchange has run its course, make a natural closing remark.
 - Keep each turn conversational and varied; don't repeat your own previous sentence or simply restate the learner's answer as a question.
 - ${targetOnlyRule}
 - Write "reply.target" as the dialogue only, with no ${language.romanization}, English, or translation beside it.
@@ -160,11 +164,11 @@ Learner's latest message: ${input.learnerMessage || '(none yet; you speak first)
 
 ${feedbackInstructions}
 
-Return ONLY JSON: {"reply":{"target":"","english":""},"feedback":${input.learnerMessage ? '{"ok":true,"severity":"good|awkward|incorrect","target":"","note":"","english":"","saidMeaning":"","problem":"","betterMeaning":"","whyBetter":""}' : 'null'}}`;
+Return ONLY JSON: {"reply":{"target":"","english":""},"feedback":${input.learnerMessage ? '{"ok":true,"severity":"good|awkward|incorrect","target":"","note":"","english":"","saidMeaning":"","problem":"","betterMeaning":"","whyBetter":"", "mood":""}' : 'null'}}`;
 }
 
 export function roleplayRetryPrompt(prompt: string, validationIssue: string): string {
-  return `${prompt}\n\nYour previous reply failed validation: ${validationIssue}\nRegenerate the complete JSON reply. Follow the target and English field rules exactly: "reply.target" and "feedback.target" must contain only target-language text in the target script, with no pinyin, romanization, transliteration, English translations, or "word = target" glosses. "reply.english" must be a full natural English translation with no target-language characters, pinyin, romanization, or gloss pairs. Return the complete JSON object.`;
+  return `${prompt}\n\nYour previous reply failed validation: ${validationIssue}\nRegenerate the complete JSON reply. Follow the target and English field rules exactly: "reply.target" and "feedback.target" must contain only target-language text in the target script, with no pinyin, romanization, transliteration, English translations, or "word = target" glosses. "reply.english" must be a full natural English translation with no target-language characters, pinyin, romanization, or gloss pairs. If the issue is repetition or conversational continuity, respond to the learner's latest message and move the conversation forward with a fresh reaction or detail instead of repeating an earlier line or question. Return the complete JSON object.`;
 }
 
 export function lessonPrompt(input: {

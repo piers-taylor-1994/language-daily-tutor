@@ -61,12 +61,12 @@ Returns `{ "ok": boolean, "note": string, "answer": string }`. The active langua
 {
   "scenario": { "character": "...", "setting": "...", "goal": "..." },
   "pattern": { "target": "...", "english": "..." },
-  "history": [{ "role": "teacher", "text": "..." }],
+  "history": [{ "role": "teacher", "text": "...", "english": "..." }],
   "learnerMessage": "..."
 }
 ```
 
-`learnerMessage` may be omitted for the tutor's opening turn. Returns a `RoleplayReply` containing a target-language/English tutor reply and optional learner feedback. `reply.target` and `feedback.target` are target-script text only (pinyin/romanization/English annotations are stripped for non-Latin languages); `reply.english` is a plain English translation without target characters, pinyin, or gloss pairs. Invalid model output is retried once before the route returns an error.
+`learnerMessage` may be omitted for the tutor's opening turn. Returns a `RoleplayReply` containing a target-language/English tutor reply and optional learner feedback. `reply.target` and `feedback.target` are target-script text only (pinyin/romanization/English annotations are stripped for non-Latin languages); `reply.english` is a plain English translation without target characters, pinyin, or gloss pairs. When feedback is present it includes `mood`, one of `happy`, `sad`, `angry`, `confused`, or `neutral`; missing or invalid moods are normalized to `neutral`. The opening turn has `feedback: null`. Teacher `english` values in `history` are included in the model transcript to keep continuity. Invalid model output, or a reply that repeats or near-repeats an earlier tutor line, is retried once before returning the second reply (hard validation errors still fail if the retry is invalid).
 
 ### `POST /api/summary`
 

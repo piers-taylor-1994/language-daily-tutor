@@ -1,7 +1,7 @@
 import { promises as fs } from 'fs';
 import path from 'path';
 
-export type PatchNotePreviewId = 'practice-set' | 'challenge-mode' | 'speech-playback' | 'voice-picker' | 'speech-speed' | 'next-pathways' | 'patch-notes-preview' | 'roleplay-sprite';
+export type PatchNotePreviewId = 'practice-set' | 'challenge-mode' | 'speech-playback' | 'voice-picker' | 'speech-speed' | 'next-pathways' | 'patch-notes-preview' | 'roleplay-sprite' | 'roleplay-moods';
 
 export type PatchNoteSection = {
   heading: string;
@@ -158,6 +158,41 @@ export const PATCH_RELEASES: PatchNoteRelease[] = [
         items: [
           'Tutor replies now have a small pixel sprite with Unicode hat art matched to your language.',
           'The sprite moves and cycles its mouth while a reply is spoken, including when you replay a tutor line.',
+        ],
+        preview: 'roleplay-sprite',
+      },
+    ],
+  },
+  {
+    version: 'v2.4.0',
+    title: 'Roleplay sprites now react with five moods.',
+    sections: [
+      {
+        heading: 'New: expressive roleplay sprites',
+        items: [
+          'The tutor sprite now shows a happy, sad, angry, confused, or neutral expression based on how your message came across.',
+          'The sprite stays vertically centered beside every tutor reply, including longer messages.',
+        ],
+        preview: 'roleplay-moods',
+      },
+    ],
+  },
+  {
+    version: 'v2.4.1',
+    title: 'More natural roleplay conversations and straighter sprites.',
+    sections: [
+      {
+        heading: 'Roleplay',
+        items: [
+          'The tutor now follows your latest message more closely, including what you like or dislike, instead of changing the subject or repeating an earlier question.',
+          'If a tutor reply repeats a line from earlier in the conversation, it is regenerated once with a reminder to move the conversation forward.',
+          'The practiced pattern is now treated as optional vocabulary rather than a topic, so conversations can move on naturally.',
+        ],
+      },
+      {
+        heading: 'Sprite alignment',
+        items: [
+          'Roleplay sprite faces now use a fixed-width grid and single-width characters, so both sides of the face line up across every mood and while speaking.',
         ],
         preview: 'roleplay-sprite',
       },

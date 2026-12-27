@@ -124,7 +124,9 @@ export type DrillResult = {
 
 export type Scenario = { id: string; title: string; character: string; setting: string; goal: string };
 
-export type ChatTurn = { role: 'teacher' | 'learner'; text: string; english?: string };
+export type RoleplayMood = 'happy' | 'sad' | 'angry' | 'confused' | 'neutral';
+
+export type ChatTurn = { role: 'teacher' | 'learner'; text: string; english?: string; mood?: RoleplayMood };
 
 // said: the learner's own message. english: what it means, given when the message was judged ok.
 // When not ok: saidMeaning explains what their words mean, problem says what was wrong,
@@ -140,6 +142,7 @@ export type MessageFeedback = {
   problem?: string;
   betterMeaning?: string;
   whyBetter?: string;
+  mood: RoleplayMood;
 };
 
 export type RoleplayReply = {
