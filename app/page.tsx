@@ -5,6 +5,7 @@ import { Controls } from '@/components/Controls';
 import { HelpChat } from '@/components/HelpChat';
 import { Home } from '@/components/Home';
 import { LessonPhase } from '@/components/LessonPhase';
+import { NextPathways } from '@/components/NextPathways';
 import { PatchNotesModal } from '@/components/PatchNotesModal';
 import { PlacementPhase } from '@/components/PlacementPhase';
 import { ReviewPhase } from '@/components/ReviewPhase';
@@ -17,11 +18,21 @@ import { levelOf } from '@/lib/game';
 import { scenarioFor } from '@/lib/scenarios';
 import { dueCards } from '@/lib/srs';
 import { hasTargetScript, languageDefinition, languageDirection, languageGreeting } from '@/lib/languages';
+import type { LanguageCode } from '@/lib/languages';
+import { pathStatus } from '@/lib/path';
 import { setPreferredRate, setPreferredVoice } from '@/lib/speech';
 import { writeStoredLanguage } from '@/lib/use-target-language';
-import type { ChatTurn, DeckCard, DrillResult, Lesson, MessageFeedback, Phrase, Progress, Scenario, Stage } from '@/lib/types';
+import type { ChatTurn, DeckCard, DrillResult, Lesson, MessageFeedback, PathwayOption, Phrase, Progress, Scenario, Stage } from '@/lib/types';
 
-type View = 'home' | 'review' | 'lesson' | 'roleplay' | 'summary' | 'set';
+type View = 'home' | 'review' | 'lesson' | 'roleplay' | 'summary' | 'set' | 'pathways';
+
+type PathwayData = {
+  language: LanguageCode;
+  routeTitle: string;
+  learnedCount: number;
+  dueCount: number;
+  pathways: PathwayOption[];
+};
 
 const STEPS: { id: Exclude<View, 'home' | 'set'>; label: string; minutes: number }[] = [
   { id: 'review', label: 'Warm-up', minutes: 3 },
@@ -47,6 +58,11 @@ export default function Page() {
   const [view, setView] = useState<View>('home');
   const [session, setSession] = useState<SessionData>({});
   const [error, setError] = useState('');
+  const [pathwayData, setPathwayData] = useState<PathwayData | null>(null);
+  const [pathwayLoading, setPathwayLoading] = useState(false);
+  const [pathwayError, setPathwayError] = useState('');
+  const [pathwayRequest, setPathwayRequest] = useState('');
+  const [startingPathwayId, setStartingPathwayId] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     const next = await api<Progress>('/api/progress');
@@ -82,6 +98,58 @@ export default function Page() {
       setView(due.length ? 'review' : 'lesson');
     } catch (e) {
       setError((e as Error).message);
+    }
+  }
+
+  async function generatePathwayIdeas(request = pathwayRequest) {
+    setPathwayLoading(true);
+    setPathwayError('');
+    try {
+      const result = await post<PathwayData>('/api/pathways', { request: request.trim() });
+      setPathwayData(result);
+    } catch (e) {
+      setPathwayError((e as Error).message);
+    } finally {
+      setPathwayLoading(false);
+    }
+  }
+
+  function openPathways() {
+    if (!progress) return;
+    const status = pathStatus(stages, progress.pieces);
+    setPathwayData({
+      language: progress.settings.targetLanguage,
+      routeTitle: status.current?.title ?? 'Your learning path',
+      learnedCount: status.current?.blocks.length ?? 0,
+      dueCount,
+      pathways: [],
+    });
+    setPathwayRequest('');
+    setPathwayError('');
+    setView('pathways');
+    void generatePathwayIdeas('');
+  }
+
+  async function choosePathway(pathway: PathwayOption) {
+    setStartingPathwayId(pathway.id);
+    setPathwayError('');
+    try {
+      await post('/api/curriculum', {
+        action: 'choose',
+        route: {
+          title: pathway.title,
+          summary: pathway.summary,
+          blocks: pathway.blocks,
+          units: pathway.units.map(({ title, goal, blocks }) => ({ title, goal, blocks })),
+        },
+      });
+      await refresh();
+      setView('home');
+      setPathwayData(null);
+    } catch (e) {
+      setPathwayError((e as Error).message);
+    } finally {
+      setStartingPathwayId(null);
     }
   }
 
@@ -157,7 +225,7 @@ export default function Page() {
 
   const dueCount = progress ? dueCards(progress.deck, undefined, Infinity).length : 0;
   const inSession = view !== 'home';
-  const showStepper = inSession && view !== 'set';
+  const showStepper = inSession && view !== 'set' && view !== 'pathways';
   const stepIndex = STEPS.findIndex((s) => s.id === view);
   // Nothing was due, so the warm-up was skipped and must not look completed.
   const warmupSkipped = session.due !== undefined && session.due.length === 0;
@@ -175,7 +243,7 @@ export default function Page() {
         <div className="top-actions">
           <HelpChat />
           <Controls progress={progress} onProgressChange={setProgress} />
-          {inSession && <button className="link" onClick={finish}>Leave</button>}
+          {inSession && <button className="link" onClick={view === 'pathways' ? () => setView('home') : finish}>{view === 'pathways' ? 'Back' : 'Leave'}</button>}
         </div>
       </header>
 
@@ -214,10 +282,28 @@ export default function Page() {
           stages={stages}
           dueCount={dueCount}
           onStart={startSession}
+          onChoosePathway={openPathways}
           onProgressChange={setProgress}
           onRefresh={refresh}
           onRepeatLesson={repeatLesson}
           onPracticeSet={practiceWordSet}
+        />
+      )}
+      {view === 'pathways' && pathwayData && (
+        <NextPathways
+          language={pathwayData.language}
+          routeTitle={pathwayData.routeTitle}
+          learnedCount={pathwayData.learnedCount}
+          dueCount={pathwayData.dueCount}
+          pathways={pathwayData.pathways}
+          loading={pathwayLoading}
+          error={pathwayError}
+          request={pathwayRequest}
+          onRequestChange={setPathwayRequest}
+          onGenerate={() => void generatePathwayIdeas()}
+          onStart={choosePathway}
+          startingId={startingPathwayId}
+          onPractise={() => void startSession()}
         />
       )}
       {view === 'home' && !progress && !error && <p className="muted">Loading…</p>}

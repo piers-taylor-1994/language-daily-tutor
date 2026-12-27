@@ -56,7 +56,7 @@ export function NextPathways({
           </div>
         </div>
         <div className="pathway-actions">
-          <button className="big-secondary" onClick={onPractise}>Practise with reviews &amp; puzzles</button>
+          <button className="big-secondary" onClick={onPractise} disabled={!onPractise}>Practise with reviews &amp; puzzles</button>
           <span className="muted small">
             {dueCount ? `${dueCount} review${dueCount === 1 ? '' : 's'} due` : 'No reviews due'}
           </span>

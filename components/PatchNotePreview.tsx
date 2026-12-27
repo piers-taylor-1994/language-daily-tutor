@@ -152,6 +152,42 @@ export function PatchNotePreview({ preview }: { preview: PatchNotePreviewId }) {
     );
   }
 
+  if (preview === 'next-pathways') {
+    return (
+      <div className="patch-notes-preview">
+        <span className="patch-notes-preview-label">Preview · Next pathway</span>
+        <div className="patch-preview-frame">
+          <article className="pathway-card accent-1">
+            <span className="pathway-theme"><span aria-hidden="true">🗺️</span> Everyday conversation</span>
+            <div>
+              <h3>More to say, step by step</h3>
+              <p className="pathway-summary">A new route shaped around what you already know.</p>
+            </div>
+            <div className="pathway-track" aria-label="Example pathway units">
+              {['Getting around', 'Making plans', 'Daily life', 'Longer chats'].map((title, index) => (
+                <div className="pathway-stop" key={title}>
+                  <span className="pathway-stop-icon" aria-hidden="true">{['📍', '🗓️', '☀️', '💬'][index]}</span>
+                  <div className="pathway-stop-body"><strong>{title}</strong><small>4 lessons</small></div>
+                </div>
+              ))}
+            </div>
+            <div className="pathway-examples">
+              <span className="pathway-section-label">Example lesson</span>
+              <div className="pathway-example">
+                <span className="pathway-example-emoji" aria-hidden="true">💡</span>
+                <div className="pathway-example-body">
+                  <strong className="target-text" lang={word.locale}>{word.target}</strong>
+                  <small>{word.meaning}</small>
+                </div>
+              </div>
+            </div>
+            <button className="primary" type="button" disabled>Start this path</button>
+          </article>
+        </div>
+      </div>
+    );
+  }
+
   if (preview === 'patch-notes-preview') {
     return (
       <div className="patch-notes-preview">

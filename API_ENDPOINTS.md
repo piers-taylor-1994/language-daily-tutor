@@ -120,9 +120,19 @@ All operations use the active language's curriculum file.
 | `move-block` | `stageId`, `target`, `direction` (`up` or `down`) | `{ "stages": Stage[] }` |
 | `remove-block` | `stageId`, `target` | `{ "stages": Stage[] }` |
 
-### `GET /api/test-pathway`
+### `POST /api/pathways`
 
-Temporary preview endpoint for `/test-pathway`. Returns hardcoded Korean sample pathways plus completion context from the active learner (`language`, `routeTitle`, `learnedCount`, `dueCount`). It reads progress/curriculum but does not write anything; real AI pathway generation is not wired yet.
+```json
+{ "request": "travel and meeting people" }
+```
+
+`request` is optional and limited to 300 characters. Available after every block in every active route has been learned; otherwise it returns HTTP 409. Generates three new personalized `PathwayOption`s using the active language, learner level, learned blocks, saved phrases, and recent lesson results and feedback. Each returned option is validated as 16 new blocks in four units of four. Returns `{ "language": LanguageCode, "routeTitle": string, "learnedCount": number, "dueCount": number, "pathways": PathwayOption[] }`. Generation does not write progress or curriculum. To save an option, pass its title, summary, blocks, and units to `/api/curriculum` with `action: "choose"`.
+
+### `/api/test-pathway` (`GET`, `POST`)
+
+Preview endpoint for `/test-pathway`; it uses the same AI generation and response shape as `POST /api/pathways` but simulates completion in memory by treating blocks in active routes as learned. It does not write learner data.
+
+`POST /api/test-pathway` accepts the same optional `{ "request": string }` theme request as `/api/pathways` and regenerates the preview. The preview page disables pathway-start and practice actions, so it never changes the learner's course or starts a session.
 
 ### `/api/progress`
 

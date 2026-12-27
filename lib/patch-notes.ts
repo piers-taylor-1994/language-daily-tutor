@@ -1,7 +1,7 @@
 import { promises as fs } from 'fs';
 import path from 'path';
 
-export type PatchNotePreviewId = 'practice-set' | 'challenge-mode' | 'speech-playback' | 'voice-picker' | 'speech-speed' | 'patch-notes-preview';
+export type PatchNotePreviewId = 'practice-set' | 'challenge-mode' | 'speech-playback' | 'voice-picker' | 'speech-speed' | 'next-pathways' | 'patch-notes-preview';
 
 export type PatchNoteSection = {
   heading: string;
@@ -119,6 +119,33 @@ export const PATCH_RELEASES: PatchNoteRelease[] = [
           'Your speed is saved with each language and applies to spoken replies and roleplay.',
         ],
         preview: 'speech-speed',
+      },
+    ],
+  },
+  {
+    version: 'v2.3.0',
+    title: 'Choose your next pathway when you finish a route.',
+    sections: [
+      {
+        heading: 'New: personalized next pathways',
+        items: [
+          'Finish every lesson in a route to get three new pathway ideas tailored to your language, course history, and recent practice.',
+          'Preview the units and example lessons, ask for a theme, or build a fresh set of ideas before choosing your next route.',
+          'Your new route builds on what you know. Reviews and puzzle practice remain available after finishing a route.',
+        ],
+        preview: 'next-pathways',
+      },
+    ],
+  },
+  {
+    version: 'v2.3.1',
+    title: 'Pathway ideas recover from incomplete AI drafts.',
+    sections: [
+      {
+        heading: 'Improvement',
+        items: [
+          'If a generated pathway is missing blocks or unit details, the tutor now asks for a corrected set before showing an error.',
+        ],
       },
     ],
   },

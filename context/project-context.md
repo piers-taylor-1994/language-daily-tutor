@@ -1,10 +1,6 @@
 # Language Daily Tutor — Project Context
 
-<<<<<<< Updated upstream
-Reference for future agents. Verified against the code on 2026-12-26. The workspace is a git repository.
-=======
 Reference for future agents. Verified against the code on 2026-12-27. The workspace is a git repository.
->>>>>>> Stashed changes
 
 ## What it is
 
@@ -29,7 +25,7 @@ A local, single-user Next.js web app for short daily language practice. It is la
 
 ## Session flow (`app/page.tsx`)
 
-Normal flow is Home → Warm-up/review (skipped if no cards are due) → Lesson → Roleplay → Summary.
+Normal flow is Home → Warm-up/review (skipped if no cards are due) → Lesson → Roleplay → Summary. When every block in every active route is learned, Home offers **Choose next pathway** instead of starting another puzzle session directly; the pathway screen keeps review and puzzle practice available.
 
 - **Review** (`components/ReviewPhase.tsx`): due Leitner cards.
 - **Lesson** (`components/LessonPhase.tsx`): `/api/lesson` generates the next lesson. Intro lessons teach one path block; puzzle lessons combine known blocks. Drill kinds are `picture`, `choose`, `build`, `typeHint`, `typeStrict`, and `script`. Lessons have six drills when the language requires romanization (for example Korean or Mandarin), and five drills (no `script`) for Latin-script languages such as Spanish or French, where a romanization-to-script drill is confusing. Bonus games follow when enough vocabulary is available. The lesson HUD labels each stage from the actual drill kinds, not a fixed index.
@@ -47,7 +43,8 @@ Normal flow is Home → Warm-up/review (skipped if no cards are due) → Lesson 
 
 - `data/languages/<code>/curriculum.json` stores route stages, blocks, and optional learning units. Seed files in `content/` are read-only starting points. The app can rewrite the active language’s curriculum when routes are chosen or edited; do not assume it is read-only.
 - `lib/path.ts` provides pure path helpers. `planLesson()` chooses the next unlearned active block, then puzzles after the route is learned. Learned pieces—not lesson history—determine the next normal lesson.
-- `pathStatus().complete` marks the end-of-route state. A preview of the planned end-of-route "next pathways" screen lives at `/test-pathway` (`components/NextPathways.tsx`, `components/PathwayCard.tsx`), fed by hardcoded sample pathways from `GET /api/test-pathway`. It is read-only and not yet wired into Home.
+- `pathStatus().complete` marks the end-of-route state across all active stages. Home opens `components/NextPathways.tsx` when complete. `POST /api/pathways` generates three personalized options from the active language, learner level, learned blocks, saved phrases, and recent session results/feedback. New options are validated as 16 new blocks in four units of four, with one corrective AI retry if validation fails. Choosing an option saves it through `POST /api/curriculum` with `action: "choose"`.
+- `/test-pathway` uses the same AI generator, but simulates completion in memory by treating active-route blocks as learned. It does not save progress or curriculum changes; its pathway-start and practice controls are disabled.
 - The **My learning path** panel (`components/PathPanel.tsx`) has a **Repeat lesson** action beside learned blocks. It generates a fresh practice lesson for that learned block; it does not replay a stored copy of the historical lesson. Learned blocks also have checkboxes for phrase-set practice (below).
 - Repeat practice follows the lesson/roleplay/feedback flow but does not add cards or pieces, save a session, or award XP. An attempted repeat can still count as practice activity for the daily streak. It does not advance or replace the next normal lesson.
 - `/api/lesson` accepts an optional `{ "repeatBlock": "..." }`, validates that it is an active learned block, and generates a review lesson. Normal requests without `repeatBlock` continue to use `planLesson()`.
@@ -86,11 +83,7 @@ Normal flow is Home → Warm-up/review (skipped if no cards are due) → Lesson 
 
 ## Patch notes
 
-<<<<<<< Updated upstream
-- `lib/patch-notes.ts` holds the release history oldest to newest (latest is currently `v2.1.5`) and user-facing change sections. Update it with each release. A section may set `preview` to one of the current preview ids (`practice-set`, `challenge-mode`, `speech-playback`, `voice-picker`, `patch-notes-preview`); `components/PatchNotePreview.tsx` renders those previews with real app markup/CSS so visual changes can be shown inside the patch note (all current releases have previews).
-=======
-- `lib/patch-notes.ts` holds the release history oldest to newest (latest is currently `v2.2.0`) and user-facing change sections. Update it with each release. A section may set `preview` to one of the current preview ids (`practice-set`, `challenge-mode`, `speech-playback`, `voice-picker`, `speech-speed`, `patch-notes-preview`); `components/PatchNotePreview.tsx` renders those previews with real app markup/CSS so visual changes can be shown inside the patch note.
->>>>>>> Stashed changes
+- `lib/patch-notes.ts` holds the release history oldest to newest (latest is currently `v2.3.1`) and user-facing change sections. Update it with each release. A section may set `preview` to one of the current preview ids (`practice-set`, `challenge-mode`, `speech-playback`, `voice-picker`, `speech-speed`, `next-pathways`, `patch-notes-preview`); `components/PatchNotePreview.tsx` renders those previews with real app markup/CSS so visual changes can be shown inside the patch note.
 - On load, `components/PatchNotesModal.tsx` calls `GET /api/patch-notes` and shows a dismissible modal listing every release the learner has not seen yet (so multiple missed releases all appear). Dismissing it calls `POST /api/patch-notes` with the shown versions, which merges them into `seenVersions` in `data/patch-notes.json`; legacy `seenVersion` records are migrated automatically.
 
 ## API map
@@ -103,16 +96,17 @@ Routes live in `app/api/` and are catalogued with request/response shapes in `AP
 - `/api/help` — learner help chat.
 - `/api/lesson` — normal next lesson or explicit repeat lesson.
 - `/api/patch-notes` — unseen patch-notes releases and marking them seen.
+- `/api/pathways` — personalized next-pathway generation, available after all active route blocks are learned.
 - `/api/placement` — generate a placement test and assess it into a level plus first route.
 - `/api/practice-set` — deterministic drills for a hand-picked set of known words or phrases.
 - `/api/progress` — progress and settings actions.
 - `/api/roleplay` — roleplay replies and learner-message feedback.
 - `/api/summary` — end-of-session feedback.
-- `/api/test-pathway` — temporary read-only sample pathways for the `/test-pathway` preview screen.
+- `/api/test-pathway` — AI-generated `/test-pathway` preview using simulated route completion; it does not write learner data.
 
 ## Useful file map
 
-- `app/page.tsx`: top-level state and session routing.
+- `app/page.tsx`: top-level state, session routing, and completed-route pathway flow.
 - `app/globals.css`: theme variables and app styling.
 - `components/`: Home, setup, placement, learning path, lesson, review, roleplay, summary, word/phrase-set practice, library, games, help, speech controls, and the toolbar voice picker.
 - `components/DrillView.tsx`: shared drill renderer used by lessons and word/phrase-set practice.
@@ -120,9 +114,10 @@ Routes live in `app/api/` and are catalogued with request/response shapes in `AP
 - `components/PatchNotesModal.tsx`: dismissible patch-notes modal.
 - `components/PatchNotePreview.tsx`: preview renderer for visual changes in patch notes.
 - `components/VoicePicker.tsx`: toolbar voice and speed button, modal picker, speed slider, and greeting preview.
-- `components/NextPathways.tsx`: end-of-route completion screen and pathway grid (currently previewed at `/test-pathway`).
+- `components/NextPathways.tsx`: shared end-of-route completion screen and pathway grid used by Home and `/test-pathway`.
 - `components/PathwayCard.tsx`: pathway card with theme, unit route track, example lessons, and all-lessons disclosure.
-- `app/test-pathway/page.tsx`: read-only preview harness for the next-pathways screen.
+- `app/test-pathway/page.tsx`: AI-generated, read-only preview harness for the next-pathways screen.
+- `lib/pathway-generation.ts`: shared personalized pathway generation and validation for production and preview APIs.
 - `lib/patch-notes.ts`: release history, notes/section preview ids, and seen-version persistence (`data/patch-notes.json`).
 - `lib/ai-prompts.ts`: centralized AI prompt text, including placement.
 - `lib/openai.ts`: model configuration, `askJson`, and shared error handling.

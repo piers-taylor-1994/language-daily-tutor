@@ -345,6 +345,59 @@ Design 3 routes. Each route has EXACTLY 16 blocks in the order they should be ta
 Return ONLY JSON: {"routes":[{"title":"","summary":"","units":[{"title":"","goal":"","blocks":["exact target-language block"]}],"blocks":[{"target":"target-language text","english":"English meaning","romanization":"","kind":"","emoji":"","mnemonic":""}]}]}`;
 }
 
+export function nextPathwaysPrompt(input: {
+  language: LanguageCode;
+  profile: string;
+  request: string;
+  knownBlocks: string[];
+  savedPhrases: string[];
+  recentSessions: { title: string; target: string; result: string; wentWell: string; toFix: string }[];
+  taken: string[];
+  routes: string[];
+  blockKinds: string[];
+}): string {
+  const language = languageDefinition(input.language);
+  const direction = input.request
+    ? `The learner wants their next routes to focus on: "${input.request}". Make all three routes serve this request in different ways.`
+    : 'Offer three clearly different, useful conversation directions that naturally build on the learner’s completed course.';
+
+  return `You are designing the next course pathways for an English-speaking ${language.name} learner. The learner is visual and remembers pictures and short sound-based associations.
+${input.profile}
+
+${direction}
+
+What the learner has learned as course building blocks: ${JSON.stringify(input.knownBlocks)}
+Other phrases the learner has saved or used: ${JSON.stringify(input.savedPhrases)}
+Recent lesson results and tutor feedback: ${JSON.stringify(input.recentSessions)}
+Previous routes in this course: ${JSON.stringify(input.routes)}
+Do NOT teach any building block already used in this course: ${JSON.stringify(input.taken)}
+
+Use the learner's stated level together with their recent lesson results and feedback to judge their current ability. If results show struggle, make the route a supportive next step with useful review connections; if results are consistently strong, offer a natural increase in conversational range and complexity. Do not mistake a high XP total or a single strong result for advanced proficiency. Build on known blocks and saved phrases, but every block in the new routes must be new to this course.
+
+Design EXACTLY THREE distinct alternative pathways. Each pathway must have:
+- A concise theme and one emoji for the theme.
+- A short title and one-sentence summary of what the learner will be able to do.
+- EXACTLY 16 small building blocks in a useful teaching order, arranged in exactly 4 coherent units of 4 blocks each. Later blocks should combine naturally with earlier ones.
+- Each unit needs a short title, one practical conversation goal, one emoji, and exactly 4 target-language block strings in teaching order.
+- Each block must be one small piece: a pronoun, common noun or everyday word, verb or adjective, particle, ending, or form. Do not make blocks full sentences.
+- Each block needs target, English meaning, romanization, kind, one emoji, and a short sound-based mnemonic (max 14 words).
+- kind must be one of: ${input.blockKinds.join(', ')}.
+- ${writingRule(language)}
+- ${spacingRule(language)}
+- ${pronunciationRule(language)}
+- ${language.courseGuidance}
+- Do not repeat any target-language building block from the used-course list, even if its meaning would fit the theme.
+
+Return ONLY JSON: {"pathways":[{"theme":"","emoji":"","title":"","summary":"","units":[{"emoji":"","title":"","goal":"","blocks":["exact target-language block"]}],"blocks":[{"target":"target-language text","english":"English meaning","romanization":"","kind":"","emoji":"","mnemonic":""}]}]}`;
+}
+
+export function nextPathwaysRetryPrompt(prompt: string, validationIssue: string): string {
+  return `${prompt}
+
+Your previous pathway response did not pass validation: ${validationIssue}
+Regenerate the complete response from scratch. Return exactly three pathway options. For EACH option, include exactly 16 distinct new target-language blocks, and exactly 4 units with exactly 4 block targets in each unit. Every unit target must match one of that option's block targets exactly, with each of the 16 targets assigned once and only once. Do not omit blocks or units. Return the complete JSON object in the requested shape.`;
+}
+
 export function suggestionsPrompt(input: { language: LanguageCode; known: string[]; upcoming: string[]; taken: string[] }): string {
   const language = languageDefinition(input.language);
   return `Suggest three optional ${language.name} lessons for a beginner who has learned these building blocks: ${JSON.stringify(input.known)}.

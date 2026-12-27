@@ -13,13 +13,14 @@ type Props = {
   stages: Stage[];
   dueCount: number;
   onStart: () => void;
+  onChoosePathway: () => void;
   onProgressChange: (progress: Progress) => void;
   onRefresh: () => Promise<unknown>;
   onRepeatLesson: (target: string) => void;
   onPracticeSet: (words: Phrase[]) => void;
 };
 
-export function Home({ progress, stages, dueCount, onStart, onProgressChange, onRefresh, onRepeatLesson, onPracticeSet }: Props) {
+export function Home({ progress, stages, dueCount, onStart, onChoosePathway, onProgressChange, onRefresh, onRepeatLesson, onPracticeSet }: Props) {
   const [error, setError] = useState('');
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [pathOpen, setPathOpen] = useState(false);
@@ -76,7 +77,9 @@ export function Home({ progress, stages, dueCount, onStart, onProgressChange, on
         )}
 
         <div className="home-start-row">
-          <button className="primary big" onClick={onStart}>Start today&apos;s practice</button>
+          <button className="primary big" onClick={path.complete ? onChoosePathway : onStart}>
+            {path.complete ? 'Choose next pathway' : 'Start today&apos;s practice'}
+          </button>
           <span className="muted small">{dueCount ? `${dueCount} review${dueCount === 1 ? '' : 's'} + ` : ''}about 15 minutes</span>
         </div>
         {error && <p className="error">{error}</p>}
