@@ -150,7 +150,7 @@ export const PATCH_RELEASES: PatchNoteRelease[] = [
     ],
   },
   {
-    version: 'v2.3.2',
+    version: 'v2.4.0',
     title: 'Meet the speaking sprite in roleplay.',
     sections: [
       {
@@ -164,7 +164,7 @@ export const PATCH_RELEASES: PatchNoteRelease[] = [
     ],
   },
   {
-    version: 'v2.4.0',
+    version: 'v2.4.1',
     title: 'Roleplay sprites now react with five moods.',
     sections: [
       {
@@ -178,7 +178,7 @@ export const PATCH_RELEASES: PatchNoteRelease[] = [
     ],
   },
   {
-    version: 'v2.4.1',
+    version: 'v2.4.2',
     title: 'More natural roleplay conversations and straighter sprites.',
     sections: [
       {
@@ -199,7 +199,7 @@ export const PATCH_RELEASES: PatchNoteRelease[] = [
     ],
   },
   {
-    version: 'v2.4.2',
+    version: 'v2.4.3',
     title: 'A sprite app icon, clearer buttons, and an up-to-date dev server.',
     sections: [
       {
