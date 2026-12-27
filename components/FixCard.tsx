@@ -62,7 +62,7 @@ export function FixCard({ card, onSaved }: { card: DeckCard; onSaved: (card: Dec
     }
   }
 
-  if (!open) return <button className="link" onClick={() => setOpen(true)}>This card is wrong</button>;
+  if (!open) return <button type="button" className="ghost" onClick={() => setOpen(true)}>This card is wrong</button>;
 
   return (
     <div className="fix-card">
@@ -75,7 +75,7 @@ export function FixCard({ card, onSaved }: { card: DeckCard; onSaved: (card: Dec
               {busy === 'check' ? <Waiting label="Checking…" /> : 'Check'}
             </button>
           </div>
-          <button type="button" className="link" onClick={close}>Cancel</button>
+          <button type="button" className="ghost" onClick={close}>Cancel</button>
         </form>
       )}
 

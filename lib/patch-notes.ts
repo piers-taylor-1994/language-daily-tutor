@@ -1,7 +1,7 @@
 import { promises as fs } from 'fs';
 import path from 'path';
 
-export type PatchNotePreviewId = 'practice-set' | 'challenge-mode' | 'speech-playback' | 'voice-picker' | 'speech-speed' | 'next-pathways' | 'patch-notes-preview' | 'roleplay-sprite' | 'roleplay-moods';
+export type PatchNotePreviewId = 'practice-set' | 'challenge-mode' | 'speech-playback' | 'voice-picker' | 'speech-speed' | 'next-pathways' | 'patch-notes-preview' | 'roleplay-sprite' | 'roleplay-moods' | 'app-icon-buttons';
 
 export type PatchNoteSection = {
   heading: string;
@@ -195,6 +195,26 @@ export const PATCH_RELEASES: PatchNoteRelease[] = [
           'Roleplay sprite faces now use a fixed-width grid and single-width characters, so both sides of the face line up across every mood and while speaking.',
         ],
         preview: 'roleplay-sprite',
+      },
+    ],
+  },
+  {
+    version: 'v2.4.2',
+    title: 'A sprite app icon, clearer buttons, and an up-to-date dev server.',
+    sections: [
+      {
+        heading: 'App icon and buttons',
+        items: [
+          'The browser tab now shows the pixel roleplay sprite as the app icon.',
+          'Text-style actions such as Back to app, Cancel, Clear, and Repeat lesson are now bordered buttons that match the rest of the toolbar.',
+        ],
+        preview: 'app-icon-buttons',
+      },
+      {
+        heading: 'Launch with the latest code',
+        items: [
+          'npm run dev now runs git pull before launching the development server, so everyone gets the newest code.',
+        ],
       },
     ],
   },

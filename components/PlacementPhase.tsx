@@ -221,7 +221,7 @@ export function PlacementPhase({ language, onComplete }: Props) {
       </div>
 
       <div className="row">
-        <button className="link" disabled={index === 0} onClick={() => setIndex(index - 1)}>Back</button>
+        <button type="button" className="ghost" disabled={index === 0} onClick={() => setIndex(index - 1)}>Back</button>
         <span className="grow" />
         <button onClick={skip}>Not sure</button>
         <button className="primary" disabled={!canContinue} onClick={next}>

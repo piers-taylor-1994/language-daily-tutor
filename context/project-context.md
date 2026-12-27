@@ -13,7 +13,7 @@ A local, single-user Next.js web app for short daily language practice. It is la
 - `OPENAI_API_KEY` is server-only in `.env.local`. Never expose or print it.
 - JSON-file persistence; no database. The active language lives in `data/language.json`. Progress and curriculum live per language under `data/languages/<code>/progress.json` and `data/languages/<code>/curriculum.json`.
 - Seed content: `content/curriculum.json` is the Korean starter; `content/starters/<code>.json` supplies other languages. Curriculum files are editable and may be rewritten by the app.
-- Commands: `npm run dev`, `npm run build`, `npm run start`, `npm run typecheck`. No test framework or linter is configured.
+- Commands: `npm run dev`, `npm run build`, `npm run start`, `npm run typecheck`. `npm run dev` runs `git pull` before `next dev` so learners launch on the latest code. No test framework or linter is configured.
 
 ## First run and placement
 
@@ -83,7 +83,7 @@ Normal flow is Home → Warm-up/review (skipped if no cards are due) → Lesson 
 
 ## Patch notes
 
-- `lib/patch-notes.ts` holds the release history oldest to newest (latest is currently `v2.4.1`) and user-facing change sections. Update it with each release. A section may set `preview` to one of the current preview ids (`practice-set`, `challenge-mode`, `speech-playback`, `voice-picker`, `speech-speed`, `next-pathways`, `patch-notes-preview`, `roleplay-sprite`, `roleplay-moods`); `components/PatchNotePreview.tsx` renders those previews with real app markup/CSS so visual changes can be shown inside the patch note.
+- `lib/patch-notes.ts` holds the release history oldest to newest (latest is currently `v2.4.2`) and user-facing change sections. Update it with each release. A section may set `preview` to one of the current preview ids (`practice-set`, `challenge-mode`, `speech-playback`, `voice-picker`, `speech-speed`, `next-pathways`, `patch-notes-preview`, `roleplay-sprite`, `roleplay-moods`, `app-icon-buttons`); `components/PatchNotePreview.tsx` renders those previews with real app markup/CSS so visual changes can be shown inside the patch note.
 - On load, `components/PatchNotesModal.tsx` calls `GET /api/patch-notes` and shows a dismissible modal listing every release the learner has not seen yet (so multiple missed releases all appear). Dismissing it calls `POST /api/patch-notes` with the shown versions, which merges them into `seenVersions` in `data/patch-notes.json`; legacy `seenVersion` records are migrated automatically.
 
 ## API map
@@ -118,6 +118,7 @@ Routes live in `app/api/` and are catalogued with request/response shapes in `AP
 - `components/VoicePicker.tsx`: toolbar voice and speed button, modal picker, speed slider, and greeting preview.
 - `components/NextPathways.tsx`: shared end-of-route completion screen and pathway grid used by Home and `/test-pathway`.
 - `components/PathwayCard.tsx`: pathway card with theme, unit route track, example lessons, and all-lessons disclosure.
+- `app/icon.svg`: pixel-art roleplay sprite favicon, served automatically as the browser app icon.
 - `app/test-pathway/page.tsx`: AI-generated, read-only preview harness for the next-pathways screen.
 - `app/sprite/page.tsx`: interactive Unicode text-art preview at `/sprite`, using browser speech playback and selectable short/long active-language samples plus English glosses to compare the shared roleplay AI moods (`happy`, `sad`, `angry`, `confused`, `neutral`) in centered, roleplay-style reply rows.
 - `lib/pathway-generation.ts`: shared personalized pathway generation and validation for production and preview APIs.
@@ -138,6 +139,7 @@ Routes live in `app/api/` and are catalogued with request/response shapes in `AP
 ## Working conventions and checks
 
 - Keep server-only code (OpenAI keys, filesystem access) out of client components.
+- Use `button.ghost` for secondary text actions (Back, Cancel, Clear, Leave, and similar) rather than underlined text links.
 - Preserve each language’s course guidance (for Korean, casual-first: 반말 before polite speech). This comes from the mapping.
 - For meaningful code changes, run `npm run build && npm run typecheck`. There are no automated tests.
 - Restart `npm run dev` after changing `.env.local`.

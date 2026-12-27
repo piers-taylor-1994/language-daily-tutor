@@ -53,11 +53,13 @@ Open `.env.local` and set your key:
 OPENAI_API_KEY=sk-...
 ```
 
-Then start the app:
+Then pull the latest code and start the app:
 
 ```bash
 npm run dev
 ```
+
+`npm run dev` runs `git pull` before starting the development server, so you always have the newest code. Use `npm run build && npm run start` for the production server.
 
 Open http://localhost:3000.
 

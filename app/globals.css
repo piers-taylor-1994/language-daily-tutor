@@ -109,7 +109,7 @@ p { margin: 0.4rem 0; line-height: 1.5; }
 @media (max-width: 900px) { .sprite-expression-grid .sprite-card { flex-basis: calc((100% - 1rem) / 2); } }
 @media (max-width: 760px) { .sprite-grid { grid-template-columns: 1fr; } .sprite-stage { min-height: 150px; } .sprite-expression-grid .sprite-card { flex-basis: 100%; } .sprite-expression-stage { min-height: 165px; } }
 .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
-.top-actions { display: flex; align-items: center; gap: 0.5rem; }
+.top-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 0.5rem; }
 .controls { display: flex; gap: 0.4rem; }
 .panel {
   background: var(--panel);
@@ -180,7 +180,9 @@ button:active:not(:disabled) { transform: scale(0.97); }
 button:disabled { opacity: 0.5; cursor: default; }
 button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
 button.big { padding: 0.9rem 1.2rem; font-size: 1.05rem; }
-button.link { background: none; border: none; padding: 0.3rem 0; color: var(--muted); text-decoration: underline; }
+button.ghost { padding: 0.45rem 0.8rem; background: var(--panel); color: var(--ink); font-size: 0.85rem; font-weight: 600; }
+button.ghost:hover:not(:disabled) { background: var(--soft); border-color: color-mix(in srgb, var(--ink) 22%, var(--line)); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .path-edit-button { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.38rem 0.65rem; border-radius: 999px; font-size: 0.78rem; font-weight: 650; line-height: 1.2; }
 .path-edit-button.replace { color: var(--ink); background: var(--soft); border-color: var(--line); }
 .path-edit-button.drop { color: var(--bad); background: var(--bad-bg); border-color: transparent; }
@@ -445,7 +447,8 @@ button.link { background: none; border: none; padding: 0.3rem 0; color: var(--mu
 .help-modal { height: min(86vh, 760px); min-height: 24rem; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
 .patch-notes-preview { display: grid; gap: 0.5rem; margin: 0.75rem 0; padding: 0.75rem; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); }
 .patch-notes-preview-label { color: var(--muted); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
-.patch-preview-toolbar { display: flex; justify-content: flex-end; gap: 0.4rem; }
+.patch-preview-toolbar { display: flex; justify-content: flex-end; align-items: center; gap: 0.4rem; }
+.patch-preview-icon { width: 1.75rem; height: 1.75rem; border-radius: 8px; }
 .patch-preview-options { max-height: none; }
 .patch-preview-frame { display: grid; gap: 0.5rem; }
 .patch-preview-frame .word-list { gap: 0.5rem; }

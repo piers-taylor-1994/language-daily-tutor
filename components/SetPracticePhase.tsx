@@ -232,7 +232,7 @@ export function SetPracticePhase({ words, language, strict, distractors, onDone,
         </div>
       )}
 
-      <button className="link" onClick={onDone}>Stop practice</button>
+      <button type="button" className="ghost" onClick={onDone}>Stop practice</button>
     </section>
   );
 }

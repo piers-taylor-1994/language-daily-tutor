@@ -213,6 +213,22 @@ export function PatchNotePreview({ preview }: { preview: PatchNotePreviewId }) {
     );
   }
 
+  if (preview === 'app-icon-buttons') {
+    return (
+      <div className="patch-notes-preview">
+        <span className="patch-notes-preview-label">Preview · Icon and buttons</span>
+        <div className="patch-preview-frame" aria-hidden="true">
+          <div className="patch-preview-toolbar">
+            <img src="/icon.svg" alt="" width={28} height={28} className="patch-preview-icon" />
+            <button type="button" className="icon-btn" tabIndex={-1}>🔔</button>
+            <button type="button" className="icon-btn" tabIndex={-1}>☀️</button>
+            <button type="button" className="ghost" tabIndex={-1}>Back to app</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (preview === 'roleplay-sprite') {
     return (
       <div className="patch-notes-preview">

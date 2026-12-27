@@ -82,7 +82,7 @@ export default function SpritePage() {
         </div>
         <div className="top-actions">
           <Controls />
-          <button className="link" onClick={() => router.push('/')}>Back to app</button>
+          <button type="button" className="ghost" onClick={() => router.push('/')}>Back to app</button>
         </div>
       </header>
 

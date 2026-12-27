@@ -148,7 +148,7 @@ export function Library({ progress, onClose, onPracticeSet }: { progress: Progre
               <div className="practice-picker">
                 <span className="muted small">{selectedWords.length}/{MAX_PRACTICE_WORDS} selected</span>
                 <div className="row">
-                  <button className="link" onClick={() => setSelected({})}>Clear</button>
+                  <button type="button" className="ghost" onClick={() => setSelected({})}>Clear</button>
                   <button className="primary" onClick={startPractice} disabled={!canPractice}>
                     Practice selected ({selectedWords.length})
                   </button>

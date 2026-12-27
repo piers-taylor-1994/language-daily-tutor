@@ -267,7 +267,7 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onPracticeSet
                     </div>
                     {block.mnemonic && <div className="mnemonic small">🧠 {block.mnemonic}</div>}
                     {learned.has(block.target) && (
-                      <button className="link" onClick={() => { onRepeat(block.target); onClose(); }}>
+                      <button type="button" className="ghost" onClick={() => { onRepeat(block.target); onClose(); }}>
                         Repeat lesson
                       </button>
                     )}
@@ -285,7 +285,7 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onPracticeSet
                           <button type="submit" className="primary" disabled={swapping || !want.trim()}>
                             {swapping ? <Waiting label="Changing…" /> : 'Replace'}
                           </button>
-                          <button type="button" className="link" onClick={() => { setReplacing(null); setWant(''); }} disabled={swapping}>Cancel</button>
+                          <button type="button" className="ghost" onClick={() => { setReplacing(null); setWant(''); }} disabled={swapping}>Cancel</button>
                         </div>
                         {error && <p className="error small">{error}</p>}
                       </form>
@@ -320,7 +320,7 @@ export function PathPanel({ stages, progress, onChanged, onRepeat, onPracticeSet
                   {practiceWords.length}/{MAX_PRACTICE_WORDS} selected
                 </span>
                 <div className="row">
-                  <button className="link" onClick={() => setPractice({})}>Clear</button>
+                  <button type="button" className="ghost" onClick={() => setPractice({})}>Clear</button>
                   <button className="primary" onClick={startPractice} disabled={!canPractice}>
                     Practice selected ({practiceWords.length})
                   </button>

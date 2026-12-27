@@ -243,7 +243,7 @@ export default function Page() {
         <div className="top-actions">
           <HelpChat />
           <Controls progress={progress} onProgressChange={setProgress} />
-          {inSession && <button className="link" onClick={view === 'pathways' ? () => setView('home') : finish}>{view === 'pathways' ? 'Back' : 'Leave'}</button>}
+          {inSession && <button type="button" className="ghost" onClick={view === 'pathways' ? () => setView('home') : finish}>{view === 'pathways' ? 'Back' : 'Leave'}</button>}
         </div>
       </header>
 

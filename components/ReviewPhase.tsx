@@ -165,7 +165,7 @@ export function ReviewPhase({ cards, deck, strict, onDone }: Props) {
 
       {!answer && <FixCard card={card} onSaved={applyFix} />}
       {error && <p className="error">{error}</p>}
-      <button className="link" onClick={onDone}>Skip rest of warm-up</button>
+      <button type="button" className="ghost" onClick={onDone}>Skip rest of warm-up</button>
     </section>
   );
 }
