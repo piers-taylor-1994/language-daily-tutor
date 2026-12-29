@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { normalizeCheckpointEvery, refreshCheckpointDue } from '@/lib/checkpoint';
 import { readStages } from '@/lib/curriculum-file';
 import { writeSelectedLanguage } from '@/lib/language-store';
 import { isEnabledLanguage } from '@/lib/languages';
@@ -40,14 +41,22 @@ export async function POST(request: Request) {
         strict: incoming.strict === true,
         speechVoice: str(incoming.speechVoice).slice(0, 500),
         speechRate: normalizeSpeechRate(incoming.speechRate),
+        checkpointEvery: normalizeCheckpointEvery(incoming.checkpointEvery ?? current.settings.checkpointEvery),
         targetLanguage: requested,
       };
       if (requested !== current.settings.targetLanguage) {
-        const progress = await updateProgress((p) => { p.settings = settings; p.setupComplete = true; }, requested);
+        const progress = await updateProgress((p) => {
+          p.settings = settings;
+          p.setupComplete = true;
+          refreshCheckpointDue(p);
+        }, requested);
         await writeSelectedLanguage(requested);
         return NextResponse.json(progress);
       }
-      return NextResponse.json(await updateProgress((p) => { p.settings = settings; }));
+      return NextResponse.json(await updateProgress((p) => {
+        p.settings = settings;
+        refreshCheckpointDue(p);
+      }));
     }
 
     case 'review': {
@@ -61,7 +70,8 @@ export async function POST(request: Request) {
         .map((c: unknown) => phrase(c))
         .filter((c: { target: string; english: string }) => c.target && c.english);
       const source = ['lesson', 'roleplay', 'summary', 'game'].includes(body.source) ? body.source : 'lesson';
-      return NextResponse.json(await updateProgress((p) => addCards(p, cards, source)));
+      const sessionId = str(body.sessionId).slice(0, 100) || undefined;
+      return NextResponse.json(await updateProgress((p) => addCards(p, cards, source, sessionId)));
     }
 
     case 'edit-card': {
@@ -103,6 +113,7 @@ export async function POST(request: Request) {
             drillsCorrect: Number(record.drillsCorrect) || 0,
             drillsTotal: Number(record.drillsTotal) || 0,
             xp: Math.max(0, Math.round(Number(record.xp) || 0)),
+            sessionId: str(record.sessionId).slice(0, 100) || undefined,
           }),
         ),
       );

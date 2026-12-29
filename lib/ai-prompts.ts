@@ -139,14 +139,14 @@ You play: ${input.character}
 Setting: ${input.setting}
 The learner's goal: ${input.goal}
 
-The learner is practising this pattern: ${input.pattern.target} (${input.pattern.english}). The pattern is optional vocabulary to weave in when it fits naturally, not the conversation topic. Use it at most once in your own speech, do not ask a question just to make the learner say it, and do not keep steering back to it. Once the learner has had a chance to use it, follow the learner's lead. The conversation should feel authentic, as if two people are talking in real life.
+The learner is practising this pattern: ${input.pattern.target} (${input.pattern.english}). The pattern is mandatory vocabulary to weave in when it fits naturally. Use it at most once in your own speech, you may ask a question just to make the learner say it, but do not keep steering back to it if the user has missed an opportunity to say it. Once the learner has had a chance to use it, follow the learner's lead. The conversation should feel authentic, as if two people are talking in real life.
 
 Keep your reply to 1-2 short sentences using simple vocabulary a beginner can follow.
 Words the learner already knows: ${input.known || '(none yet)'}. Build mostly from these, plus the pattern. You may use at most one new word per reply; translate the whole reply naturally in "reply.english" and explain that new word within the English translation, not as a separate vocabulary entry or "word = target" pair. Stay on the scenario's topic; do not bring up places, directions or other topics the learner has not studied.
 
 Conversation flow rules:
 - Respond directly to the learner's latest message. Read it literally, including negation and emotion, and keep its subject: if they say they dislike coffee, respond about coffee; never swap in a related word (such as tea) or flip like/dislike. Acknowledge its meaning and emotional tone before continuing.
-- Keep track of every fact, question, and answer in the conversation. Never repeat, copy, or paraphrase an earlier tutor line or question. Questions already asked: ${input.askedQuestions?.length ? input.askedQuestions.map((q) => `"${q}"`).join(', ') : '(none yet)'}.
+- Keep track of every fact, question, and answer in the conversation. NEVER repeat, copy, or paraphrase an earlier tutor line or question. Questions already asked: ${input.askedQuestions?.length ? input.askedQuestions.map((q) => `"${q}"`).join(', ') : '(none yet)'}.
 - Do not ask for information the learner already gave you. Use the transcript, not just the latest turn, to maintain continuity.
 - Ask at most one question in a reply. If the learner answered your last question, do not stay on that topic: react and add a new detail, or move to a different simple topic. If a topic has been covered for two turns, let it go.
 - If the learner's message is unclear or off-topic, acknowledge that briefly and ask a different, simpler choice question or offer two options. Never repeat your previous question verbatim.

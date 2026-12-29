@@ -250,6 +250,49 @@ export function PatchNotePreview({ preview }: { preview: PatchNotePreviewId }) {
     );
   }
 
+  if (preview === 'checkpoints') {
+    return (
+      <div className="patch-notes-preview">
+        <span className="patch-notes-preview-label">Preview · Checkpoints</span>
+        <div className="patch-preview-frame" aria-hidden="true">
+          <div className="patch-preview-toolbar">
+            <button type="button" className="icon-btn" tabIndex={-1}>🎯</button>
+          </div>
+          <div className="panel home-hero checkpoint-callout">
+            <div className="home-eyebrow">
+              <span>Checkpoint</span>
+              <span className="pill">10 questions</span>
+            </div>
+            <div className="home-focus">
+              <div className="home-focus-icon">🎯</div>
+              <div>
+                <h2>Checkpoint ready</h2>
+                <p className="muted small">Type 10 saved words or phrases from memory.</p>
+              </div>
+            </div>
+            <div className="home-start-row">
+              <button className="primary" type="button" disabled>Start checkpoint</button>
+              <button className="ghost" type="button" disabled>Skip for now</button>
+            </div>
+          </div>
+          <div className="panel checkpoint-question">
+            <div className="panel-head">
+              <h2>Checkpoint</h2>
+              <span className="pill">Question 1 of 10</span>
+            </div>
+            <div className="drill">
+              <p className="prompt">Write the {word.name} for &quot;{word.meaning}&quot;.</p>
+              <div className="row">
+                <input className="grow" placeholder={`Type in ${word.name}`} disabled tabIndex={-1} />
+                <button className="primary" type="button" disabled>Check</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (preview === 'roleplay-moods') {
     return (
       <div className="patch-notes-preview">

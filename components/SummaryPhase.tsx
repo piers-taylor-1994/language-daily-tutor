@@ -14,10 +14,11 @@ type Props = {
   feedbacks: MessageFeedback[];
   drills: DrillResult;
   repeat?: boolean;
+  sessionId?: string;
   onFinish: () => void;
 };
 
-export function SummaryPhase({ mode, pattern, transcript, feedbacks, drills, repeat = false, onFinish }: Props) {
+export function SummaryPhase({ mode, pattern, transcript, feedbacks, drills, repeat = false, sessionId, onFinish }: Props) {
   const language = useTargetLanguage();
   const [summary, setSummary] = useState<Summary | null>(null);
   const [error, setError] = useState('');
@@ -59,6 +60,7 @@ export function SummaryPhase({ mode, pattern, transcript, feedbacks, drills, rep
             drillsCorrect: drills.correct,
             drillsTotal: drills.total,
             xp: sessionXp,
+            sessionId,
           },
         });
       }

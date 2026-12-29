@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import { promises as fs } from 'fs';
 import path from 'path';
+import { DEFAULT_CHECKPOINT_EVERY, normalizeCheckpointEvery, recordCheckpointLesson } from './checkpoint';
 import { XP } from './game';
 import { DEFAULT_LANGUAGE, isLanguageCode, resolveLanguage, type LanguageCode } from './languages';
 import { readLanguageRecord, writeSelectedLanguage } from './language-store';
@@ -13,7 +14,7 @@ import { str, targetText } from './validate';
 const DATA_DIR = path.join(process.cwd(), 'data');
 const LANGUAGES_DIR = path.join(DATA_DIR, 'languages');
 
-export const DEFAULT_SETTINGS: Settings = { level: 'beginner', speechLevel: 'casual', strict: false, speechVoice: '', speechRate: DEFAULT_SPEECH_RATE, targetLanguage: DEFAULT_LANGUAGE };
+export const DEFAULT_SETTINGS: Settings = { level: 'beginner', speechLevel: 'casual', strict: false, speechVoice: '', speechRate: DEFAULT_SPEECH_RATE, checkpointEvery: DEFAULT_CHECKPOINT_EVERY, targetLanguage: DEFAULT_LANGUAGE };
 
 function progressFile(language: LanguageCode) {
   return path.join(LANGUAGES_DIR, language, 'progress.json');
@@ -31,6 +32,11 @@ function emptyProgress(language: LanguageCode = DEFAULT_SETTINGS.targetLanguage)
     lastCompletedDate: null,
     streak: 0,
     xp: 0,
+    checkpointLessons: 0,
+    checkpointDue: false,
+    checkpointSnoozedUntil: null,
+    checkpointRecent: [],
+    checkpointRetests: [],
   };
 }
 
@@ -60,6 +66,7 @@ function normalizeCard(raw: any, language: LanguageCode): DeckCard | null {
     lapses: Number(raw?.lapses) || 0,
     addedOn: str(raw?.addedOn) || todayISO(),
     source: ['lesson', 'roleplay', 'summary', 'game'].includes(raw?.source) ? raw.source : 'lesson',
+    sessionId: str(raw?.sessionId).slice(0, 100) || undefined,
   };
 }
 
@@ -89,6 +96,7 @@ function normalizeSession(raw: any, language: LanguageCode): SessionRecord | nul
   if (!patternTitle) return null;
   const modes = ['intro', 'puzzle'];
   return {
+    id: str(raw?.id).slice(0, 100) || undefined,
     date: str(raw?.date) || todayISO(),
     targetLanguage: resolveLanguage(raw?.targetLanguage, language),
     mode: modes.includes(raw?.mode) ? raw.mode : undefined,
@@ -102,7 +110,19 @@ function normalizeSession(raw: any, language: LanguageCode): SessionRecord | nul
   };
 }
 
+function stringList(value: unknown): string[] {
+  return [...new Set((Array.isArray(value) ? value : []).map(str).filter(Boolean))];
+}
+
 function normalizeProgress(raw: any, language: LanguageCode): Progress {
+  const checkpointEvery = normalizeCheckpointEvery(raw?.settings?.checkpointEvery);
+  const hasCheckpointState = !!raw && ['checkpointLessons', 'checkpointDue', 'checkpointSnoozedUntil', 'checkpointRecent', 'checkpointRetests']
+    .some((key) => Object.prototype.hasOwnProperty.call(raw, key));
+  // Existing learners with saved progress get a checkpoint immediately; later ones follow the interval.
+  const legacyDue = !!raw && raw.setupComplete !== false && !hasCheckpointState;
+  const checkpointLessons = Number.isFinite(Number(raw?.checkpointLessons))
+    ? Math.max(0, Math.round(Number(raw.checkpointLessons)))
+    : legacyDue ? checkpointEvery : 0;
   return {
     ...emptyProgress(language),
     setupComplete: raw?.setupComplete ?? true,
@@ -114,6 +134,7 @@ function normalizeProgress(raw: any, language: LanguageCode): Progress {
       strict: raw?.settings?.strict === true,
       speechVoice: str(raw?.settings?.speechVoice),
       speechRate: normalizeSpeechRate(raw?.settings?.speechRate),
+      checkpointEvery,
       targetLanguage: language,
     },
     deck: (Array.isArray(raw?.deck) ? raw.deck : []).map((card: any) => normalizeCard(card, language)).filter((card: DeckCard | null): card is DeckCard => card !== null),
@@ -123,6 +144,11 @@ function normalizeProgress(raw: any, language: LanguageCode): Progress {
     lastCompletedDate: str(raw?.lastCompletedDate) || null,
     streak: Number(raw?.streak) || 0,
     xp: Number(raw?.xp) || 0,
+    checkpointLessons,
+    checkpointDue: raw?.checkpointDue === true || legacyDue || checkpointLessons >= checkpointEvery,
+    checkpointSnoozedUntil: str(raw?.checkpointSnoozedUntil) || null,
+    checkpointRecent: stringList(raw?.checkpointRecent).slice(-40),
+    checkpointRetests: stringList(raw?.checkpointRetests).slice(-60),
   };
 }
 
@@ -301,7 +327,7 @@ export function updateProgress(change: (progress: Progress) => void, language?: 
   return run;
 }
 
-export function addCards(progress: Progress, phrases: Phrase[], source: DeckCard['source']) {
+export function addCards(progress: Progress, phrases: Phrase[], source: DeckCard['source'], sessionId?: string) {
   const today = todayISO();
   for (const phrase of phrases) {
     if (!phrase.target || progress.deck.some((card) => card.target === phrase.target)) continue;
@@ -318,6 +344,7 @@ export function addCards(progress: Progress, phrases: Phrase[], source: DeckCard
       lapses: 0,
       addedOn: today,
       source,
+      sessionId: sessionId || undefined,
     });
   }
 }
@@ -370,13 +397,16 @@ export function finishSession(
     drillsCorrect: number;
     drillsTotal: number;
     xp: number;
+    sessionId?: string;
   },
 ) {
   const today = todayISO();
   recordActivity(progress, today);
-  const session: SessionRecord = { date: today, targetLanguage: progress.settings.targetLanguage, ...record };
+  const { sessionId, ...sessionRecord } = record;
+  const session: SessionRecord = { id: sessionId, date: today, targetLanguage: progress.settings.targetLanguage, ...sessionRecord };
   progress.sessions = [...progress.sessions, session].slice(-60);
   progress.xp += record.xp;
+  recordCheckpointLesson(progress);
   if (!progress.patternsCovered.includes(record.patternTitle)) {
     progress.patternsCovered.push(record.patternTitle);
   }

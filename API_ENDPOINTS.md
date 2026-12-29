@@ -26,6 +26,19 @@ No fields are required for the next planned lesson. `repeatBlock` optionally reg
 
 Builds a deterministic practice round from 1–6 known words or phrases the learner already owns (saved deck cards or learned path blocks). Returns `{ "words": Phrase[], "drills": PracticeSetDrill[] }`. Each item gets a multiple-choice and a writing drill, with an optional build drill for multi-word phrases. Choices come from the selected set, or from the learner's other known items when only one is selected. No AI request is made and no progress is written. The client re-drills missed items in later rounds until a round is answered correctly first try. Learned path phrases can be selected directly from **My learning path**.
 
+### `/api/checkpoint`
+
+Hard-recall checkpoints are available when the learner has at least 10 distinct saved words or phrases and a checkpoint is due. `POST` uses an `action` field:
+
+| Action | Body | Response |
+| --- | --- | --- |
+| `start` | `{ "action": "start" }` | `{ "words": Phrase[], "drills": CheckpointDrill[] }` (10 baseline `typeStrict` drills). Returns 409 when no checkpoint is due or fewer than 10 distinct saved items exist. |
+| `follow-up` | `{ "action": "follow-up", "answers": CheckpointAnswer[] }` | `{ "drill": CheckpointDrill \| null, "word"?: Phrase }`. Picks up to 4 probes from batch-linked misses without repeating a target. |
+| `complete` | `{ "action": "complete", "answers": CheckpointAnswer[] }` | `{ "progress": Progress, "weakBatches": CheckpointWeakBatch[] }`. Updates recent/retest target lists, resets the cadence, records daily streak activity, and returns batches with multiple misses. No XP or SRS changes. |
+| `skip` | `{ "action": "skip", "days": 1 \| 3 \| 7 }` | Updated `Progress`; keeps the checkpoint due but snoozes it until the later date. Returns 409 when no checkpoint is due. |
+
+`CheckpointAnswer` is `{ "target": string, "ok": boolean, "phase": "baseline" \| "follow-up" }`. Client-side answer checking is used for these drills; checkpoint routes do not call `/api/check-answer`.
+
 ### `POST /api/placement`
 
 Used once per language before the first route exists (`progress.placementComplete` is false). Post an `action`:
@@ -143,11 +156,11 @@ Preview endpoint for `/test-pathway`; it uses the same AI generation and respons
 | --- | --- | --- |
 | `setup` | `targetLanguage` | Updated `Progress`; selects an enabled language and starts placement (`placementComplete: false`) |
 | `activity` | — | Updated `Progress`; records a meaningful practice day for the streak |
-| `settings` | `settings` (`level`, `speechLevel`, `strict`, `speechVoice`, `speechRate`, optional `targetLanguage`) | Updated `Progress`; `speechRate` is clamped to 0.5–1.5× in 0.05 steps and defaults to 0.9× |
+| `settings` | `settings` (`level`, `speechLevel`, `strict`, `speechVoice`, `speechRate`, `checkpointEvery`, optional `targetLanguage`) | Updated `Progress`; `speechRate` is clamped to 0.5–1.5× in 0.05 steps and defaults to 0.9×; `checkpointEvery` is clamped to 1–10 and defaults to 3 |
 | `review` | `id`, `remembered` | Updated `Progress` |
-| `add-cards` | `cards`, `source?` | Updated `Progress` |
+| `add-cards` | `cards`, `source?`, `sessionId?` | Updated `Progress`; `sessionId` links cards to the normal lesson batch for follow-up probes |
 | `edit-card` | `id`, `card` | Updated `Progress` |
 | `add-piece` | `target` | Updated `Progress` |
-| `finish-session` | `record` (including `patternTarget`) | Updated `Progress`; saves the session and streak |
+| `finish-session` | `record` (including `patternTarget`, optional `sessionId`) | Updated `Progress`; saves the session and streak, increments completed normal lessons toward the checkpoint cadence |
 
-`Progress`, `Stage`, `Block`, `Lesson`, `RoleplayReply`, and `Summary` shapes are defined in [`lib/types.ts`](lib/types.ts).
+`Progress` includes checkpoint persistence fields `checkpointLessons`, `checkpointDue`, `checkpointSnoozedUntil`, `checkpointRecent`, and `checkpointRetests`. Existing progress files without checkpoint fields are migrated as due immediately when `setupComplete` is not false. `Progress`, `Stage`, `Block`, `Lesson`, `RoleplayReply`, and `Summary` shapes are defined in [`lib/types.ts`](lib/types.ts).

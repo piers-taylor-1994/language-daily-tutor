@@ -1,7 +1,7 @@
 import { promises as fs } from 'fs';
 import path from 'path';
 
-export type PatchNotePreviewId = 'practice-set' | 'challenge-mode' | 'speech-playback' | 'voice-picker' | 'speech-speed' | 'next-pathways' | 'patch-notes-preview' | 'roleplay-sprite' | 'roleplay-moods' | 'app-icon-buttons';
+export type PatchNotePreviewId = 'practice-set' | 'challenge-mode' | 'speech-playback' | 'voice-picker' | 'speech-speed' | 'next-pathways' | 'patch-notes-preview' | 'roleplay-sprite' | 'roleplay-moods' | 'app-icon-buttons' | 'checkpoints';
 
 export type PatchNoteSection = {
   heading: string;
@@ -215,6 +215,23 @@ export const PATCH_RELEASES: PatchNoteRelease[] = [
         items: [
           'npm run dev now runs git pull before launching the development server, so everyone gets the newest code.',
         ],
+      },
+    ],
+  },
+  {
+    version: 'v2.5.0',
+    title: 'Checkpoints test whether saved words and phrases really stick.',
+    sections: [
+      {
+        heading: 'New: hard-recall checkpoints',
+        items: [
+          'After 3 completed lessons, Home replaces today\'s practice section with a 10-question hard-recall checkpoint. Existing learners with saved progress get one right away.',
+          'Missed answers can trigger up to 4 related follow-ups from the same lesson batch, so weak areas get a closer look without changing your 10-question baseline score.',
+          'Answers stay hidden until the checkpoint ends, then you see your baseline and follow-up scores, possible shaky batches, and missed items.',
+          'Choose an XP-free catch-up practice set for missed items. Skip for a day, 3 days, or a week to bring back the usual today\'s lesson until then.',
+          'Change how often checkpoints appear from the 🎯 button beside Voice. Only completed normal lessons count toward the next checkpoint.',
+        ],
+        preview: 'checkpoints',
       },
     ],
   },

@@ -19,6 +19,7 @@ type Props = {
   language: LanguageCode;
   strict: boolean;
   distractors?: Phrase[];
+  initialSet?: PracticeSet | null;
   onDone: () => void;
   onActivity?: () => void;
 };
@@ -26,25 +27,29 @@ type Props = {
 // Drills a hand-picked set of words or phrases, using only the lesson drill
 // UI. An item missed on the first try in a round is re-drilled in the next
 // round until a whole round is answered correctly first try. No XP or history.
-export function SetPracticePhase({ words, language, strict, distractors, onDone, onActivity }: Props) {
-  const [set, setSet] = useState<PracticeSet | null>(null);
+export function SetPracticePhase({ words, language, strict, distractors, initialSet, onDone, onActivity }: Props) {
+  const [set, setSet] = useState<PracticeSet | null>(initialSet ?? null);
   const [error, setError] = useState('');
   const [stage, setStage] = useState<'intro' | 'round' | 'done'>('intro');
   const [round, setRound] = useState(1);
-  const [items, setItems] = useState<Item[]>([]);
+  const [items, setItems] = useState<Item[]>(() => (initialSet ? initialSet.drills.map((drill, index) => ({ id: index, drill })) : []));
   const [checked, setChecked] = useState<Checked | null>(null);
   const [checking, setChecking] = useState(false);
   const [checkNote, setCheckNote] = useState('');
   const [missed, setMissed] = useState<string[]>([]);
   const [missCounts, setMissCounts] = useState<Record<string, number>>({});
   const [roundSolved, setRoundSolved] = useState(0);
-  const [roundTotal, setRoundTotal] = useState(0);
-  const started = useRef(false);
+  const [roundTotal, setRoundTotal] = useState(initialSet?.drills.length ?? 0);
+  const started = useRef(Boolean(initialSet));
   const activityRecorded = useRef(false);
-  const nextId = useRef(0);
-  const roundWords = useRef<Phrase[]>([]);
+  const nextId = useRef(initialSet?.drills.length ?? 0);
+  const roundWords = useRef<Phrase[]>(initialSet?.words ?? []);
 
   useEffect(() => {
+    if (initialSet) {
+      if (!initialSet.drills.length) setError('Could not build drills for those phrases.');
+      return;
+    }
     if (started.current) return;
     started.current = true;
     post<PracticeSet>('/api/practice-set', { targets: words.map((word) => word.target) })
@@ -56,7 +61,7 @@ export function SetPracticePhase({ words, language, strict, distractors, onDone,
         setRoundTotal(data.drills.length);
       })
       .catch((e) => setError((e as Error).message));
-  }, [words]);
+  }, [initialSet, words]);
 
   const current = items[0];
   const progress = roundTotal ? Math.round((roundSolved / roundTotal) * 100) : 0;

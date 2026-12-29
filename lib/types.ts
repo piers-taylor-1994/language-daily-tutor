@@ -4,7 +4,7 @@ export type Level = 'beginner' | 'elementary' | 'intermediate';
 export type SpeechLevel = 'polite' | 'casual';
 export type TargetLanguage = LanguageCode;
 
-export type Settings = { level: Level; speechLevel: SpeechLevel; strict: boolean; speechVoice: string; speechRate: number; targetLanguage: TargetLanguage };
+export type Settings = { level: Level; speechLevel: SpeechLevel; strict: boolean; speechVoice: string; speechRate: number; checkpointEvery: number; targetLanguage: TargetLanguage };
 
 // Optional visual-memory fields: an emoji picture and a sound-based mnemonic.
 export type Phrase = {
@@ -23,6 +23,7 @@ export type DeckCard = Phrase & {
   lapses: number;
   addedOn: string;
   source: 'lesson' | 'roleplay' | 'summary' | 'game';
+  sessionId?: string; // normal lesson session that saved this card, when known
 };
 
 // Building blocks: small pieces (a pronoun, a word, a verb stem, a particle, a form) taught one at a time.
@@ -75,6 +76,14 @@ export type Drill = {
 export type PracticeSetDrill = Drill & { wordTarget: string };
 
 export type PracticeSet = { words: Phrase[]; drills: PracticeSetDrill[] };
+
+export type CheckpointPhase = 'baseline' | 'follow-up';
+
+// Checkpoints are hard typed recall from saved cards. Follow-ups probe weak batches.
+export type CheckpointDrill = PracticeSetDrill & { phase: CheckpointPhase };
+export type Checkpoint = { words: Phrase[]; drills: CheckpointDrill[] };
+export type CheckpointAnswer = { target: string; ok: boolean; phase: CheckpointPhase };
+export type CheckpointWeakBatch = { id: string; label: string; attempted: number; missed: string[]; total: number };
 
 // A basic word with a picture, used by the bonus games.
 export type Vocab = { target: string; english: string; romanization: string; emoji: string };
@@ -158,6 +167,7 @@ export type Summary = {
 };
 
 export type SessionRecord = {
+  id?: string; // links cards added during the session to one lesson batch
   date: string;
   targetLanguage?: TargetLanguage;
   mode?: LessonMode; // missing on sessions saved before puzzles existed
@@ -181,4 +191,9 @@ export type Progress = {
   lastCompletedDate: string | null; // most recent day with meaningful practice
   streak: number;
   xp: number;
+  checkpointLessons: number; // completed normal lessons since the last checkpoint
+  checkpointDue: boolean; // latched once due so interval changes cannot clear it
+  checkpointSnoozedUntil: string | null; // YYYY-MM-DD; skip hides it until then
+  checkpointRecent: string[]; // recently tested targets, avoided where possible
+  checkpointRetests: string[]; // missed targets to retest at a later checkpoint
 };

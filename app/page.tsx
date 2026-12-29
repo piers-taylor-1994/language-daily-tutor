@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { CheckpointPhase } from '@/components/CheckpointPhase';
 import { Controls } from '@/components/Controls';
 import { HelpChat } from '@/components/HelpChat';
 import { Home } from '@/components/Home';
@@ -22,9 +23,9 @@ import type { LanguageCode } from '@/lib/languages';
 import { pathStatus } from '@/lib/path';
 import { setPreferredRate, setPreferredVoice } from '@/lib/speech';
 import { writeStoredLanguage } from '@/lib/use-target-language';
-import type { ChatTurn, DeckCard, DrillResult, Lesson, MessageFeedback, PathwayOption, Phrase, Progress, Scenario, Stage } from '@/lib/types';
+import type { ChatTurn, DeckCard, DrillResult, Lesson, MessageFeedback, PathwayOption, Phrase, PracticeSet, Progress, Scenario, Stage } from '@/lib/types';
 
-type View = 'home' | 'review' | 'lesson' | 'roleplay' | 'summary' | 'set' | 'pathways';
+type View = 'home' | 'review' | 'lesson' | 'roleplay' | 'summary' | 'set' | 'pathways' | 'checkpoint';
 
 type PathwayData = {
   language: LanguageCode;
@@ -43,6 +44,7 @@ const STEPS: { id: Exclude<View, 'home' | 'set'>; label: string; minutes: number
 
 type SessionData = {
   due?: DeckCard[];
+  sessionId?: string;
   repeatBlock?: string;
   lesson?: Lesson;
   drills?: DrillResult;
@@ -50,7 +52,13 @@ type SessionData = {
   transcript?: ChatTurn[];
   feedbacks?: MessageFeedback[];
   practiceWords?: Phrase[];
+  practiceSet?: PracticeSet;
 };
+
+function newSessionId() {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 export default function Page() {
   const [progress, setProgress] = useState<Progress | null>(null);
@@ -94,11 +102,23 @@ export default function Page() {
     try {
       const current = await refresh();
       const due = dueCards(current.deck);
-      setSession({ due });
+      setSession({ due, sessionId: newSessionId() });
       setView(due.length ? 'review' : 'lesson');
     } catch (e) {
       setError((e as Error).message);
     }
+  }
+
+  function startCheckpoint() {
+    setError('');
+    setSession({});
+    setView('checkpoint');
+  }
+
+  function practiceCheckpointSet(set: PracticeSet) {
+    setError('');
+    setSession({ practiceWords: set.words, practiceSet: set });
+    setView('set');
   }
 
   async function generatePathwayIdeas(request = pathwayRequest) {
@@ -184,10 +204,11 @@ export default function Page() {
             action: 'add-cards',
             source: 'lesson',
             cards: [{ ...lesson.pattern }],
+            sessionId: session.sessionId,
           });
         }
         if (drills.learned.length) {
-          await post('/api/progress', { action: 'add-cards', source: 'game', cards: drills.learned });
+          await post('/api/progress', { action: 'add-cards', source: 'game', cards: drills.learned, sessionId: session.sessionId });
         }
         if (drills.mastery === 'ready' && lesson.mode === 'intro' && lesson.block) {
           await post('/api/progress', { action: 'add-piece', target: lesson.block.target });
@@ -209,7 +230,7 @@ export default function Page() {
       .map((f) => ({ target: f.said as string, english: f.english as string }));
     if (produced.length && !session.repeatBlock) {
       try {
-        await post('/api/progress', { action: 'add-cards', source: 'roleplay', cards: produced });
+        await post('/api/progress', { action: 'add-cards', source: 'roleplay', cards: produced, sessionId: session.sessionId });
       } catch (e) {
         setError((e as Error).message);
       }
@@ -225,7 +246,7 @@ export default function Page() {
 
   const dueCount = progress ? dueCards(progress.deck, undefined, Infinity).length : 0;
   const inSession = view !== 'home';
-  const showStepper = inSession && view !== 'set' && view !== 'pathways';
+  const showStepper = inSession && view !== 'set' && view !== 'pathways' && view !== 'checkpoint';
   const stepIndex = STEPS.findIndex((s) => s.id === view);
   // Nothing was due, so the warm-up was skipped and must not look completed.
   const warmupSkipped = session.due !== undefined && session.due.length === 0;
@@ -282,6 +303,7 @@ export default function Page() {
           stages={stages}
           dueCount={dueCount}
           onStart={startSession}
+          onStartCheckpoint={startCheckpoint}
           onChoosePathway={openPathways}
           onProgressChange={setProgress}
           onRefresh={refresh}
@@ -312,9 +334,19 @@ export default function Page() {
         <ReviewPhase cards={session.due} deck={progress.deck} strict={strict} onDone={() => setView('lesson')} />
       )}
       {view === 'lesson' && <LessonPhase strict={strict} repeatBlock={session.repeatBlock} onDone={lessonDone} onActivity={recordPracticeActivity} />}
+      {view === 'checkpoint' && progress && (
+        <CheckpointPhase
+          language={progress.settings.targetLanguage}
+          strict={strict}
+          onProgressChange={setProgress}
+          onPracticeSet={practiceCheckpointSet}
+          onDone={finish}
+        />
+      )}
       {view === 'set' && session.practiceWords && progress && (
         <SetPracticePhase
           words={session.practiceWords}
+          initialSet={session.practiceSet}
           distractors={[...progress.deck, ...progress.pieces]}
           language={progress.settings.targetLanguage}
           strict={strict}
@@ -338,6 +370,7 @@ export default function Page() {
           feedbacks={session.feedbacks}
           drills={session.drills}
           repeat={!!session.repeatBlock}
+          sessionId={session.sessionId}
           onFinish={finish}
         />
       )}

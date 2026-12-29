@@ -1,6 +1,6 @@
 # Language Daily Tutor — Project Context
 
-Reference for future agents. Verified against the code on 2026-12-27. The workspace is a git repository.
+Reference for future agents. Verified against the code on 2026-12-29. The workspace is a git repository.
 
 ## What it is
 
@@ -31,6 +31,7 @@ Normal flow is Home → Warm-up/review (skipped if no cards are due) → Lesson 
 - **Lesson** (`components/LessonPhase.tsx`): `/api/lesson` generates the next lesson. Intro lessons teach one path block; puzzle lessons combine known blocks. Drill kinds are `picture`, `choose`, `build`, `typeHint`, `typeStrict`, and `script`. Lessons have six drills when the language requires romanization (for example Korean or Mandarin), and five drills (no `script`) for Latin-script languages such as Spanish or French, where a romanization-to-script drill is confusing. Bonus games follow when enough vocabulary is available. The lesson HUD labels each stage from the actual drill kinds, not a fixed index.
 - **Roleplay** (`components/RoleplayPhase.tsx`): `/api/roleplay` returns the tutor reply and optional judgement of the learner’s response, including a validated `mood` (`happy`, `sad`, `angry`, `confused`, or `neutral`). Natural, understandable answers are accepted as `ok`. Target text is kept in the language’s script: for non-Latin languages, pinyin/romanization/English annotations are stripped from `reply.target` and `feedback.target`, `reply.english` must be a plain English translation without target text, and invalid replies are retried once with a corrective prompt. The roleplay prompt treats the practiced pattern as optional vocabulary, requires following the learner’s latest message and topic, and forbids repeating or paraphrasing earlier tutor lines/questions. Teacher `english` values from the chat history are included in the model transcript, prior questions are listed explicitly, and `/api/roleplay` retries once if the reply repeats or near-repeats an earlier tutor line (accepting the retry if it still repeats). Tutor replies show a small `components/RoleplaySprite.tsx` pixel sprite using optional language-mapped `spriteHatArt` and the reply’s mood expression; the opening turn uses `neutral`. The sprite is vertically centered beside the reply, and its mouth and idle motion follow browser speech playback for both autoplay and manually replayed replies; reduced-motion preference disables animation.
 - **Summary** (`components/SummaryPhase.tsx`): `/api/summary` creates feedback; normal sessions save XP, streak, and session history. Suggested phrases are not auto-added to the deck.
+- **Checkpoint** (`components/CheckpointPhase.tsx`): a separate `checkpoint` view launched from Home (not part of the normal session stepper), with its own hard-recall quiz, follow-up loop, results, and optional catch-up practice. See **Checkpoints** below.
 
 ### Answer checking
 
@@ -56,6 +57,16 @@ Normal flow is Home → Warm-up/review (skipped if no cards are due) → Lesson 
 - `components/SetPracticePhase.tsx` runs the drills with the shared `components/DrillView.tsx`. An item missed on the first try in a round is re-drilled in a new round of fresh drills until a round is answered correctly first try. Practice counts toward the daily streak but awards no XP and does not add cards, add pieces, or save a session.
 - `app/page.tsx` has a separate `set` view launched from either picker; it hides the normal session stepper, takes a `distractors` snapshot from the learner's deck/pieces for single-item rounds, and returns home when done. The practice intro/round/done UI is phrase-oriented, not lesson/roleplay.
 
+## Checkpoints
+
+- Checkpoints are separate from normal sessions: when due and at least 10 distinct saved words/phrases exist, Home replaces the usual today's practice hero with the checkpoint reminder, and `app/page.tsx` uses a `checkpoint` view that hides the normal session stepper. Skipping snoozes the prompt, which brings the usual today's practice hero back. When fewer than 10 distinct words are saved, a waiting reminder appears above the usual hero.
+- Cadence: `settings.checkpointEvery` defaults to 3 completed normal lessons (1–10, adjusted from the 🎯 **Checkpoints** modal beside Voice in the toolbar). Only normal `finish-session` flows count; repeat practice, set practice, and checkpoints do not. Existing progress files without checkpoint fields are migrated as due immediately when `setupComplete` is not false. `checkpointDue` stays latched until completion.
+- `lib/checkpoint.ts` builds 10 baseline `typeStrict` drills from distinct saved deck cards with no hints, choices, or romanization. It prioritizes `checkpointRetests` (up to 4), avoids `checkpointRecent` where possible, and falls back to other saved cards. Answers are checked client-side and correctness is withheld until the end.
+- Missed answers can trigger up to 4 follow-up probes from untested cards in the same lesson batch, linked by `DeckCard.sessionId`/`SessionRecord.id` with an `addedOn` date fallback for legacy cards. Repeated misses prioritize a batch, no target repeats, and a correct probe cancels one baseline miss as evidence. Results separate the baseline `/10` from the follow-up score and list weak batches with at least 2 misses.
+- Completing updates `checkpointRecent`/`checkpointRetests` (correct answers clear retests), resets the cadence, clears any snooze, and records streak activity. Checkpoints award no XP, add no cards, and do not change SRS scheduling. Optional catch-up practice drills all missed items through `SetPracticePhase` with a prebuilt `initialSet`, bypassing the 6-item practice-set limit; catch-up is also XP-free and does not change SRS.
+- Skipping offers Tomorrow (1 day), In 3 days, or In a week. `checkpointSnoozedUntil` hides the prompt while keeping the checkpoint due.
+- `/preview/checkpoints` demonstrates the settings, Home prompt, question, and results UI.
+
 ## AI prompts and validation
 
 - All editable AI prompt builders are centralized in `lib/ai-prompts.ts`; edit the relevant builder there. Language behavior (name, script, spelling, spacing, examples) comes from `lib/language-mapping.json`.
@@ -73,17 +84,17 @@ Normal flow is Home → Warm-up/review (skipped if no cards are due) → Lesson 
 
 ## Progress and persistence
 
-`Progress` is defined in `lib/types.ts`: settings (including `targetLanguage`, `level`, `speechLevel`, `strict`, `speechVoice`, `speechRate`), `setupComplete`, `placementComplete`, deck, patterns covered, learned pieces, session history (up to 60), activity date/streak, and XP. `lib/progress.ts` serializes writes through a promise queue and creates directories on first write. Treat `data/` and backups as learner data; never delete or overwrite them casually.
+`Progress` is defined in `lib/types.ts`: settings (including `targetLanguage`, `level`, `speechLevel`, `strict`, `speechVoice`, `speechRate`, `checkpointEvery`), `setupComplete`, `placementComplete`, deck, patterns covered, learned pieces, session history (up to 60), activity date/streak, XP, and checkpoint state (`checkpointLessons`, `checkpointDue`, `checkpointSnoozedUntil`, `checkpointRecent`, `checkpointRetests`). `lib/progress.ts` serializes writes through a promise queue and creates directories on first write. Treat `data/` and backups as learner data; never delete or overwrite them casually.
 
 - Each language has its own progress file, so decks, pieces, sessions, and XP never mix. Legacy `data/progress.json` is migrated to `data/languages/<code>/progress.json` with a backup. `data_kr/`, `data_ch/`, and other `data_*` folders are deliberately ignored.
-- `addCards` deduplicates on target text. `addPiece` only adds a course block once.
+- `addCards` deduplicates on target text and can store a `sessionId` linking cards to a normal lesson batch. `addPiece` only adds a course block once. Sessions can store an `id` for the same batch link; legacy cards without a session ID fall back to their `addedOn` date.
 - `/api/progress` actions include `setup`, `settings`, `activity`, `review`, `add-cards`, `edit-card`, `add-piece`, and `finish-session`.
-- Normal completed sessions record XP and pattern history; repeat practice deliberately skips these writes.
+- Normal completed sessions record XP, pattern history, and checkpoint cadence progress; repeat practice, set practice, and checkpoints deliberately skip XP/history/lesson-count writes.
 - SRS timing is defined in `lib/srs.ts`; XP values and level calculation are in `lib/game.ts`.
 
 ## Patch notes
 
-- `lib/patch-notes.ts` holds the release history oldest to newest (latest is currently `v2.4.2`) and user-facing change sections. Update it with each release. A section may set `preview` to one of the current preview ids (`practice-set`, `challenge-mode`, `speech-playback`, `voice-picker`, `speech-speed`, `next-pathways`, `patch-notes-preview`, `roleplay-sprite`, `roleplay-moods`, `app-icon-buttons`); `components/PatchNotePreview.tsx` renders those previews with real app markup/CSS so visual changes can be shown inside the patch note.
+- `lib/patch-notes.ts` holds the release history oldest to newest (latest is currently `v2.5.0`) and user-facing change sections. Update it with each release. A section may set `preview` to one of the current preview ids (`practice-set`, `challenge-mode`, `speech-playback`, `voice-picker`, `speech-speed`, `next-pathways`, `patch-notes-preview`, `roleplay-sprite`, `roleplay-moods`, `app-icon-buttons`, `checkpoints`); `components/PatchNotePreview.tsx` renders those previews with real app markup/CSS so visual changes can be shown inside the patch note.
 - On load, `components/PatchNotesModal.tsx` calls `GET /api/patch-notes` and shows a dismissible modal listing every release the learner has not seen yet (so multiple missed releases all appear). Dismissing it calls `POST /api/patch-notes` with the shown versions, which merges them into `seenVersions` in `data/patch-notes.json`; legacy `seenVersion` records are migrated automatically.
 
 ## API map
@@ -91,6 +102,7 @@ Normal flow is Home → Warm-up/review (skipped if no cards are due) → Lesson 
 Routes live in `app/api/` and are catalogued with request/response shapes in `API_ENDPOINTS.md`:
 
 - `/api/check-answer` — AI judgement for free-typed answers.
+- `/api/checkpoint` — start, follow up, complete, and skip hard-recall checkpoints.
 - `/api/curriculum` — get/edit routes and request route/block suggestions.
 - `/api/fix-card` — propose a flashcard correction.
 - `/api/help` — learner help chat.
@@ -108,11 +120,14 @@ Routes live in `app/api/` and are catalogued with request/response shapes in `AP
 
 - `app/page.tsx`: top-level state, session routing, and completed-route pathway flow.
 - `app/globals.css`: theme variables and app styling.
-- `components/`: Home, setup, placement, learning path, lesson, review, roleplay, summary, word/phrase-set practice, library, games, help, speech controls, and the toolbar voice picker.
+- `components/`: Home, setup, placement, learning path, lesson, review, roleplay, summary, word/phrase-set practice, checkpoints, library, games, help, speech controls, and the toolbar voice/checkpoint pickers.
 - `components/DrillView.tsx`: shared drill renderer used by lessons and word/phrase-set practice.
 - `components/RoleplaySprite.tsx`: language-mapped pixel sprite with shared mood expressions and approximate mouth/idle animation for spoken roleplay replies.
 - `lib/roleplay-sprite.ts`: shared roleplay mood definitions, normalization/validation, expression data, and fixed-width Unicode sprite-art builder used by `/sprite` and live roleplay.
-- `components/SetPracticePhase.tsx`: word/phrase-set practice rounds and the repeat-until-first-try loop.
+- `components/SetPracticePhase.tsx`: word/phrase-set practice rounds and the repeat-until-first-try loop; accepts an optional prebuilt `initialSet` for checkpoint catch-up.
+- `components/CheckpointPhase.tsx`: checkpoint quiz, follow-up probes, results, and catch-up handoff.
+- `components/CheckpointPicker.tsx`: toolbar 🎯 button/modal for `checkpointEvery` cadence.
+- `lib/checkpoint.ts`: checkpoint selection, batch linking, follow-up probes, weak-batch summaries, skip/cadence helpers.
 - `components/PatchNotesModal.tsx`: dismissible patch-notes modal.
 - `components/PatchNotePreview.tsx`: preview renderer for visual changes in patch notes.
 - `components/VoicePicker.tsx`: toolbar voice and speed button, modal picker, speed slider, and greeting preview.
@@ -120,6 +135,7 @@ Routes live in `app/api/` and are catalogued with request/response shapes in `AP
 - `components/PathwayCard.tsx`: pathway card with theme, unit route track, example lessons, and all-lessons disclosure.
 - `app/icon.svg`: pixel-art roleplay sprite favicon, served automatically as the browser app icon.
 - `app/test-pathway/page.tsx`: AI-generated, read-only preview harness for the next-pathways screen.
+- `app/preview/checkpoints/page.tsx`: read-only preview of checkpoint settings, Home prompt, question, and results UI.
 - `app/sprite/page.tsx`: interactive Unicode text-art preview at `/sprite`, using browser speech playback and selectable short/long active-language samples plus English glosses to compare the shared roleplay AI moods (`happy`, `sad`, `angry`, `confused`, `neutral`) in centered, roleplay-style reply rows.
 - `lib/pathway-generation.ts`: shared personalized pathway generation and validation for production and preview APIs.
 - `lib/patch-notes.ts`: release history, notes/section preview ids, and seen-version persistence (`data/patch-notes.json`).
