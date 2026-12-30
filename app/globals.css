@@ -686,3 +686,60 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .roleplay-sprite-art { font-size: 0.31rem; }
   .roleplay-teacher-row > .bubble.teacher { max-width: calc(100% - 3.4rem); }
 }
+
+/* Learner sprite preview */
+.roleplay-learner-row { display: flex; align-items: center; justify-content: flex-end; gap: 0.55rem; width: 100%; }
+.roleplay-learner-row > .bubble.learner { max-width: calc(100% - 4rem); }
+.learner-avatar-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.learner-sprite-large { flex: 0 0 7rem; width: 7rem; height: 7rem; border-radius: 16px; }
+.learner-accent-forest { --learner-accent: #2f6b3c; }
+[data-theme='dark'] .learner-accent-forest { --learner-accent: #79b985; }
+.learner-accent-coral { --learner-accent: #c2410c; }
+[data-theme='dark'] .learner-accent-coral { --learner-accent: #ff9a7f; }
+.learner-accent-gold { --learner-accent: #a16207; }
+[data-theme='dark'] .learner-accent-gold { --learner-accent: #fcd34d; }
+.learner-accent-violet { --learner-accent: #6d28d9; }
+[data-theme='dark'] .learner-accent-violet { --learner-accent: #c4b5fd; }
+.learner-accent-slate { --learner-accent: #475569; }
+[data-theme='dark'] .learner-accent-slate { --learner-accent: #94a3b8; }
+.learner-sprite-stage { display: flex; align-items: center; gap: 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: 14px; background: radial-gradient(ellipse at 18% 50%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 68%), var(--soft); }
+.learner-sprite-stage-copy { display: grid; gap: 0.2rem; }
+.learner-sprite-stage-copy p { margin: 0; }
+.sprite-option-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; }
+.sprite-option-section-title { grid-column: 1 / -1; margin: 0.5rem 0 0; font-size: 1rem; }
+.sprite-option-section-note { grid-column: 1 / -1; margin: -0.35rem 0 0; color: var(--muted); font-size: 0.8rem; }
+.learner-level-preview { display: flex; flex-direction: column; gap: 0.35rem; }
+.learner-level-preview .row { gap: 0.45rem; }
+.learner-level-preview button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.learner-headwear-group { grid-column: 1 / -1; }
+.learner-headwear-group .learner-visual-option-grid { grid-template-columns: repeat(auto-fill, minmax(8.75rem, 1fr)); }
+.learner-headwear-group .learner-visual-option { min-height: 9rem; }
+.learner-headwear-group .learner-visual-option .roleplay-sprite { flex-basis: 4.5rem; width: 4.5rem; height: 4.5rem; }
+.learner-headwear-group .learner-visual-option .learner-avatar-svg { width: 4.4rem; height: 4.4rem; }
+.learner-visual-option.is-locked { opacity: 0.58; filter: saturate(0.55); cursor: not-allowed; }
+.learner-option-lock { display: block; font-size: 0.7rem; font-weight: 600; }
+.learner-visual-option-label { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.learner-visual-option-name { display: block; }
+.sprite-option-group { display: grid; gap: 0.4rem; align-content: start; }
+.sprite-option-group h3 { margin: 0; font-size: 0.9rem; }
+.sprite-option-grid { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.sprite-option { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.65rem; border-radius: 999px; background: var(--panel); color: var(--ink); font-size: 0.82rem; line-height: 1.2; }
+.sprite-option:hover { background: var(--soft); }
+.sprite-option.selected { border-color: var(--accent); background: var(--soft); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 700; }
+.learner-accent-swatch { width: 0.95rem; height: 0.95rem; border-radius: 999px; background: var(--learner-accent, var(--accent)); border: 1px solid color-mix(in srgb, var(--ink) 25%, var(--line)); flex: 0 0 auto; }
+.learner-turn-divider { height: 1px; background: var(--line); margin: 0.2rem 0; }
+@media (max-width: 560px) {
+  .sprite-option-groups { grid-template-columns: 1fr; }
+  .learner-sprite-stage { flex-direction: column; align-items: flex-start; }
+  .learner-sprite-large { flex: 0 0 6rem; width: 6rem; height: 6rem; }
+  .roleplay-learner-row { gap: 0.4rem; }
+  .roleplay-learner-row > .bubble.learner { max-width: calc(100% - 3.4rem); }
+}
+.learner-visual-option-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); gap: 0.5rem; }
+.learner-visual-option { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 0.3rem; min-height: 5.2rem; padding: 0.45rem 0.35rem; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); font-size: 0.78rem; line-height: 1.2; text-align: center; }
+.learner-visual-option:hover { background: var(--soft); }
+.learner-visual-option.selected { border-color: var(--accent); background: var(--soft); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 700; }
+.learner-visual-option .roleplay-sprite { flex: 0 0 3.55rem; width: 3.55rem; height: 3.55rem; background: transparent; overflow: visible; }
+.learner-visual-option .learner-avatar-svg { width: 3.4rem; height: 3.4rem; }
+.learner-visual-option-label { display: inline-flex; align-items: center; gap: 0.25rem; }
+.learner-color-swatch { display: inline-block; width: 0.95rem; height: 0.95rem; border: 1px solid color-mix(in srgb, var(--ink) 25%, var(--line)); border-radius: 999px; flex: 0 0 auto; }

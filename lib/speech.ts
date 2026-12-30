@@ -20,6 +20,12 @@ export type SpeechPlaybackEvents = {
   onStart?: () => void;
   onEnd?: () => void;
 };
+
+export type SpeechPlaybackOptions = {
+  voiceURI?: string;
+  rate?: number;
+};
+
 let playbackId = 0;
 let preferredVoiceURI = '';
 let preferredRate = DEFAULT_SPEECH_RATE;
@@ -142,12 +148,13 @@ export function speakLanguage(
   onError?: (message: string) => void,
   onStatus?: (message: string) => void,
   events?: SpeechPlaybackEvents,
+  options?: SpeechPlaybackOptions,
 ): void {
   if (!text.trim()) return;
   if (typeof window === 'undefined') return;
 
   const requestId = ++playbackId;
-  speakWithBrowser(text, language, requestId, onError, onStatus, events);
+  speakWithBrowser(text, language, requestId, onError, onStatus, events, options);
 }
 
 function speakWithBrowser(
@@ -157,6 +164,7 @@ function speakWithBrowser(
   onError?: (message: string) => void,
   onStatus?: (message: string) => void,
   events?: SpeechPlaybackEvents,
+  options?: SpeechPlaybackOptions,
 ): void {
   if (!('speechSynthesis' in window)) {
     onError?.('Speech playback is not available in this browser.');
@@ -178,7 +186,7 @@ function speakWithBrowser(
         events?.onEnd?.();
         return;
       }
-      speakWithBrowser(text, language, requestId, onError, onStatus, events);
+      speakWithBrowser(text, language, requestId, onError, onStatus, events, options);
     };
     synthesis.addEventListener('voiceschanged', onVoicesChanged);
     timer = window.setTimeout(() => {
@@ -200,7 +208,9 @@ function speakWithBrowser(
   activeUtterance = utterance;
   const locale = languageLocale(language);
   utterance.lang = locale;
-  utterance.rate = preferredRate;
+  const rate = options?.rate == null ? preferredRate : normalizeSpeechRate(options.rate);
+  const preferredVoice = options?.voiceURI == null ? preferredVoiceURI : options.voiceURI;
+  utterance.rate = rate;
   const normalizedLocale = locale.toLowerCase();
   const voicePrefix = normalizedLocale.split('-')[0];
   const matching = loadedVoices.filter((v) => {
@@ -211,15 +221,15 @@ function speakWithBrowser(
     Number(b.lang.toLowerCase() === normalizedLocale) - Number(a.lang.toLowerCase() === normalizedLocale)
     || Number(b.default) - Number(a.default),
   );
-  const preferred = preferredVoiceURI
-    ? sorted.find((v) => (v.voiceURI || v.name) === preferredVoiceURI)
+  const preferred = preferredVoice
+    ? sorted.find((v) => (v.voiceURI || v.name) === preferredVoice)
     : undefined;
   const voice = preferred ?? sorted[0];
   // Keep the locale even when the browser has no explicitly listed voice.
   if (voice) utterance.voice = voice;
   const spokenName = languageName(language);
   if (!voice) onStatus?.(`No ${spokenName} voice found; using the browser default.`);
-  else if (preferredVoiceURI && !preferred) {
+  else if (preferredVoice && !preferred) {
     onStatus?.(`The selected ${spokenName} voice is unavailable; using ${voice.name}.`);
   }
   let playbackFinished = false;

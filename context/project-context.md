@@ -85,7 +85,7 @@ Normal flow is Home → Warm-up/review (skipped if no cards are due) → Lesson 
 ## Audio and speech
 
 - Speech input uses browser Web Speech recognition where supported (best in Chrome/Edge), using the mapping locale.
-- Speech playback uses the browser-native `speechSynthesis` API for all calls (clicked speaker buttons and autoplay), preferring a voice matching the mapping locale. Playback accepts optional start/end callbacks used by roleplay sprites to track actual utterance state. There is no AI/API TTS request or audio cache. The lesson `listen` drill autoplays its sentence on mount, offers unlimited replay, and shows browser speech errors/status.
+- Speech playback uses the browser-native `speechSynthesis` API for all calls (clicked speaker buttons and autoplay), preferring a voice matching the mapping locale. Playback accepts optional start/end callbacks used by roleplay sprites to track actual utterance state, plus optional per-utterance voice/rate overrides that leave the global tutor preferences unchanged. There is no AI/API TTS request or audio cache. The lesson `listen` drill autoplays its sentence on mount, offers unlimited replay, and shows browser speech errors/status.
 - The **Voice** tab in the ⚙️ Settings menu lists only the browser’s actual installed voices for the active language (with inferred male/female labels where possible). Selecting a voice immediately previews it with the language greeting; the chosen voice URI is saved as `settings.speechVoice` in that language’s progress and used for playback. Empty means automatic. The tab also has a **Speed** slider (0.5×–1.5× in 0.05 steps, default 0.9×); releasing it previews the greeting at the new rate and saves `settings.speechRate`. `speech.ts` holds the preferred voice and rate for the current session; spoken replies and roleplay use both.
 - If browser voices fail to load or speak, the speaker button reports the error.
 
@@ -138,6 +138,7 @@ Routes live in `app/api/` and are catalogued with request/response shapes in `AP
 - `components/PatchNotesModal.tsx`: dismissible patch-notes modal.
 - `components/PatchNotePreview.tsx`: preview renderer for visual changes in patch notes.
 - `components/VoiceSettings.tsx`: voice and speed content with installed-voice list, speed slider, and greeting preview used by Settings.
+- `components/LearnerSpriteIllustration.tsx`: preview-only layered SVG learner head with composable hair/headwear, skin, face details, and speaking mouth frames.
 - `components/SettingsMenu.tsx`: toolbar cog button and modal with vertical Voice, Checkpoints, and Appearance tabs.
 - `components/NextPathways.tsx`: shared end-of-route completion screen and pathway grid used by Home and `/test-pathway`.
 - `components/PathwayCard.tsx`: pathway card with theme, unit route track, example lessons, and all-lessons disclosure.
@@ -146,6 +147,7 @@ Routes live in `app/api/` and are catalogued with request/response shapes in `AP
 - `app/preview/checkpoints/page.tsx`: read-only preview of checkpoint settings, Home prompt, question, and results UI.
 - `app/preview/translation-drills/page.tsx`: read-only preview of the read-and-translate and listen-and-translate lesson levels, including play/subtitles controls; waits for saved voice/rate settings before rendering drill audio.
 - `app/preview/settings-menu/page.tsx`: read-only preview of the cog settings menu that groups voice, checkpoints, and appearance behind vertical tabs, with AI help as its own button to the left of the cog.
+- `app/preview/my-sprite/page.tsx`: read-only Phase 1 preview at `/preview/my-sprite` for a head-only layered-SVG learner sprite with core feature controls first (hair, eyes, ear size, eyebrows, nose), followed by add-ons/styling. Headwear comes first; **Hat colour** appears immediately after only for colorable headwear (not for no hat, the golden crown, or fixed-color traditional hats). There is no generic beret; French beret is the French traditional option. Every appearance option uses a live sprite preview tile; the headwear picker spans the full width with larger tiles and readable unlock labels, and traditional hat art is scaled up relative to the head. Preview order is beanie, cap, top hat, fedora, headset, crown, bandana, gat, dǒulì, French beret, sombrero cordobés; hats unlock every 10 levels, and Max level is 110. At level 45, the first four are unlocked. Production filters to the active language's traditional hat, which follows the seven generic hats and unlocks at level 80. Hats tuck hair underneath while headsets/bandanas leave it visible. It also previews per-language learner voice/speed and learner-then-tutor turn timing; nothing is persisted.
 - `app/sprite/page.tsx`: interactive Unicode text-art preview at `/sprite`, using browser speech playback and selectable short/long active-language samples plus English glosses to compare the shared roleplay AI moods (`happy`, `sad`, `angry`, `confused`, `neutral`) in centered, roleplay-style reply rows.
 - `lib/pathway-generation.ts`: shared personalized pathway generation and validation for production and preview APIs.
 - `lib/patch-notes.ts`: release history, notes/section preview ids, and seen-version persistence (`data/patch-notes.json`).
@@ -158,7 +160,8 @@ Routes live in `app/api/` and are catalogued with request/response shapes in `AP
 - `lib/curriculum-file.ts`: per-language curriculum read/write and legacy seeds.
 - `lib/path.ts`: curriculum planning helpers.
 - `lib/progress.ts`, `lib/srs.ts`: progress persistence and spaced repetition.
-- `lib/speech.ts`: browser speech input, native speech synthesis playback, voice options/gender labels, and selected voice/rate preferences.
+- `lib/speech.ts`: browser speech input, native speech synthesis playback, voice options/gender labels, and selected voice/rate preferences. `speakLanguage` accepts optional per-utterance `voiceURI`/`rate` overrides (used by previews) without changing the saved tutor preferences.
+- `lib/learner-sprite-preview.ts`: preview-only learner appearance catalogs, defaults, and summary helpers for `/preview/my-sprite` (not persisted).
 - `lib/use-saved-speech.ts`: preview-page hook that loads saved progress and applies the learner’s active language, voice, and speech rate before preview audio plays.
 - `lib/speech-rate.ts`: shared speech-rate range, default, normalization, and formatting helpers.
 - `API_ENDPOINTS.md`: API endpoint catalog.
