@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { checkDrillAnswer } from '@/lib/check';
 import { XP } from '@/lib/game';
+import { languageDefinition } from '@/lib/languages';
 import { shuffle } from '@/lib/normalize';
 import { playSfx } from '@/lib/sfx';
 import type { Drill, DrillKind, DrillResult, Lesson, Vocab } from '@/lib/types';
@@ -20,6 +21,8 @@ const LEVELS: { kind: DrillKind; label: string; icon: string }[] = [
   { kind: 'typeHint', label: 'Type', icon: '⌨️' },
   { kind: 'typeStrict', label: 'Strict', icon: '🔥' },
   { kind: 'script', label: 'Write', icon: '✍️' },
+  { kind: 'translate', label: 'Translate', icon: '🌐' },
+  { kind: 'listen', label: 'Listen', icon: '🎧' },
 ];
 
 type Item = { id: number; index: number; drill: Drill; attempts: number };
@@ -303,8 +306,25 @@ export function LessonPhase({ strict, repeatBlock, onDone, onActivity }: Props) 
           </strong>
           {!checked.ok && (
             <div>
-              Answer: <span className="target-text" lang={language}>{current.drill.answer}</span>{' '}
-              <SpeakButton text={current.drill.answer} language={language} />
+              {current.drill.kind === 'translate' || current.drill.kind === 'listen' ? (
+                <>
+                  {current.drill.sentence && (
+                    <div>
+                      Sentence:{' '}
+                      <span className="target-text" lang={language} dir={languageDefinition(language).direction}>
+                        {current.drill.sentence}
+                      </span>{' '}
+                      <SpeakButton text={current.drill.sentence} language={language} />
+                    </div>
+                  )}
+                  <div>Answer: {current.drill.answer}</div>
+                </>
+              ) : (
+                <>
+                  Answer: <span className="target-text" lang={language}>{current.drill.answer}</span>{' '}
+                  <SpeakButton text={current.drill.answer} language={language} />
+                </>
+              )}
               {current.attempts === 0 && <div className="muted small">This level comes back at the end.</div>}
             </div>
           )}

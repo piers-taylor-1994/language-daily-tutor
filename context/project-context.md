@@ -1,6 +1,6 @@
 # Language Daily Tutor — Project Context
 
-Reference for future agents. Verified against the code on 2026-12-29. The workspace is a git repository.
+Reference for future agents. Verified against the code on 2026-12-30. The workspace is a git repository.
 
 ## What it is
 
@@ -28,7 +28,7 @@ A local, single-user Next.js web app for short daily language practice. It is la
 Normal flow is Home → Warm-up/review (skipped if no cards are due) → Lesson → Roleplay → Summary. When every block in every active route is learned, Home offers **Choose next pathway** instead of starting another puzzle session directly; the pathway screen keeps review and puzzle practice available.
 
 - **Review** (`components/ReviewPhase.tsx`): due Leitner cards.
-- **Lesson** (`components/LessonPhase.tsx`): `/api/lesson` generates the next lesson. Intro lessons teach one path block; puzzle lessons combine known blocks. Drill kinds are `picture`, `choose`, `build`, `typeHint`, `typeStrict`, and `script`. Lessons have six drills when the language requires romanization (for example Korean or Mandarin), and five drills (no `script`) for Latin-script languages such as Spanish or French, where a romanization-to-script drill is confusing. Bonus games follow when enough vocabulary is available. The lesson HUD labels each stage from the actual drill kinds, not a fixed index.
+- **Lesson** (`components/LessonPhase.tsx`): `/api/lesson` generates the next lesson. Intro lessons teach one path block; puzzle lessons combine known blocks. Drill kinds are `picture`, `choose`, `build`, `typeHint`, `typeStrict`, `script` (when applicable), `translate`, and `listen`. Lessons have eight drills when the language requires romanization (for example Korean or Mandarin), and seven drills (no `script`) for Latin-script languages such as Spanish or French, where a romanization-to-script drill is confusing. The final `translate` drill shows a short target-language sentence using the lesson’s new block/pattern and asks for its English typing; the final `listen` drill plays a different sentence through browser speech synthesis with no visible subtitles, an unlimited Play again button, and a Show subtitles toggle revealing the target sentence only. Both new drills keep the sentence in `Drill.sentence` and store English translations in `answer`/`alternatives`. Bonus games follow when enough vocabulary is available. The lesson HUD labels each stage from the actual drill kinds, not a fixed index.
 - **Roleplay** (`components/RoleplayPhase.tsx`): `/api/roleplay` returns the tutor reply and optional judgement of the learner’s response, including a validated `mood` (`happy`, `sad`, `angry`, `confused`, or `neutral`). Natural, understandable answers are accepted as `ok`. Target text is kept in the language’s script: for non-Latin languages, pinyin/romanization/English annotations are stripped from `reply.target` and `feedback.target`, `reply.english` must be a plain English translation without target text, and invalid replies are retried once with a corrective prompt. The roleplay prompt treats the practiced pattern as optional vocabulary, requires following the learner’s latest message and topic, and forbids repeating or paraphrasing earlier tutor lines/questions. Teacher `english` values from the chat history are included in the model transcript, prior questions are listed explicitly, and `/api/roleplay` retries once if the reply repeats or near-repeats an earlier tutor line (accepting the retry if it still repeats). Tutor replies show a small `components/RoleplaySprite.tsx` pixel sprite using optional language-mapped `spriteHatArt` and the reply’s mood expression; the opening turn uses `neutral`. The sprite is vertically centered beside the reply, and its mouth and idle motion follow browser speech playback for both autoplay and manually replayed replies; reduced-motion preference disables animation.
 - **Summary** (`components/SummaryPhase.tsx`): `/api/summary` creates feedback; normal sessions save XP, streak, and session history. Suggested phrases are not auto-added to the deck.
 - **Checkpoint** (`components/CheckpointPhase.tsx`): a separate `checkpoint` view launched from Home (not part of the normal session stepper), with its own hard-recall quiz, follow-up loop, results, and optional catch-up practice. See **Checkpoints** below.
@@ -37,7 +37,7 @@ Normal flow is Home → Warm-up/review (skipped if no cards are due) → Lesson 
 
 - `picture` and `choose` are fixed-choice checks.
 - `build` is the tile/block-building drill and intentionally uses exact normalized comparison against the answer and listed alternatives (`lib/normalize.ts`). It does **not** call the AI checker.
-- Free-typed `typeHint`, `typeStrict`, and `script` answers go to `/api/check-answer`, which uses the prompt in `lib/ai-prompts.ts` to judge meaning and naturalness rather than requiring an exact string match. If the AI service is unavailable, the client falls back to exact normalized matching.
+- Free-typed `typeHint`, `typeStrict`, `script`, `translate`, and `listen` answers go to `/api/check-answer`, which uses the prompt in `lib/ai-prompts.ts` to judge meaning and naturalness rather than requiring an exact string match. `translate`/`listen` send `direction: "english"` with the source `sentence`; `/api/check-answer` accepts natural English paraphrases and checks that the meaning matches. If the AI service is unavailable, the client falls back to exact normalized matching (`normalizeEnglish`/`isCorrectEnglish` for English answers).
 - The answer-check prompt explicitly accepts natural alternatives when the English prompt is ambiguous.
 
 ## Learning path and repeat practice
@@ -66,11 +66,12 @@ Normal flow is Home → Warm-up/review (skipped if no cards are due) → Lesson 
 - Completing updates `checkpointRecent`/`checkpointRetests` (correct answers clear retests), resets the cadence, clears any snooze, and records streak activity. Checkpoints award no XP, add no cards, and do not change SRS scheduling. Optional catch-up practice drills all missed items through `SetPracticePhase` with a prebuilt `initialSet`, bypassing the 6-item practice-set limit; catch-up is also XP-free and does not change SRS.
 - Skipping offers Tomorrow (1 day), In 3 days, or In a week. `checkpointSnoozedUntil` hides the prompt while keeping the checkpoint due.
 - `/preview/checkpoints` demonstrates the settings, Home prompt, question, and results UI.
+- `/preview/translation-drills` demonstrates the read-and-translate and listen-and-translate lesson levels.
 
 ## AI prompts and validation
 
 - All editable AI prompt builders are centralized in `lib/ai-prompts.ts`; edit the relevant builder there. Language behavior (name, script, spelling, spacing, examples) comes from `lib/language-mapping.json`.
-- API handlers validate and shape model output. `/api/lesson` checks that answers use allowed vocabulary, that drill kinds/answers are valid, and retries if a generated lesson is incomplete. Review lessons may deliberately reuse a previously taught pattern.
+- API handlers validate and shape model output. `/api/lesson` checks that answers and translation/listening sentences use allowed vocabulary, that drill kinds/answers are valid, requires both `translate` and `listen` drills with English answers and target-script sentences, and retries if a generated lesson is incomplete. Review lessons may deliberately reuse a previously taught pattern.
 - `/api/placement` validates generated questions and routes, including target-script checks, before saving them.
 - `/api/roleplay` cleans target text and retries malformed replies once. It normalizes `feedback.mood` to the five allowed mood values, falling back to `neutral` when missing or invalid. Roleplay prompts define target-only fields and require `reply.english` to be a full English translation with no target characters, pinyin, or gloss pairs. Mandarin `courseGuidance` only allows pinyin in explicitly romanized fields.
 - `lib/validate.ts` has shared sanitizers. Keep server-side OpenAI calls and filesystem persistence out of client components.
@@ -78,7 +79,7 @@ Normal flow is Home → Warm-up/review (skipped if no cards are due) → Lesson 
 ## Audio and speech
 
 - Speech input uses browser Web Speech recognition where supported (best in Chrome/Edge), using the mapping locale.
-- Speech playback uses the browser-native `speechSynthesis` API for all calls (clicked speaker buttons and autoplay), preferring a voice matching the mapping locale. Playback accepts optional start/end callbacks used by roleplay sprites to track actual utterance state. There is no AI/API TTS request or audio cache.
+- Speech playback uses the browser-native `speechSynthesis` API for all calls (clicked speaker buttons and autoplay), preferring a voice matching the mapping locale. Playback accepts optional start/end callbacks used by roleplay sprites to track actual utterance state. There is no AI/API TTS request or audio cache. The lesson `listen` drill autoplays its sentence on mount, offers unlimited replay, and shows browser speech errors/status.
 - A **Voice** button in the top toolbar (next to AI) opens a modal listing only the browser’s actual installed voices for the active language (with inferred male/female labels where possible). Selecting a voice immediately previews it with the language greeting; the chosen voice URI is saved as `settings.speechVoice` in that language’s progress and used for playback. Empty means automatic. The modal also has a **Speed** slider (0.5×–1.5× in 0.05 steps, default 0.9×); releasing it previews the greeting at the new rate and saves `settings.speechRate`. `speech.ts` holds the preferred voice and rate for the current session; spoken replies and roleplay use both.
 - If browser voices fail to load or speak, the speaker button reports the error.
 
@@ -94,7 +95,7 @@ Normal flow is Home → Warm-up/review (skipped if no cards are due) → Lesson 
 
 ## Patch notes
 
-- `lib/patch-notes.ts` holds the release history oldest to newest (latest is currently `v2.5.0`) and user-facing change sections. Update it with each release. A section may set `preview` to one of the current preview ids (`practice-set`, `challenge-mode`, `speech-playback`, `voice-picker`, `speech-speed`, `next-pathways`, `patch-notes-preview`, `roleplay-sprite`, `roleplay-moods`, `app-icon-buttons`, `checkpoints`); `components/PatchNotePreview.tsx` renders those previews with real app markup/CSS so visual changes can be shown inside the patch note.
+- `lib/patch-notes.ts` holds the release history oldest to newest (latest is currently `v2.6.0`) and user-facing change sections. Update it with each release. A section may set `preview` to one of the current preview ids (`practice-set`, `challenge-mode`, `speech-playback`, `voice-picker`, `speech-speed`, `next-pathways`, `patch-notes-preview`, `roleplay-sprite`, `roleplay-moods`, `app-icon-buttons`, `checkpoints`, `translation-drills`); `components/PatchNotePreview.tsx` renders those previews with real app markup/CSS so visual changes can be shown inside the patch note.
 - On load, `components/PatchNotesModal.tsx` calls `GET /api/patch-notes` and shows a dismissible modal listing every release the learner has not seen yet (so multiple missed releases all appear). Dismissing it calls `POST /api/patch-notes` with the shown versions, which merges them into `seenVersions` in `data/patch-notes.json`; legacy `seenVersion` records are migrated automatically.
 
 ## API map
@@ -106,7 +107,7 @@ Routes live in `app/api/` and are catalogued with request/response shapes in `AP
 - `/api/curriculum` — get/edit routes and request route/block suggestions.
 - `/api/fix-card` — propose a flashcard correction.
 - `/api/help` — learner help chat.
-- `/api/lesson` — normal next lesson or explicit repeat lesson.
+- `/api/lesson` — normal next lesson or explicit repeat lesson (includes `translate` and `listen` drills).
 - `/api/patch-notes` — unseen patch-notes releases and marking them seen.
 - `/api/pathways` — personalized next-pathway generation, available after all active route blocks are learned.
 - `/api/placement` — generate a placement test and assess it into a level plus first route.
@@ -121,7 +122,7 @@ Routes live in `app/api/` and are catalogued with request/response shapes in `AP
 - `app/page.tsx`: top-level state, session routing, and completed-route pathway flow.
 - `app/globals.css`: theme variables and app styling.
 - `components/`: Home, setup, placement, learning path, lesson, review, roleplay, summary, word/phrase-set practice, checkpoints, library, games, help, speech controls, and the toolbar voice/checkpoint pickers.
-- `components/DrillView.tsx`: shared drill renderer used by lessons and word/phrase-set practice.
+- `components/DrillView.tsx`: shared drill renderer used by lessons and word/phrase-set practice, including sentence translation and listen/replay/subtitles UI for `translate`/`listen` drills.
 - `components/RoleplaySprite.tsx`: language-mapped pixel sprite with shared mood expressions and approximate mouth/idle animation for spoken roleplay replies.
 - `lib/roleplay-sprite.ts`: shared roleplay mood definitions, normalization/validation, expression data, and fixed-width Unicode sprite-art builder used by `/sprite` and live roleplay.
 - `components/SetPracticePhase.tsx`: word/phrase-set practice rounds and the repeat-until-first-try loop; accepts an optional prebuilt `initialSet` for checkpoint catch-up.
@@ -136,6 +137,7 @@ Routes live in `app/api/` and are catalogued with request/response shapes in `AP
 - `app/icon.svg`: pixel-art roleplay sprite favicon, served automatically as the browser app icon.
 - `app/test-pathway/page.tsx`: AI-generated, read-only preview harness for the next-pathways screen.
 - `app/preview/checkpoints/page.tsx`: read-only preview of checkpoint settings, Home prompt, question, and results UI.
+- `app/preview/translation-drills/page.tsx`: read-only preview of the read-and-translate and listen-and-translate lesson levels, including play/subtitles controls; waits for saved voice/rate settings before rendering drill audio.
 - `app/sprite/page.tsx`: interactive Unicode text-art preview at `/sprite`, using browser speech playback and selectable short/long active-language samples plus English glosses to compare the shared roleplay AI moods (`happy`, `sad`, `angry`, `confused`, `neutral`) in centered, roleplay-style reply rows.
 - `lib/pathway-generation.ts`: shared personalized pathway generation and validation for production and preview APIs.
 - `lib/patch-notes.ts`: release history, notes/section preview ids, and seen-version persistence (`data/patch-notes.json`).
@@ -149,6 +151,7 @@ Routes live in `app/api/` and are catalogued with request/response shapes in `AP
 - `lib/path.ts`: curriculum planning helpers.
 - `lib/progress.ts`, `lib/srs.ts`: progress persistence and spaced repetition.
 - `lib/speech.ts`: browser speech input, native speech synthesis playback, voice options/gender labels, and selected voice/rate preferences.
+- `lib/use-saved-speech.ts`: preview-page hook that loads saved progress and applies the learner’s active language, voice, and speech rate before preview audio plays.
 - `lib/speech-rate.ts`: shared speech-rate range, default, normalization, and formatting helpers.
 - `API_ENDPOINTS.md`: API endpoint catalog.
 

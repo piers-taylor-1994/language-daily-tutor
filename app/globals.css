@@ -249,6 +249,30 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .drill { display: grid; gap: 0.8rem; justify-items: center; text-align: center; }
 .drill > * { max-width: 100%; }
 .drill .row, .drill .tray, .drill .tiles, .drill .choices { width: 100%; }
+.sentence-card {
+  width: 100%;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--soft);
+}
+.listen-card {
+  width: 100%;
+  display: grid;
+  gap: 0.6rem;
+  justify-items: center;
+  padding: 0.8rem;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+}
+.listen-actions { justify-content: center; }
+.listen-play { font-size: 1.05rem; padding: 0.8rem 1.2rem; }
+.listen-subtitle {
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--line);
+  width: 100%;
+}
 
 .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; width: 100%; }
 .choice { padding: 0.85rem 0.8rem; font-size: 1.1rem; font-weight: 600; }

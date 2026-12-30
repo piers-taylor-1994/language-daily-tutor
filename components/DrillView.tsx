@@ -1,8 +1,9 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { languageDefinition, languageInputPlaceholder, languageName, type LanguageCode } from '@/lib/languages';
 import { shuffle } from '@/lib/normalize';
+import { speakLanguage } from '@/lib/speech';
 import type { Drill, DrillKind } from '@/lib/types';
 import { Waiting } from './Waiting';
 
@@ -20,6 +21,20 @@ export function DrillView({ drill, kind, strict, locked, checking, language, onS
   const [typed, setTyped] = useState('');
   const [picked, setPicked] = useState<number[]>([]);
   const tiles = useMemo(() => shuffle(drill.answer.split(/\s+/).filter(Boolean)), [drill.answer]);
+
+  if (kind === 'translate' || kind === 'listen') {
+    return (
+      <EnglishTranslationDrill
+        drill={drill}
+        kind={kind}
+        strict={strict}
+        locked={locked}
+        checking={checking}
+        language={language}
+        onSubmit={onSubmit}
+      />
+    );
+  }
 
   if (kind === 'picture' || kind === 'choose') {
     return (
@@ -106,6 +121,77 @@ export function DrillView({ drill, kind, strict, locked, checking, language, onS
         <button type="submit" className="primary" disabled={locked || !typed.trim()}>Check</button>
       </div>
       {checking && <div className="checking-answer"><Waiting label={`Checking your ${languageName(language)}…`} /></div>}
+    </form>
+  );
+}
+
+function EnglishTranslationDrill({ drill, kind, locked, checking, language, onSubmit }: Props) {
+  const [typed, setTyped] = useState('');
+  const [subtitles, setSubtitles] = useState(false);
+  const [status, setStatus] = useState('');
+  const [error, setError] = useState('');
+  const autoplayed = useRef(false);
+  const source = drill.sentence ?? '';
+  const direction = languageDefinition(language).direction;
+
+  function play() {
+    setError('');
+    setStatus('');
+    speakLanguage(source, language, setError, setStatus);
+  }
+
+  useEffect(() => {
+    if (kind !== 'listen' || autoplayed.current || !source) return;
+    autoplayed.current = true;
+    speakLanguage(source, language, setError, setStatus);
+  }, [kind, language, source]);
+
+  return (
+    <form
+      className="drill"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (typed.trim()) onSubmit(typed);
+      }}
+    >
+      <p className="prompt">
+        {drill.prompt || (kind === 'translate' ? 'Translate the sentence into English.' : 'Listen and type the English meaning.')}
+      </p>
+      {kind === 'translate' && source && (
+        <div className="sentence-card">
+          <div className="target-big" lang={language} dir={direction}>{source}</div>
+        </div>
+      )}
+      {kind === 'listen' && (
+        <div className="listen-card">
+          <div className="row listen-actions">
+            <button type="button" className="primary listen-play" onClick={play} disabled={locked || !source}>
+              🔊 Play again
+            </button>
+            <button type="button" className="ghost" onClick={() => setSubtitles((value) => !value)}>
+              {subtitles ? 'Hide subtitles' : 'Show subtitles'}
+            </button>
+          </div>
+          {subtitles && source && (
+            <div className="target-big listen-subtitle" lang={language} dir={direction}>{source}</div>
+          )}
+          {status && <span className="muted small" role="status">{status}</span>}
+          {error && <span className="speech-error" role="alert">{error}</span>}
+        </div>
+      )}
+      <div className="row">
+        <input
+          className="grow"
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          placeholder="Type in English"
+          dir="ltr"
+          disabled={locked}
+          autoFocus
+        />
+        <button type="submit" className="primary" disabled={locked || !typed.trim()}>Check</button>
+      </div>
+      {checking && <div className="checking-answer"><Waiting label="Checking your translation…" /></div>}
     </form>
   );
 }

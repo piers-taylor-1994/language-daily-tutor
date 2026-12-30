@@ -65,7 +65,7 @@ Status: implemented on 2026-12-06 on the current branch. Changes are not committ
 ### Post-plan additions (2026-12-14)
 
 - New language profiles now run a placement test after setup. `components/PlacementPhase.tsx` calls `/api/placement` to generate a mixed multiple-choice/typing test, judge the answers, estimate a level, and write a tailored first route. `Progress.placementComplete` gates the flow; progress files that predate the flag default to complete, so existing learners skip it.
-- Lesson drill count is language-driven: six drills including `script` when the mapping sets `requiresRomanization: true`, and five (no `script`) for Latin-script languages such as Spanish and French. The lesson HUD labels stages from the actual drill kinds rather than a fixed order.
+- Lesson drill count is language-driven: eight drills including `script` when the mapping sets `requiresRomanization: true`, and seven (no `script`) for Latin-script languages such as Spanish and French. The last two drills are `translate` and `listen`, which show or play a target-language sentence and ask the learner to type its English meaning. The lesson HUD labels stages from the actual drill kinds rather than a fixed order.
 
 ### Post-plan additions (2026-12-18)
 

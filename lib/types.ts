@@ -56,8 +56,9 @@ export type Pattern = Phrase & {
   examples: Phrase[];
 };
 
-// Six "levels" per lesson, easiest first. "script" is the writing-system drill.
-export type DrillKind = 'picture' | 'choose' | 'build' | 'typeHint' | 'typeStrict' | 'script';
+// "levels" per lesson, easiest first. "script" is the writing-system drill.
+// "translate" and "listen" ask for the English meaning of a target-language sentence.
+export type DrillKind = 'picture' | 'choose' | 'build' | 'typeHint' | 'typeStrict' | 'script' | 'translate' | 'listen';
 
 export type Drill = {
   kind: DrillKind;
@@ -69,6 +70,7 @@ export type Drill = {
   answer: string;
   alternatives: string[];
   explanation: string;
+  sentence?: string; // target-language sentence for translate/listen drills
 };
 
 // A drill generated for a hand-picked word set. The word target ties every drill

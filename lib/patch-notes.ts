@@ -1,7 +1,7 @@
 import { promises as fs } from 'fs';
 import path from 'path';
 
-export type PatchNotePreviewId = 'practice-set' | 'challenge-mode' | 'speech-playback' | 'voice-picker' | 'speech-speed' | 'next-pathways' | 'patch-notes-preview' | 'roleplay-sprite' | 'roleplay-moods' | 'app-icon-buttons' | 'checkpoints';
+export type PatchNotePreviewId = 'practice-set' | 'challenge-mode' | 'speech-playback' | 'voice-picker' | 'speech-speed' | 'next-pathways' | 'patch-notes-preview' | 'roleplay-sprite' | 'roleplay-moods' | 'app-icon-buttons' | 'checkpoints' | 'translation-drills';
 
 export type PatchNoteSection = {
   heading: string;
@@ -232,6 +232,22 @@ export const PATCH_RELEASES: PatchNoteRelease[] = [
           'Change how often checkpoints appear from the 🎯 button beside Voice. Only completed normal lessons count toward the next checkpoint.',
         ],
         preview: 'checkpoints',
+      },
+    ],
+  },
+  {
+    version: 'v2.6.0',
+    title: 'Translate and listen drills in every lesson.',
+    sections: [
+      {
+        heading: 'New: translation levels',
+        items: [
+          'Every lesson now ends with two extra levels built around the lesson’s new word or phrase in a sentence.',
+          'Translate shows the sentence in your language and asks you to type its English meaning.',
+          'Listen plays the sentence aloud with no subtitles. Replay it as often as you like, or press Show subtitles for the target-language sentence if you need help.',
+          'Both levels use the same kind tutor checking as typed answers, so natural English translations are accepted.',
+        ],
+        preview: 'translation-drills',
       },
     ],
   },

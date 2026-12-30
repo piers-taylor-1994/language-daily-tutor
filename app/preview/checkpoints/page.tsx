@@ -8,6 +8,7 @@ import { DrillView } from '@/components/DrillView';
 import { SpeakButton } from '@/components/Speak';
 import { DEFAULT_CHECKPOINT_EVERY } from '@/lib/checkpoint';
 import { languageDefinition } from '@/lib/languages';
+import { useSavedSpeechSettings } from '@/lib/use-saved-speech';
 import { useTargetLanguage } from '@/lib/use-target-language';
 import type { CheckpointDrill, Phrase } from '@/lib/types';
 
@@ -37,6 +38,7 @@ function samplePhrases(language: ReturnType<typeof useTargetLanguage>): Phrase[]
 
 export default function CheckpointPreviewPage() {
   const router = useRouter();
+  useSavedSpeechSettings();
   const language = useTargetLanguage();
   const definition = languageDefinition(language);
   const samples = samplePhrases(language);

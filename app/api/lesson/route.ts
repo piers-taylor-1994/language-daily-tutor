@@ -4,13 +4,13 @@ import { lessonPrompt, lessonRetryPrompt } from '@/lib/ai-prompts';
 import { readProgress } from '@/lib/progress';
 import { readStages } from '@/lib/curriculum-file';
 import { activeStages, planLesson } from '@/lib/path';
-import { languageDefinition, languageWritingPrompt, type LanguageCode } from '@/lib/languages';
+import { hasTargetScript, languageDefinition, languageWritingPrompt, type LanguageCode } from '@/lib/languages';
 import { list, phrase, str } from '@/lib/validate';
 import type { Block, Drill, DrillKind, Lesson, LessonMode, Piece, Progress, Vocab } from '@/lib/types';
 
 export const runtime = 'nodejs';
 
-const KIND_ORDER: DrillKind[] = ['picture', 'choose', 'build', 'typeHint', 'typeStrict', 'script'];
+const KIND_ORDER: DrillKind[] = ['picture', 'choose', 'build', 'typeHint', 'typeStrict', 'script', 'translate', 'listen'];
 
 // Some languages attach particles and endings to words, so a token passes when
 // it starts with an allowed root. Other languages are checked by the AI instead.
@@ -26,13 +26,62 @@ function normalizeKind(kind: unknown): DrillKind | null {
 
 function validateLesson(raw: any, mode: LessonMode, block: Block | undefined, known: Piece[], allowed: string[], previous: Progress, review = false): Lesson {
   const language = previous.settings.targetLanguage;
+  const definition = languageDefinition(language);
+  const latinScript = definition.script.toLowerCase().includes('latin');
   const p = raw?.pattern ?? {};
+
+  const pattern = {
+    ...phrase(p),
+    title: str(p.title),
+    rule: str(p.rule),
+    explanation: str(p.explanation),
+    examples: list(p.examples).map(phrase).filter((e) => e.target && usesOnlyKnown(e.target, allowed, language)).slice(0, 3),
+  };
+  const repeated = !review && previous.sessions.some((session) =>
+    (session.targetLanguage ?? language) === language
+    && (session.patternTitle === pattern.title || (session.patternTarget && session.patternTarget === pattern.target)),
+  );
+  const blockRoot = block?.target.replace(/~/g, '').split(/\s+/).find(Boolean);
+  const teachesBlock = mode === 'puzzle' || !blockRoot || pattern.target.includes(blockRoot);
+  if (!pattern.title || !pattern.target) throw new Error('Lesson validation failed: the pattern title and target-language phrase must both be present.');
+  if (repeated) throw new Error('Lesson validation failed: choose a genuinely new pattern that has not appeared in the learner’s lesson history.');
+  if (!teachesBlock) throw new Error(`Lesson validation failed: the pattern must include the requested new building block “${block?.target}”.`);
+  if (!usesOnlyKnown(pattern.target, allowed, language)) throw new Error('Lesson validation failed: use only the requested block and known vocabulary in the pattern.');
+
+  const sentenceMarkers = mode === 'puzzle'
+    ? [...pattern.target.replace(/~/g, '').split(/\s+/), ...list(raw?.combines).map(str)].filter(Boolean)
+    : [blockRoot].filter((value): value is string => Boolean(value));
+  const sentenceUsesTarget = (sentence: string) => sentenceMarkers.length === 0 || sentenceMarkers.some((marker) => sentence.includes(marker));
+
   const seen = new Set<DrillKind>();
   const drills: Drill[] = list(raw?.drills)
     .map((d: any): Drill | null => {
       const kind = normalizeKind(d?.kind);
       const answer = str(d?.answer);
-      if (!kind || !answer || seen.has(kind) || !usesOnlyKnown(answer, allowed, language)) return null;
+      if (!kind || !answer || seen.has(kind)) return null;
+      const sentence = str(d?.sentence);
+      const englishAnswer = kind === 'translate' || kind === 'listen';
+      if (englishAnswer) {
+        if (!sentence || sentence === answer) return null;
+        if (!usesOnlyKnown(sentence, allowed, language) || !sentenceUsesTarget(sentence)) return null;
+        if (!latinScript && (!hasTargetScript(sentence, language) || hasTargetScript(answer, language))) return null;
+        const plainEnglish = (text: string) => latinScript || !hasTargetScript(text, language);
+        seen.add(kind);
+        const prompt = str(d?.prompt) || (kind === 'translate' ? 'Translate the sentence into English.' : 'Listen and type the English meaning.');
+        return {
+          kind,
+          emoji: str(d?.emoji),
+          romanization: str(d?.romanization),
+          prompt,
+          hint: str(d?.hint),
+          choices: [],
+          answer,
+          alternatives: list(d?.alternatives).map(str).filter((option) => option && option !== answer && plainEnglish(option)),
+          explanation: str(d?.explanation),
+          sentence,
+        };
+      }
+      if (!usesOnlyKnown(answer, allowed, language)) return null;
       const needsChoices = kind === 'picture' || kind === 'choose';
       const choices = needsChoices
         ? [answer, ...list(d?.choices).map(str).filter((c) => c && c !== answer && usesOnlyKnown(c, allowed, language)).slice(0, 3)]
@@ -56,24 +105,10 @@ function validateLesson(raw: any, mode: LessonMode, block: Block | undefined, kn
     .filter((d): d is Drill => d !== null && d.prompt !== '')
     .sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind));
 
-  const pattern = {
-    ...phrase(p),
-    title: str(p.title),
-    rule: str(p.rule),
-    explanation: str(p.explanation),
-    examples: list(p.examples).map(phrase).filter((e) => e.target && usesOnlyKnown(e.target, allowed, language)).slice(0, 3),
-  };
-  const repeated = !review && previous.sessions.some((session) =>
-    (session.targetLanguage ?? language) === language
-    && (session.patternTitle === pattern.title || (session.patternTarget && session.patternTarget === pattern.target)),
-  );
-  const blockRoot = block?.target.replace(/~/g, '').split(/\s+/).find(Boolean);
-  const teachesBlock = mode === 'puzzle' || !blockRoot || pattern.target.includes(blockRoot);
-  if (!pattern.title || !pattern.target) throw new Error('Lesson validation failed: the pattern title and target-language phrase must both be present.');
-  if (repeated) throw new Error('Lesson validation failed: choose a genuinely new pattern that has not appeared in the learner’s lesson history.');
-  if (!teachesBlock) throw new Error(`Lesson validation failed: the pattern must include the requested new building block “${block?.target}”.`);
-  if (!usesOnlyKnown(pattern.target, allowed, language)) throw new Error('Lesson validation failed: use only the requested block and known vocabulary in the pattern.');
   if (drills.length < 4) throw new Error(`Lesson validation failed: at least four valid, distinct drills are required; only ${drills.length} passed validation.`);
+  if (!drills.some((d) => d.kind === 'translate') || !drills.some((d) => d.kind === 'listen')) {
+    throw new Error('Lesson validation failed: include both a "translate" drill and a "listen" drill with target-language sentences and English answers.');
+  }
 
   const seenWords = new Set<string>();
   const vocab: Vocab[] = list(raw?.vocab)

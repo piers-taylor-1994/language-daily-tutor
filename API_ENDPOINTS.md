@@ -16,7 +16,7 @@ Target-language text uses the neutral `target` field throughout request and resp
 { "repeatBlock": "먹자" }
 ```
 
-No fields are required for the next planned lesson. `repeatBlock` optionally regenerates a lesson for a previously learned block. Returns a `Lesson`: lesson mode, pattern, drills, vocabulary, and optional learning-unit context.
+No fields are required for the next planned lesson. `repeatBlock` optionally regenerates a lesson for a previously learned block. Returns a `Lesson`: lesson mode, pattern, drills, vocabulary, and optional learning-unit context. Drills include `picture`, `choose`, `build`, `typeHint`, `typeStrict`, optional `script`, and the final `translate` and `listen` drills. `translate`/`listen` keep the target-language sentence in `sentence`; their `answer` and `alternatives` are English translations.
 
 ### `POST /api/practice-set`
 
@@ -66,7 +66,7 @@ Judges the answers, saves the estimated level to settings, writes a tailored fir
 { "guess": "나 몰라", "answer": "몰라", "prompt": "Write this in Hangul" }
 ```
 
-Returns `{ "ok": boolean, "note": string, "answer": string }`. The active language and speech level are read from progress.
+Optional fields: `direction` (`"target"` by default, or `"english"` for translation drills) and `source` (the target-language sentence for English-translation checks). Returns `{ "ok": boolean, "note": string, "answer": string }`. The active language and speech level are read from progress.
 
 ### `POST /api/roleplay`
 

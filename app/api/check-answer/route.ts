@@ -11,6 +11,8 @@ export async function POST(request: Request) {
   const guess = str(body?.guess).slice(0, 300);
   const answer = str(body?.answer);
   const prompt = str(body?.prompt);
+  const direction = body?.direction === 'english' ? 'english' : 'target';
+  const source = str(body?.source);
   if (!guess || !answer || !prompt) return NextResponse.json({ error: 'guess, answer and prompt are required.' }, { status: 400 });
 
   try {
@@ -20,6 +22,8 @@ export async function POST(request: Request) {
       prompt,
       answer,
       guess,
+      direction,
+      source,
     }));
     return NextResponse.json({ ok: result.ok === true, note: str(result.note), answer: str(result.answer) || answer });
   } catch (error) {

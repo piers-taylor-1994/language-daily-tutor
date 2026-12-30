@@ -17,6 +17,15 @@ function wordExample(language: ReturnType<typeof useTargetLanguage>) {
   };
 }
 
+function sentenceExample(language: ReturnType<typeof useTargetLanguage>) {
+  const definition = languageDefinition(language);
+  const [target, ...english] = (definition.promptExamples.longSentence ?? definition.promptExamples.sentence).split('=');
+  return {
+    target: target.trim() || definition.greeting,
+    english: english.join('=').trim() || 'Example sentence',
+  };
+}
+
 export function PatchNotePreview({ preview }: { preview: PatchNotePreviewId }) {
   const language = useTargetLanguage();
   const word = wordExample(language);
@@ -284,6 +293,45 @@ export function PatchNotePreview({ preview }: { preview: PatchNotePreviewId }) {
               <p className="prompt">Write the {word.name} for &quot;{word.meaning}&quot;.</p>
               <div className="row">
                 <input className="grow" placeholder={`Type in ${word.name}`} disabled tabIndex={-1} />
+                <button className="primary" type="button" disabled>Check</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (preview === 'translation-drills') {
+    const sentence = sentenceExample(language);
+    const locale = languageLocale(language);
+    return (
+      <div className="patch-notes-preview">
+        <span className="patch-notes-preview-label">Preview · Translate &amp; listen</span>
+        <div className="patch-preview-frame" aria-hidden="true">
+          <div className="panel">
+            <div className="drill">
+              <p className="prompt">Translate the sentence into English.</p>
+              <div className="sentence-card">
+                <div className="target-big" lang={locale}>{sentence.target}</div>
+              </div>
+              <div className="row">
+                <input className="grow" placeholder="Type in English" disabled tabIndex={-1} />
+                <button className="primary" type="button" disabled>Check</button>
+              </div>
+            </div>
+          </div>
+          <div className="panel">
+            <div className="drill">
+              <p className="prompt">Listen and type the English meaning.</p>
+              <div className="listen-card">
+                <div className="row listen-actions">
+                  <button className="primary listen-play" type="button" disabled tabIndex={-1}>🔊 Play again</button>
+                  <button className="ghost" type="button" disabled tabIndex={-1}>Show subtitles</button>
+                </div>
+              </div>
+              <div className="row">
+                <input className="grow" placeholder="Type in English" disabled tabIndex={-1} />
                 <button className="primary" type="button" disabled>Check</button>
               </div>
             </div>

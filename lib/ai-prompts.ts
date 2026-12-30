@@ -43,8 +43,18 @@ export function learnerProfile(settings: Settings): string {
   return `Target language: ${language.name} (${language.nativeName}). Script: ${language.script}. Learner: ${level}. ${language.courseGuidance} ${speakingRegister(settings)}`;
 }
 
-export function checkAnswerPrompt(input: { settings: Settings; prompt: string; answer: string; guess: string }): string {
+export function checkAnswerPrompt(input: { settings: Settings; prompt: string; answer: string; guess: string; direction?: 'target' | 'english'; source?: string }): string {
   const language = definition(input.settings);
+  if (input.direction === 'english') {
+    return `You are a kind patient ${language.name} tutor checking a beginner's typed English translation.
+${learnerProfile(input.settings)}
+Task: ${input.prompt}
+${input.source ? `Target-language sentence: ${input.source}\n` : ''}Expected English meaning: ${input.answer}
+Learner's English answer: ${input.guess}
+
+Decide whether the learner's English answer communicates the same meaning as the target-language sentence. Judge meaning, not exact wording. Accept natural English paraphrases, contractions, and small spelling or punctuation mistakes. Reject answers that change the meaning, leave out important information, or repeat ${language.name} text instead of translating it. Return a short kind note; if useful, briefly explain a nuance difference without marking a valid alternative wrong.
+Return ONLY JSON: {"ok":true,"note":"","answer":""}`;
+  }
   return `You are a kind patient ${language.name} tutor checking a beginner's typed answer.
 ${learnerProfile(input.settings)}
 Prompt: ${input.prompt}
@@ -186,8 +196,13 @@ export function lessonPrompt(input: {
   const scriptDrill = language.requiresRomanization
     ? `6. kind "script": "romanization" = the answer's ${language.romanization}. "prompt": "${language.writingPrompt}". "answer" is the ${language.name} text in ${language.characters}.`
     : '';
-  const drillCount = language.requiresRomanization ? 'SIX' : 'FIVE';
-  const drillKinds = language.requiresRomanization ? 'picture|choose|build|typeHint|typeStrict|script' : 'picture|choose|build|typeHint|typeStrict';
+  const translateNumber = language.requiresRomanization ? 7 : 6;
+  const listenNumber = translateNumber + 1;
+  const drillCount = language.requiresRomanization ? 'EIGHT' : 'SEVEN';
+  const drillKinds = language.requiresRomanization ? 'picture|choose|build|typeHint|typeStrict|script|translate|listen' : 'picture|choose|build|typeHint|typeStrict|translate|listen';
+  const sentenceSubject = mode === 'puzzle' ? 'the lesson’s sentence pattern' : `the new block "${block?.target ?? ''}"`;
+  const englishDrill = (number: number, kind: 'translate' | 'listen', extra: string) =>
+    `${number}. kind "${kind}": "sentence" is a short, natural ${language.name} sentence in ${language.characters} that clearly uses ${sentenceSubject} and ONLY the allowed words. ${extra} "prompt": "${kind === 'translate' ? 'Translate the sentence into English.' : 'Listen and type the English meaning.'}" "answer" is its natural English translation in plain English with no ${language.name} characters or ${language.romanization}; "alternatives": other acceptable English translations; "choices": []; "hint": ""; "emoji": ""; "romanization": "".`;
   const buildAnswerFormat = language.wordSpacing === 'none'
     ? `the ${language.name} sentence with spaces ONLY between the word tiles (the app joins tiles without spaces)`
     : `the ${language.name} sentence with natural spacing`;
@@ -240,22 +255,25 @@ ${drillCount} DRILLS, in exactly this order, easiest first. Each is one "level" 
 4. kind "typeHint": "prompt" is a short English sentence. "hint": a useful word or form and its meaning, e.g. "${ruleExample}".
 5. kind "typeStrict": "prompt" is a different short English phrase. "hint": "" (no hint).
 ${scriptDrill}
+${englishDrill(translateNumber, 'translate', 'The learner sees this sentence and types its English meaning.')}
+${englishDrill(listenNumber, 'listen', 'The learner hears this sentence with no subtitles and types its English meaning. Make this sentence DIFFERENT from the translate drill sentence.')}
 
 RULES FOR ALL DRILLS
-- Every drill MUST include a non-empty "answer" with the correct ${language.name}, including "choose" and "picture" drills (the correct option goes in "answer" as well as in "choices").
+- Every drill except "translate" and "listen" MUST include a non-empty "answer" with the correct ${language.name}, including "choose" and "picture" drills (the correct option goes in "answer" as well as in "choices").
+- For "translate" and "listen": the target-language sentence goes in "sentence", while "answer" and every entry in "alternatives" are plain English translations only. Both sentences must be short, natural, unambiguous, and different from each other and from the pattern sentence.
 - "explanation": one short English sentence showing why the answer is right, built from the rule (e.g. "${constructExample}."). Never refer to what the learner typed or chose, because it is shown whether they were right or wrong.
 - ${writingRule(language)}
 - ${spacingRule(language)}
 - Keep answers short. Use ONLY the new block, known building blocks, and known words above. If a sentence would need a word the learner does not know, write a different sentence that avoids it.
-- "alternatives": other correct ${language.name} answers; otherwise [].
+- "alternatives": other correct ${language.name} answers; otherwise []. For "translate" and "listen", list other correct English translations.
 
 VOCAB FOR BONUS GAMES: 5 basic, everyday words that fit this lesson's theme (not the pattern itself). Each needs one clear emoji, so the picture games work. Use the always-allowed basic list where you can.
 
-Return ONLY JSON: {"pattern":{"title":"short English name","target":"the form as a short phrase","english":"its meaning","romanization":"","emoji":"","mnemonic":"","rule":"","explanation":"","examples":[{"target":"","english":""}]},"combines":["known block target text, puzzles only"],"drills":[{"kind":"${drillKinds}","emoji":"","romanization":"","prompt":"","hint":"","choices":[],"answer":"","alternatives":[],"explanation":""}],"vocab":[{"target":"","english":"","romanization":"","emoji":""}]}`;
+Return ONLY JSON: {"pattern":{"title":"short English name","target":"the form as a short phrase","english":"its meaning","romanization":"","emoji":"","mnemonic":"","rule":"","explanation":"","examples":[{"target":"","english":""}]},"combines":["known block target text, puzzles only"],"drills":[{"kind":"${drillKinds}","emoji":"","romanization":"","prompt":"","hint":"","choices":[],"answer":"","alternatives":[],"explanation":"","sentence":""}],"vocab":[{"target":"","english":"","romanization":"","emoji":""}]}`;
 }
 
 export function lessonRetryPrompt(prompt: string, validationIssue: string): string {
-  return `${prompt}\n\nYour previous draft failed validation: ${validationIssue}\nRegenerate the complete lesson. This is a new attempt, not a request to repeat or lightly reword your previous draft. For a repeated-pattern error, choose a DIFFERENT target-language phrase and a DIFFERENT English title from every pattern listed in the history above. Check this carefully before returning. Return every requested drill, each with a different kind, valid non-empty prompts and answers, four choices for each picture/choose drill, and at least two word tiles in the build answer, separated by spaces even when the language does not use spaces between words. Directly correct the reported issue, ensure the requested target-language building block appears in the pattern, and ensure every required drill is valid.`;
+  return `${prompt}\n\nYour previous draft failed validation: ${validationIssue}\nRegenerate the complete lesson. This is a new attempt, not a request to repeat or lightly reword your previous draft. For a repeated-pattern error, choose a DIFFERENT target-language phrase and a DIFFERENT English title from every pattern listed in the history above. Check this carefully before returning. Return every requested drill, each with a different kind, valid non-empty prompts and answers, four choices for each picture/choose drill, and at least two word tiles in the build answer, separated by spaces even when the language does not use spaces between words. Include both the "translate" and "listen" drills with distinct target-language "sentence" values using the taught block or pattern and plain English "answer" translations. Directly correct the reported issue, ensure the requested target-language building block appears in the pattern, and ensure every required drill is valid.`;
 }
 
 export const PLACEMENT_QUESTION_COUNT = 12;
