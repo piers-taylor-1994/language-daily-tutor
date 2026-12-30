@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CheckpointSettingsContent } from '@/components/CheckpointPicker';
-import { Controls } from '@/components/Controls';
+import { CheckpointSettingsContent } from '@/components/CheckpointSettings';
+import { SettingsMenu } from '@/components/SettingsMenu';
 import { DrillView } from '@/components/DrillView';
 import { SpeakButton } from '@/components/Speak';
 import { DEFAULT_CHECKPOINT_EVERY } from '@/lib/checkpoint';
@@ -76,7 +76,7 @@ export default function CheckpointPreviewPage() {
           </p>
         </div>
         <div className="top-actions">
-          <Controls />
+          <SettingsMenu />
           <button type="button" className="ghost" onClick={() => router.push('/')}>Back to app</button>
         </div>
       </header>
@@ -84,7 +84,7 @@ export default function CheckpointPreviewPage() {
       <div className="checkpoint-preview-grid">
         <section className="checkpoint-preview-section">
           <h2>Frequency setting</h2>
-          <p className="muted small">The 🎯 toolbar button opens this setting beside Voice.</p>
+          <p className="muted small">Open the ⚙️ Settings menu and choose Checkpoints.</p>
           <div className="panel">
             <CheckpointSettingsContent
               interval={interval}
@@ -94,9 +94,7 @@ export default function CheckpointPreviewPage() {
             />
             <div className="patch-preview-toolbar" aria-hidden="true">
               <button type="button" className="icon-btn" tabIndex={-1}>✨</button>
-              <button type="button" className="icon-btn" tabIndex={-1}>🔊</button>
-              <button type="button" className="icon-btn" tabIndex={-1}>🎯</button>
-              <button type="button" className="icon-btn" tabIndex={-1}>🔔</button>
+              <button type="button" className="icon-btn" tabIndex={-1}>⚙️</button>
             </div>
           </div>
         </section>

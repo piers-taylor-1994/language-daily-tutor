@@ -122,7 +122,7 @@ export function HelpChat() {
             <form className="row" onSubmit={(e) => { e.preventDefault(); ask(); }}>
               <textarea
                 className="grow"
-                rows={2}
+                rows={1}
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
                 onKeyDown={(e) => {

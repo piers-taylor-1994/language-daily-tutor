@@ -60,7 +60,7 @@ Normal flow is Home → Warm-up/review (skipped if no cards are due) → Lesson 
 ## Checkpoints
 
 - Checkpoints are separate from normal sessions: when due and at least 10 distinct saved words/phrases exist, Home replaces the usual today's practice hero with the checkpoint reminder, and `app/page.tsx` uses a `checkpoint` view that hides the normal session stepper. Skipping snoozes the prompt, which brings the usual today's practice hero back. When fewer than 10 distinct words are saved, a waiting reminder appears above the usual hero.
-- Cadence: `settings.checkpointEvery` defaults to 3 completed normal lessons (1–10, adjusted from the 🎯 **Checkpoints** modal beside Voice in the toolbar). Only normal `finish-session` flows count; repeat practice, set practice, and checkpoints do not. Existing progress files without checkpoint fields are migrated as due immediately when `setupComplete` is not false. `checkpointDue` stays latched until completion.
+- Cadence: `settings.checkpointEvery` defaults to 3 completed normal lessons (1–10, adjusted from the **Checkpoints** tab in the ⚙️ **Settings** menu). Only normal `finish-session` flows count; repeat practice, set practice, and checkpoints do not. Existing progress files without checkpoint fields are migrated as due immediately when `setupComplete` is not false. `checkpointDue` stays latched until completion.
 - `lib/checkpoint.ts` builds 10 baseline `typeStrict` drills from distinct saved deck cards with no hints, choices, or romanization. It prioritizes `checkpointRetests` (up to 4), avoids `checkpointRecent` where possible, and falls back to other saved cards. Answers are checked client-side and correctness is withheld until the end.
 - Missed answers can trigger up to 4 follow-up probes from untested cards in the same lesson batch, linked by `DeckCard.sessionId`/`SessionRecord.id` with an `addedOn` date fallback for legacy cards. Repeated misses prioritize a batch, no target repeats, and a correct probe cancels one baseline miss as evidence. Results separate the baseline `/10` from the follow-up score and list weak batches with at least 2 misses.
 - Completing updates `checkpointRecent`/`checkpointRetests` (correct answers clear retests), resets the cadence, clears any snooze, and records streak activity. Checkpoints award no XP, add no cards, and do not change SRS scheduling. Optional catch-up practice drills all missed items through `SetPracticePhase` with a prebuilt `initialSet`, bypassing the 6-item practice-set limit; catch-up is also XP-free and does not change SRS.
@@ -76,11 +76,17 @@ Normal flow is Home → Warm-up/review (skipped if no cards are due) → Lesson 
 - `/api/roleplay` cleans target text and retries malformed replies once. It normalizes `feedback.mood` to the five allowed mood values, falling back to `neutral` when missing or invalid. Roleplay prompts define target-only fields and require `reply.english` to be a full English translation with no target characters, pinyin, or gloss pairs. Mandarin `courseGuidance` only allows pinyin in explicitly romanized fields.
 - `lib/validate.ts` has shared sanitizers. Keep server-side OpenAI calls and filesystem persistence out of client components.
 
+## Toolbar and settings
+
+- The header top-right has the ✨ AI help button (`components/HelpChat.tsx`), the ⚙️ settings button (`components/SettingsMenu.tsx`), and, during a session, Leave (or Back from pathway review).
+- Settings opens a modal with vertical tabs: Voice, Checkpoints, and Appearance. Voice and Checkpoints only appear after setup is complete; Appearance (dark mode and sound effects) is always available. Tabs support arrow-key/Home/End navigation and preserve the last-used section while the page stays open. Escape, backdrop click, ✕, and Done close it.
+- Settings save immediately through the existing `/api/progress` `settings` action; theme and sound use `lib/theme.ts` and `lib/sfx.ts`.
+
 ## Audio and speech
 
 - Speech input uses browser Web Speech recognition where supported (best in Chrome/Edge), using the mapping locale.
 - Speech playback uses the browser-native `speechSynthesis` API for all calls (clicked speaker buttons and autoplay), preferring a voice matching the mapping locale. Playback accepts optional start/end callbacks used by roleplay sprites to track actual utterance state. There is no AI/API TTS request or audio cache. The lesson `listen` drill autoplays its sentence on mount, offers unlimited replay, and shows browser speech errors/status.
-- A **Voice** button in the top toolbar (next to AI) opens a modal listing only the browser’s actual installed voices for the active language (with inferred male/female labels where possible). Selecting a voice immediately previews it with the language greeting; the chosen voice URI is saved as `settings.speechVoice` in that language’s progress and used for playback. Empty means automatic. The modal also has a **Speed** slider (0.5×–1.5× in 0.05 steps, default 0.9×); releasing it previews the greeting at the new rate and saves `settings.speechRate`. `speech.ts` holds the preferred voice and rate for the current session; spoken replies and roleplay use both.
+- The **Voice** tab in the ⚙️ Settings menu lists only the browser’s actual installed voices for the active language (with inferred male/female labels where possible). Selecting a voice immediately previews it with the language greeting; the chosen voice URI is saved as `settings.speechVoice` in that language’s progress and used for playback. Empty means automatic. The tab also has a **Speed** slider (0.5×–1.5× in 0.05 steps, default 0.9×); releasing it previews the greeting at the new rate and saves `settings.speechRate`. `speech.ts` holds the preferred voice and rate for the current session; spoken replies and roleplay use both.
 - If browser voices fail to load or speak, the speaker button reports the error.
 
 ## Progress and persistence
@@ -95,7 +101,7 @@ Normal flow is Home → Warm-up/review (skipped if no cards are due) → Lesson 
 
 ## Patch notes
 
-- `lib/patch-notes.ts` holds the release history oldest to newest (latest is currently `v2.6.0`) and user-facing change sections. Update it with each release. A section may set `preview` to one of the current preview ids (`practice-set`, `challenge-mode`, `speech-playback`, `voice-picker`, `speech-speed`, `next-pathways`, `patch-notes-preview`, `roleplay-sprite`, `roleplay-moods`, `app-icon-buttons`, `checkpoints`, `translation-drills`); `components/PatchNotePreview.tsx` renders those previews with real app markup/CSS so visual changes can be shown inside the patch note.
+- `lib/patch-notes.ts` holds the release history oldest to newest (latest is currently `v2.7.0`) and user-facing change sections. Update it with each release. A section may set `preview` to one of the current preview ids (`practice-set`, `challenge-mode`, `speech-playback`, `voice-picker`, `speech-speed`, `next-pathways`, `patch-notes-preview`, `roleplay-sprite`, `roleplay-moods`, `app-icon-buttons`, `checkpoints`, `translation-drills`, `settings-menu`); `components/PatchNotePreview.tsx` renders those previews with real app markup/CSS so visual changes can be shown inside the patch note.
 - On load, `components/PatchNotesModal.tsx` calls `GET /api/patch-notes` and shows a dismissible modal listing every release the learner has not seen yet (so multiple missed releases all appear). Dismissing it calls `POST /api/patch-notes` with the shown versions, which merges them into `seenVersions` in `data/patch-notes.json`; legacy `seenVersion` records are migrated automatically.
 
 ## API map
@@ -121,23 +127,25 @@ Routes live in `app/api/` and are catalogued with request/response shapes in `AP
 
 - `app/page.tsx`: top-level state, session routing, and completed-route pathway flow.
 - `app/globals.css`: theme variables and app styling.
-- `components/`: Home, setup, placement, learning path, lesson, review, roleplay, summary, word/phrase-set practice, checkpoints, library, games, help, speech controls, and the toolbar voice/checkpoint pickers.
+- `components/`: Home, setup, placement, learning path, lesson, review, roleplay, summary, word/phrase-set practice, checkpoints, library, games, help, speech controls, and the toolbar settings menu.
 - `components/DrillView.tsx`: shared drill renderer used by lessons and word/phrase-set practice, including sentence translation and listen/replay/subtitles UI for `translate`/`listen` drills.
 - `components/RoleplaySprite.tsx`: language-mapped pixel sprite with shared mood expressions and approximate mouth/idle animation for spoken roleplay replies.
 - `lib/roleplay-sprite.ts`: shared roleplay mood definitions, normalization/validation, expression data, and fixed-width Unicode sprite-art builder used by `/sprite` and live roleplay.
 - `components/SetPracticePhase.tsx`: word/phrase-set practice rounds and the repeat-until-first-try loop; accepts an optional prebuilt `initialSet` for checkpoint catch-up.
 - `components/CheckpointPhase.tsx`: checkpoint quiz, follow-up probes, results, and catch-up handoff.
-- `components/CheckpointPicker.tsx`: toolbar 🎯 button/modal for `checkpointEvery` cadence.
+- `components/CheckpointSettings.tsx`: checkpoint frequency/status content and saving panel used by Settings.
 - `lib/checkpoint.ts`: checkpoint selection, batch linking, follow-up probes, weak-batch summaries, skip/cadence helpers.
 - `components/PatchNotesModal.tsx`: dismissible patch-notes modal.
 - `components/PatchNotePreview.tsx`: preview renderer for visual changes in patch notes.
-- `components/VoicePicker.tsx`: toolbar voice and speed button, modal picker, speed slider, and greeting preview.
+- `components/VoiceSettings.tsx`: voice and speed content with installed-voice list, speed slider, and greeting preview used by Settings.
+- `components/SettingsMenu.tsx`: toolbar cog button and modal with vertical Voice, Checkpoints, and Appearance tabs.
 - `components/NextPathways.tsx`: shared end-of-route completion screen and pathway grid used by Home and `/test-pathway`.
 - `components/PathwayCard.tsx`: pathway card with theme, unit route track, example lessons, and all-lessons disclosure.
 - `app/icon.svg`: pixel-art roleplay sprite favicon, served automatically as the browser app icon.
 - `app/test-pathway/page.tsx`: AI-generated, read-only preview harness for the next-pathways screen.
 - `app/preview/checkpoints/page.tsx`: read-only preview of checkpoint settings, Home prompt, question, and results UI.
 - `app/preview/translation-drills/page.tsx`: read-only preview of the read-and-translate and listen-and-translate lesson levels, including play/subtitles controls; waits for saved voice/rate settings before rendering drill audio.
+- `app/preview/settings-menu/page.tsx`: read-only preview of the cog settings menu that groups voice, checkpoints, and appearance behind vertical tabs, with AI help as its own button to the left of the cog.
 - `app/sprite/page.tsx`: interactive Unicode text-art preview at `/sprite`, using browser speech playback and selectable short/long active-language samples plus English glosses to compare the shared roleplay AI moods (`happy`, `sad`, `angry`, `confused`, `neutral`) in centered, roleplay-style reply rows.
 - `lib/pathway-generation.ts`: shared personalized pathway generation and validation for production and preview APIs.
 - `lib/patch-notes.ts`: release history, notes/section preview ids, and seen-version persistence (`data/patch-notes.json`).

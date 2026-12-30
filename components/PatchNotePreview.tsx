@@ -341,6 +341,54 @@ export function PatchNotePreview({ preview }: { preview: PatchNotePreviewId }) {
     );
   }
 
+  if (preview === 'settings-menu') {
+    return (
+      <div className="patch-notes-preview">
+        <span className="patch-notes-preview-label">Preview · Toolbar &amp; settings</span>
+        <div className="patch-preview-frame patch-preview-settings" aria-hidden="true">
+          <div className="patch-preview-toolbar">
+            <button type="button" className="icon-btn" tabIndex={-1}>✨</button>
+            <button type="button" className="icon-btn" tabIndex={-1}>⚙️</button>
+          </div>
+          <div className="settings-modal-body">
+            <div className="settings-tabs" role="presentation">
+              <button type="button" className="settings-tab" tabIndex={-1}>
+                <span className="settings-tab-icon">🔊</span>
+                <span>Voice</span>
+              </button>
+              <button type="button" className="settings-tab" tabIndex={-1}>
+                <span className="settings-tab-icon">🎯</span>
+                <span>Checkpoints</span>
+              </button>
+              <button type="button" className="settings-tab" aria-selected="true" tabIndex={-1}>
+                <span className="settings-tab-icon">🎨</span>
+                <span>Appearance</span>
+              </button>
+            </div>
+            <div className="settings-panel">
+              <div className="settings-pref-list">
+                <label className="switch-row">
+                  <input type="checkbox" defaultChecked tabIndex={-1} />
+                  <span>
+                    <strong>Dark mode</strong>
+                    <span className="muted small"> Use the darker palette for lessons and menus.</span>
+                  </span>
+                </label>
+                <label className="switch-row">
+                  <input type="checkbox" defaultChecked tabIndex={-1} />
+                  <span>
+                    <strong>Sound effects</strong>
+                    <span className="muted small"> Play chimes and effects during lessons.</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (preview === 'roleplay-moods') {
     return (
       <div className="patch-notes-preview">

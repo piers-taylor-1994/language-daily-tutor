@@ -1,7 +1,7 @@
 import { promises as fs } from 'fs';
 import path from 'path';
 
-export type PatchNotePreviewId = 'practice-set' | 'challenge-mode' | 'speech-playback' | 'voice-picker' | 'speech-speed' | 'next-pathways' | 'patch-notes-preview' | 'roleplay-sprite' | 'roleplay-moods' | 'app-icon-buttons' | 'checkpoints' | 'translation-drills';
+export type PatchNotePreviewId = 'practice-set' | 'challenge-mode' | 'speech-playback' | 'voice-picker' | 'speech-speed' | 'next-pathways' | 'patch-notes-preview' | 'roleplay-sprite' | 'roleplay-moods' | 'app-icon-buttons' | 'checkpoints' | 'translation-drills' | 'settings-menu';
 
 export type PatchNoteSection = {
   heading: string;
@@ -248,6 +248,21 @@ export const PATCH_RELEASES: PatchNoteRelease[] = [
           'Both levels use the same kind tutor checking as typed answers, so natural English translations are accepted.',
         ],
         preview: 'translation-drills',
+      },
+    ],
+  },
+  {
+    version: 'v2.7.0',
+    title: 'A tidier toolbar with one settings menu.',
+    sections: [
+      {
+        heading: 'New: settings menu',
+        items: [
+          'There is now a single ⚙️ settings button that stores all your preferences.',
+          'Voice, checkpoints, theme, and sound now live inside Settings, organized behind vertical tabs.',
+          'Settings opens to the last section you used, with keyboard-friendly tab navigation and the usual Escape or backdrop close.',
+        ],
+        preview: 'settings-menu',
       },
     ],
   },

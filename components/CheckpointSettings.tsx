@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { post } from '@/lib/api';
 import {
   checkpointStatus,
@@ -54,29 +54,19 @@ function statusText(progress: Progress) {
   return `Next checkpoint after ${status.lessonsUntilDue} more lesson${status.lessonsUntilDue === 1 ? '' : 's'}.`;
 }
 
-export function CheckpointPicker({ progress, onProgressChange }: { progress: Progress; onProgressChange: (progress: Progress) => void }) {
-  const [open, setOpen] = useState(false);
+type PanelProps = {
+  progress: Progress;
+  onProgressChange: (progress: Progress) => void;
+  inputId?: string;
+};
+
+export function CheckpointSettingsPanel({ progress, onProgressChange, inputId = 'checkpoint-every' }: PanelProps) {
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState<number | null>(null);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
-
   const saved = normalizeCheckpointEvery(progress.settings.checkpointEvery || DEFAULT_CHECKPOINT_EVERY);
   const interval = draft ?? saved;
-
-  function close() {
-    setOpen(false);
-    setError('');
-    setDraft(null);
-  }
 
   async function change(next: number) {
     if (saving) return;
@@ -102,30 +92,14 @@ export function CheckpointPicker({ progress, onProgressChange }: { progress: Pro
 
   return (
     <>
-      <button className="icon-btn" onClick={() => setOpen(true)} aria-label="Checkpoint settings" title="Checkpoint settings">🎯</button>
-      {open && (
-        <div className="modal-backdrop" onClick={close}>
-          <div className="modal checkpoint-modal" role="dialog" aria-modal="true" aria-labelledby="checkpoint-modal-title" onClick={(e) => e.stopPropagation()}>
-            <div className="panel-head">
-              <div>
-                <h2 id="checkpoint-modal-title">Checkpoints</h2>
-                <p className="muted small">Quick hard-recall checks from your saved words and phrases.</p>
-              </div>
-              <button className="icon-btn" onClick={close} aria-label="Close checkpoint settings" title="Close">✕</button>
-            </div>
-            <CheckpointSettingsContent
-              interval={interval}
-              statusText={statusText(progress)}
-              onChange={(next) => void change(next)}
-              disabled={saving}
-            />
-            {error && <p className="error small" role="alert">{error}</p>}
-            <div className="patch-notes-footer">
-              <button className="primary" onClick={close}>Done</button>
-            </div>
-          </div>
-        </div>
-      )}
+      <CheckpointSettingsContent
+        interval={interval}
+        statusText={statusText(progress)}
+        onChange={(next) => void change(next)}
+        disabled={saving}
+        inputId={inputId}
+      />
+      {error && <p className="error small" role="alert">{error}</p>}
     </>
   );
 }

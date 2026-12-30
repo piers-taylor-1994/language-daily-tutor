@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Controls } from '@/components/Controls';
+import { SettingsMenu } from '@/components/SettingsMenu';
 import { NextPathways } from '@/components/NextPathways';
 import { Waiting } from '@/components/Waiting';
 import { post } from '@/lib/api';
@@ -50,7 +50,7 @@ export default function TestPathwayPage() {
           </p>
         </div>
         <div className="top-actions">
-          <Controls />
+          <SettingsMenu />
           <button type="button" className="ghost" onClick={() => router.push('/')}>Back to app</button>
         </div>
       </header>

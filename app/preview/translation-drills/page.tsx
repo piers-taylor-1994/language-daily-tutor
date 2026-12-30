@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Controls } from '@/components/Controls';
+import { SettingsMenu } from '@/components/SettingsMenu';
 import { DrillView } from '@/components/DrillView';
 import { languageDefinition } from '@/lib/languages';
 import { useSavedSpeechSettings } from '@/lib/use-saved-speech';
@@ -67,7 +67,7 @@ export default function TranslationDrillsPreviewPage() {
           </p>
         </div>
         <div className="top-actions">
-          <Controls />
+          <SettingsMenu />
           <button type="button" className="ghost" onClick={() => router.push('/')}>Back to app</button>
         </div>
       </header>

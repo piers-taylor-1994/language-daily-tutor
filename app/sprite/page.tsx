@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Controls } from '@/components/Controls';
+import { SettingsMenu } from '@/components/SettingsMenu';
 import { languageDefinition, languageLocale, languageName } from '@/lib/languages';
 import { buildRoleplaySpriteArt, ROLEPLAY_EXPRESSIONS, ROLEPLAY_MOODS } from '@/lib/roleplay-sprite';
 import { useTargetLanguage } from '@/lib/use-target-language';
@@ -81,7 +81,7 @@ export default function SpritePage() {
           <p className="muted small">Preview the happy, sad, angry, confused, and neutral expressions the roleplay AI can return, reading the same sample aloud in {languageName(language)}.</p>
         </div>
         <div className="top-actions">
-          <Controls />
+          <SettingsMenu />
           <button type="button" className="ghost" onClick={() => router.push('/')}>Back to app</button>
         </div>
       </header>

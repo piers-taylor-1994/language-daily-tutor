@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { CheckpointPhase } from '@/components/CheckpointPhase';
-import { Controls } from '@/components/Controls';
 import { HelpChat } from '@/components/HelpChat';
 import { Home } from '@/components/Home';
 import { LessonPhase } from '@/components/LessonPhase';
@@ -12,6 +11,7 @@ import { PlacementPhase } from '@/components/PlacementPhase';
 import { ReviewPhase } from '@/components/ReviewPhase';
 import { RoleplayPhase } from '@/components/RoleplayPhase';
 import { SetPracticePhase } from '@/components/SetPracticePhase';
+import { SettingsMenu } from '@/components/SettingsMenu';
 import { SummaryPhase } from '@/components/SummaryPhase';
 import { Setup } from '@/components/Setup';
 import { api, post } from '@/lib/api';
@@ -263,7 +263,7 @@ export default function Page() {
         </div>
         <div className="top-actions">
           <HelpChat />
-          <Controls progress={progress} onProgressChange={setProgress} />
+          <SettingsMenu progress={progress} onProgressChange={setProgress} />
           {inSession && <button type="button" className="ghost" onClick={view === 'pathways' ? () => setView('home') : finish}>{view === 'pathways' ? 'Back' : 'Leave'}</button>}
         </div>
       </header>
