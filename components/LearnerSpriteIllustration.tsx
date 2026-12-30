@@ -2,17 +2,17 @@ import { useId } from 'react';
 import {
   LEARNER_HAIR_COLOR_OPTIONS,
   LEARNER_SKIN_OPTIONS,
-  type LearnerSpriteAppearance,
-} from '@/lib/learner-sprite-preview';
+  type LearnerSpriteArtAppearance,
+} from '@/lib/user-sprite';
 
 const INK = '#263447';
 
-function HairBack({ hair, color }: { hair: LearnerSpriteAppearance['hair']; color: string }) {
+function HairBack({ hair, color }: { hair: LearnerSpriteArtAppearance['hair']; color: string }) {
   if (hair !== 'long') return null;
   return <path d="M28 72C21 43 37 21 64 21s43 22 36 51l-2 34q-9 7-13-4l-2-35H45l-2 35q-5 11-13 4z" fill={color} stroke={INK} strokeWidth="3" strokeLinejoin="round" />;
 }
 
-function HairShape({ hair, color }: { hair: LearnerSpriteAppearance['hair']; color: string }) {
+function HairShape({ hair, color }: { hair: LearnerSpriteArtAppearance['hair']; color: string }) {
   const common = { fill: color, stroke: INK, strokeWidth: 3, strokeLinejoin: 'round' as const };
 
   if (hair === 'long') {
@@ -40,7 +40,7 @@ function HairShape({ hair, color }: { hair: LearnerSpriteAppearance['hair']; col
 }
 
 function Headwear({ type, accent }: {
-  type: LearnerSpriteAppearance['headwear'];
+  type: LearnerSpriteArtAppearance['headwear'];
   accent: string;
 }) {
   if (type === 'none') return null;
@@ -74,7 +74,7 @@ function Headwear({ type, accent }: {
   }
 }
 
-function Eye({ kind, x }: { kind: LearnerSpriteAppearance['eyes']; x: number }) {
+function Eye({ kind, x }: { kind: LearnerSpriteArtAppearance['eyes']; x: number }) {
   if (kind === 'smiling') return <path d={`M${x - 5} 68q5 6 10 0`} fill="none" stroke={INK} strokeWidth="3.5" strokeLinecap="round" />;
   if (kind === 'dot') return <circle cx={x} cy="68" r="2.5" fill={INK} />;
   if (kind === 'sparkle') return <path d={`M${x} 61l2 5 5 2-5 2-2 5-2-5-5-2 5-2z`} fill="#fff" stroke={INK} strokeWidth="1.8" strokeLinejoin="round" />;
@@ -82,8 +82,8 @@ function Eye({ kind, x }: { kind: LearnerSpriteAppearance['eyes']; x: number }) 
 }
 
 function Ears({ size, piercing, skin }: {
-  size: LearnerSpriteAppearance['earSize'];
-  piercing: LearnerSpriteAppearance['earPiercing'];
+  size: LearnerSpriteArtAppearance['earSize'];
+  piercing: LearnerSpriteArtAppearance['earPiercing'];
   skin: string;
 }) {
   const geometry = size === 'small'
@@ -101,8 +101,8 @@ function Ears({ size, piercing, skin }: {
 }
 
 function Eyebrows({ thickness, expression, skin }: {
-  thickness: LearnerSpriteAppearance['eyebrows'];
-  expression: LearnerSpriteAppearance['expression'];
+  thickness: LearnerSpriteArtAppearance['eyebrows'];
+  expression: LearnerSpriteArtAppearance['expression'];
   skin: string;
 }) {
   const strokeWidth = thickness === 'thin' ? 2 : thickness === 'thick' ? 5 : 3.2;
@@ -123,13 +123,13 @@ function Eyebrows({ thickness, expression, skin }: {
   </g>;
 }
 
-function Nose({ type }: { type: LearnerSpriteAppearance['nose'] }) {
+function Nose({ type }: { type: LearnerSpriteArtAppearance['nose'] }) {
   if (type === 'large') return <path d="M64 69q-2 9-6 15 6 5 13 0" fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />;
   if (type === 'pointed') return <path d="M64 69l-3 14 8-1" fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />;
   return <path d="M64 72l-2 8q2 2 5 0" fill="none" stroke={INK} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />;
 }
 
-function Eyewear({ type }: { type: LearnerSpriteAppearance['eyewear'] }) {
+function Eyewear({ type }: { type: LearnerSpriteArtAppearance['eyewear'] }) {
   if (type === 'none') return null;
   if (type === 'sunglasses') return <><path d="M37 62h22l-2 12q-2 5-10 4-8-1-9-8zM69 62h22l-1 8q-1 7-9 8-8 1-10-4z" fill={INK} stroke={INK} strokeWidth="3" /><path d="M59 65q5-4 10 0" fill="none" stroke={INK} strokeWidth="3" /></>;
   const round = type === 'round';
@@ -144,7 +144,7 @@ export function LearnerSpriteIllustration({
   appearance,
   mouthFrame = 0,
 }: {
-  appearance: LearnerSpriteAppearance;
+  appearance: LearnerSpriteArtAppearance;
   mouthFrame?: number;
 }) {
   const clipId = `learner-face-clip-${useId().replaceAll(':', '')}`;

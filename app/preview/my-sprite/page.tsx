@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { LearnerSpriteIllustration } from '@/components/LearnerSpriteIllustration';
+import { LearnerSprite } from '@/components/LearnerSprite';
 import { RoleplaySprite } from '@/components/RoleplaySprite';
 import { SettingsMenu } from '@/components/SettingsMenu';
 import { api } from '@/lib/api';
@@ -52,48 +52,6 @@ function parseMappingSample(value: string | undefined, fallback: SpriteSample): 
   };
 }
 
-function LearnerSpriteView({
-  appearance,
-  speaking,
-  large = false,
-}: {
-  appearance: LearnerSpriteAppearance;
-  speaking: boolean;
-  large?: boolean;
-}) {
-  const [frame, setFrame] = useState(0);
-  const [reducedMotion, setReducedMotion] = useState(false);
-
-  useEffect(() => {
-    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setReducedMotion(preference.matches);
-    update();
-    preference.addEventListener('change', update);
-    return () => preference.removeEventListener('change', update);
-  }, []);
-
-  useEffect(() => {
-    if (!speaking || reducedMotion) {
-      setFrame(0);
-      return;
-    }
-    const timer = window.setInterval(() => setFrame((current) => (current + 1) % 3), 130);
-    return () => window.clearInterval(timer);
-  }, [speaking, reducedMotion]);
-
-  return (
-    <div
-      className={`roleplay-sprite learner-sprite learner-accent-${appearance.accent}${large ? ' learner-sprite-large' : ''}${speaking ? ' is-speaking' : ''}`}
-      aria-hidden="true"
-    >
-      <LearnerSpriteIllustration
-        appearance={appearance}
-        mouthFrame={speaking ? (reducedMotion ? 1 : frame) : 0}
-      />
-    </div>
-  );
-}
-
 function VisualOptionGroup<T extends string>({
   title,
   options,
@@ -130,7 +88,7 @@ function VisualOptionGroup<T extends string>({
               disabled={Boolean(lockText)}
               onClick={() => onChange(option.id)}
             >
-              <LearnerSpriteView appearance={previewAppearance(option.id)} speaking={false} />
+              <LearnerSprite appearance={previewAppearance(option.id)} speaking={false} />
               <span className="learner-visual-option-label">
                 <span className="learner-visual-option-name">
                   {option.label}
@@ -403,7 +361,7 @@ export default function MySpritePreviewPage() {
         </div>
 
         <div className="learner-sprite-stage">
-          <LearnerSpriteView appearance={appearance} speaking={learnerSpeaking} large />
+          <LearnerSprite appearance={appearance} speaking={learnerSpeaking} large />
           <div className="learner-sprite-stage-copy">
             <strong className="muted small">{learnerSpeaking ? 'Speaking preview' : 'Live preview'}</strong>
             <p className="small">{learnerAppearanceSummary(appearance)}</p>
@@ -642,7 +600,7 @@ export default function MySpritePreviewPage() {
                     <div className="target-text" lang={language}>{learnerDemoText}</div>
                     {learnerDemoEnglish && <div className="small muted">{learnerDemoEnglish}</div>}
                   </div>
-                  <LearnerSpriteView appearance={appearance} speaking={learnerSpeaking} />
+                  <LearnerSprite appearance={appearance} speaking={learnerSpeaking} />
                 </div>
                 <div className="roleplay-teacher-row">
                   <RoleplaySprite language={language} speaking={tutorSpeaking} mood="neutral" />

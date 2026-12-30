@@ -5,10 +5,12 @@ import { languageName } from '@/lib/languages';
 import { sfxEnabled, setSfxEnabled } from '@/lib/sfx';
 import { applyTheme, currentTheme, type Theme } from '@/lib/theme';
 import type { Progress } from '@/lib/types';
+import type { LearnerSpriteAppearance } from '@/lib/user-sprite';
 import { CheckpointSettingsPanel } from './CheckpointSettings';
+import { MySpriteSettings } from './MySpriteSettings';
 import { VoiceSettingsContent } from './VoiceSettings';
 
-type SettingsTab = 'voice' | 'checkpoints' | 'appearance';
+type SettingsTab = 'voice' | 'sprite' | 'checkpoints' | 'appearance';
 
 type TabDefinition = {
   id: SettingsTab;
@@ -18,6 +20,7 @@ type TabDefinition = {
 
 const ALL_TABS: TabDefinition[] = [
   { id: 'voice', icon: '🔊', label: 'Voice' },
+  { id: 'sprite', icon: '🎭', label: 'Sprite' },
   { id: 'checkpoints', icon: '🎯', label: 'Checkpoints' },
   { id: 'appearance', icon: '🎨', label: 'Appearance' },
 ];
@@ -27,9 +30,11 @@ const APPEARANCE_TAB = ALL_TABS[ALL_TABS.length - 1];
 type Props = {
   progress?: Progress | null;
   onProgressChange?: (progress: Progress) => void;
+  userSprite?: LearnerSpriteAppearance | null;
+  onUserSpriteChange?: (appearance: LearnerSpriteAppearance) => void;
 };
 
-export function SettingsMenu({ progress, onProgressChange }: Props) {
+export function SettingsMenu({ progress, onProgressChange, userSprite, onUserSpriteChange }: Props) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<SettingsTab>('appearance');
   const [theme, setTheme] = useState<Theme>('light');
@@ -37,6 +42,7 @@ export function SettingsMenu({ progress, onProgressChange }: Props) {
 
   const tabRefs = useRef<Record<SettingsTab, HTMLButtonElement | null>>({
     voice: null,
+    sprite: null,
     checkpoints: null,
     appearance: null,
   });
@@ -96,11 +102,11 @@ export function SettingsMenu({ progress, onProgressChange }: Props) {
       <button className="icon-btn" onClick={() => setOpen(true)} aria-label="Open settings" title="Settings">⚙️</button>
       {open && (
         <div className="modal-backdrop" onClick={() => setOpen(false)}>
-          <div className="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title" onClick={(e) => e.stopPropagation()}>
+          <div className={`modal settings-modal${activeTab.id === 'sprite' ? ' settings-modal-sprite' : ''}`} role="dialog" aria-modal="true" aria-labelledby="settings-modal-title" onClick={(e) => e.stopPropagation()}>
             <div className="panel-head">
               <div>
                 <h2 id="settings-modal-title">Settings</h2>
-                <p className="muted small">Playback, checkpoints, and appearance for {languageLabel}.</p>
+                <p className="muted small">Playback, sprite, checkpoints, and appearance for {languageLabel}.</p>
               </div>
               <button className="icon-btn" onClick={() => setOpen(false)} aria-label="Close settings" title="Close">✕</button>
             </div>
@@ -145,6 +151,15 @@ export function SettingsMenu({ progress, onProgressChange }: Props) {
                     </div>
                     <VoiceSettingsContent progress={progress} onProgressChange={onProgressChange} />
                   </>
+                )}
+
+                {activeTab.id === 'sprite' && progress && onProgressChange && (
+                  <MySpriteSettings
+                    progress={progress}
+                    onProgressChange={onProgressChange}
+                    appearance={userSprite}
+                    onAppearanceChange={onUserSpriteChange}
+                  />
                 )}
 
                 {activeTab.id === 'checkpoints' && progress && onProgressChange && (

@@ -116,9 +116,9 @@ Make preview-only adjustments until the user approves the visual catalog, defaul
 - Coordinate roleplay autoplay and manual replay through one playback owner/queue or equivalent guard so tutor and learner voices cannot overlap or accidentally inherit each other's voice settings. Clean up timers/listeners and invalidate stale callbacks when playback is replaced or the roleplay unmounts.
 - Browser speech start should be initiated synchronously from the learner's Send action where possible to honor browser user-activation rules. The model request may run concurrently.
 
-### 4. Implement the actual My Sprite editor page
+### 4. Implement the actual My Sprite editor in Settings
 
-- Add the real page at `/my-sprite`, based on the approved preview, and wire it to the appearance API and `/api/progress` settings action.
+- Product decision: the real editor lives in Settings → Sprite (`components/MySpriteSettings.tsx`), based on the approved preview, wired to the appearance API and `/api/progress` settings action. Do not add a separate `/my-sprite` route.
 - Load the shared look and active-language learner speech settings. Save a choice only after user interaction; show save errors and speech errors accessibly, and recover cleanly from unavailable saved voices by using Automatic.
 - Keep the approved control order: Core features first (hair, eyes, ear size, eyebrows, nose), then Add-ons & styling (headwear, conditional Hat colour, ear piercing, eyewear, skin tone, hair color, expression). Use consistent live sprite option tiles, orange selected borders without checkmarks, and the full-width larger headwear picker. Hide hair under all hats, while headsets and bandanas leave it visible.
 - Show the generic hats in the approved sequence followed by only the active language's traditional hat. Use the active language's saved level; disable locked options and show the required level. The real editor has no Max level preview switch. Keep Hat colour hidden for none, crown, and traditional hats.
@@ -132,7 +132,7 @@ Make preview-only adjustments until the user approves the visual catalog, defaul
 - Render learner turns as a mirrored row: learner bubble and learner sprite on the right, tutor sprite/bubble unchanged on the left. Keep long text readable and maintain alignment on mobile.
 - On Send, speak the exact trimmed text that is displayed in the learner turn; do not wait for, call, or apply AI correction before starting speech.
 - Start `/api/roleplay` in parallel with learner speech. Hold the tutor's automatic spoken reply until learner speech has ended, then wait the approved short pause (initially 600–700 ms; make the delay a named constant) before tutor playback. If learner speech is disabled, unavailable, or errors, do not block the model reply; apply a brief transition pause and continue normally.
-- Keep tutor autoplay independent: disabling tutor autoplay must not disable learner speech. Add a separate **Speak my replies** control in roleplay, initialized from the saved learner preference and persisted through the appropriate settings callback/action when changed.
+- Keep tutor autoplay independent: disabling tutor autoplay must not disable learner speech. Put **Speak my replies** in Settings → Sprite, persisted through the `/api/progress` settings action; keep roleplay free of speech toggles. **Read replies aloud** likewise lives in Settings → Voice as `tutorSpeechEnabled`.
 - Make the learner sprite animate only while the learner utterance is actually playing. Keep tutor speaking-state/mood behavior intact.
 - Add replay controls for learner lines if they can use the shared playback coordinator without causing overlap; otherwise defer learner replay rather than allowing queued or simultaneous audio. Tutor replay must also honor the selected tutor voice and the shared coordinator.
 - On a failed roleplay API request, preserve existing retry behavior (restore the text to the input and do not consume a turn). Avoid speaking a failed/rolled-back learner turn again automatically unless the learner explicitly resends it.
@@ -144,7 +144,7 @@ Make preview-only adjustments until the user approves the visual catalog, defaul
 - Update `API_ENDPOINTS.md` for the new shared appearance API and the added settings fields in `/api/progress`.
 - Update `context/project-context.md`: profile persistence location, new appearance and learner speech settings, editor route, roleplay sequencing, speech helper behavior, new modules/components, and API map. Update its verified-against date after verification.
 - Add a user-facing release to `lib/patch-notes.ts` only after production behavior is implemented. Since this is a substantial visual feature, confirm the release bump with the user; add a relevant preview id and a real-app renderer in `components/PatchNotePreview.tsx`.
-- Keep `/preview/my-sprite` as the design harness if useful, but do not confuse it with the persisted `/my-sprite` editor. Ensure any release-note preview reflects the shipped UI rather than prototype-only controls.
+- Keep `/preview/my-sprite` as the design harness if useful, but do not confuse it with the persisted Settings → Sprite editor. Ensure any release-note preview reflects the shipped UI rather than prototype-only controls.
 
 ### 7. Verify the implementation
 
@@ -191,7 +191,7 @@ Make level progress and unlocks feel rewarding by animating XP gain and newly un
 
 - On the summary screen after a normal session saves XP, animate the learner's XP bar filling from the previous level to the new level. If the learner crosses one or more level thresholds, show the level-up transition and continue the bar from zero for the new level.
 - Play a short sound effect for the XP gain/level-up using the existing `lib/sfx.ts` system, respecting the sound-effects setting and reduced-motion preference.
-- When the new level meets an unlock threshold (for example a new hat from the Phase 1/2 headwear schedule), show an unlock notification naming the newly unlocked item and linking to `/my-sprite` (or the relevant place) so the learner can use it. Show every newly crossed unlock, not only the first.
+- When the new level meets an unlock threshold (for example a new hat from the Phase 1/2 headwear schedule), show an unlock notification naming the newly unlocked item and linking to Settings → Sprite so the learner can use it. Show every newly crossed unlock, not only the first.
 - Use the existing XP values and `levelOf()` from `lib/game.ts`; do not change how XP is calculated or awarded. Repeat practice, set practice, checkpoints, and other XP-free flows must not show this animation.
 - Handle multi-level jumps cleanly (for example after a large XP gain) and keep the animation readable on mobile and in both themes.
 - Respect `prefers-reduced-motion`: show the final level/XP state and unlock message without motion or sound.

@@ -41,6 +41,10 @@ export async function POST(request: Request) {
         strict: incoming.strict === true,
         speechVoice: str(incoming.speechVoice).slice(0, 500),
         speechRate: normalizeSpeechRate(incoming.speechRate),
+        tutorSpeechEnabled: typeof incoming.tutorSpeechEnabled === 'boolean' ? incoming.tutorSpeechEnabled : current.settings.tutorSpeechEnabled,
+        learnerSpeechEnabled: typeof incoming.learnerSpeechEnabled === 'boolean' ? incoming.learnerSpeechEnabled : current.settings.learnerSpeechEnabled,
+        learnerSpeechVoice: incoming.learnerSpeechVoice === undefined ? current.settings.learnerSpeechVoice : str(incoming.learnerSpeechVoice).slice(0, 500),
+        learnerSpeechRate: incoming.learnerSpeechRate === undefined ? current.settings.learnerSpeechRate : normalizeSpeechRate(incoming.learnerSpeechRate),
         checkpointEvery: normalizeCheckpointEvery(incoming.checkpointEvery ?? current.settings.checkpointEvery),
         targetLanguage: requested,
       };

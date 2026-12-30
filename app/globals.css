@@ -483,6 +483,8 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .voice-modal { max-width: 28rem; }
 .checkpoint-modal { max-width: 28rem; }
 .settings-modal { width: min(760px, 100%); height: min(86vh, 720px); max-height: 86vh; padding: 1.1rem; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; gap: 0.75rem; }
+.settings-modal-sprite { width: min(980px, 100%); }
+.settings-sprite-section { display: grid; gap: 0.65rem; min-width: 0; }
 .settings-modal-body { display: grid; grid-template-columns: 10.75rem minmax(0, 1fr); gap: 1rem; min-height: 0; }
 .settings-tabs { display: grid; align-content: start; gap: 0.3rem; padding-right: 0.75rem; border-right: 1px solid var(--line); min-height: 0; overflow-y: auto; }
 .settings-tab { display: flex; align-items: center; gap: 0.55rem; width: 100%; padding: 0.55rem 0.6rem; text-align: left; background: transparent; border-color: transparent; color: var(--muted); font-weight: 650; }

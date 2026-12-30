@@ -1,7 +1,7 @@
 import { promises as fs } from 'fs';
 import path from 'path';
 
-export type PatchNotePreviewId = 'practice-set' | 'challenge-mode' | 'speech-playback' | 'voice-picker' | 'speech-speed' | 'next-pathways' | 'patch-notes-preview' | 'roleplay-sprite' | 'roleplay-moods' | 'app-icon-buttons' | 'checkpoints' | 'translation-drills' | 'settings-menu';
+export type PatchNotePreviewId = 'practice-set' | 'challenge-mode' | 'speech-playback' | 'voice-picker' | 'speech-speed' | 'next-pathways' | 'patch-notes-preview' | 'roleplay-sprite' | 'roleplay-moods' | 'app-icon-buttons' | 'checkpoints' | 'translation-drills' | 'settings-menu' | 'learner-sprite';
 
 export type PatchNoteSection = {
   heading: string;
@@ -263,6 +263,30 @@ export const PATCH_RELEASES: PatchNoteRelease[] = [
           'Settings opens to the last section you used, with keyboard-friendly tab navigation and the usual Escape or backdrop close.',
         ],
         preview: 'settings-menu',
+      },
+    ],
+  },
+  {
+    version: 'v3.0.0',
+    title: 'Your own learner sprite and voice in roleplay.',
+    sections: [
+      {
+        heading: 'New: learner sprite',
+        items: [
+          'Open Settings → Sprite to design how you appear in roleplay. Pick hair, eyes, ears, eyebrows, nose, headwear, eyewear, skin tone, hair color, and expression.',
+          'Your look is saved once and shared across every language. Headwear unlocks as you level up, and your language’s traditional hat becomes available at level 80.',
+          'Hat colours apply only to colorable headwear. Close-fitting hats tuck hair underneath, while headsets and bandanas leave it visible.',
+        ],
+        preview: 'learner-sprite',
+      },
+      {
+        heading: 'New: speak your roleplay replies',
+        items: [
+          'Turn on “Speak my replies” in Settings → Sprite to hear your exact typed or spoken line in your learner voice before the tutor answers.',
+          'Choose a separate learner voice and speed for each language in Settings → Sprite. Learner speech is saved per language and stays independent from tutor playback.',
+          'The “Read replies aloud” tutor autoplay toggle now lives in Settings → Voice, keeping the roleplay screen clean.',
+          'Replay any learner or tutor message from its bubble, and the tutor waits for your line to finish before speaking.',
+        ],
       },
     ],
   },

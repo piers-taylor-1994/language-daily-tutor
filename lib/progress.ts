@@ -14,7 +14,7 @@ import { str, targetText } from './validate';
 const DATA_DIR = path.join(process.cwd(), 'data');
 const LANGUAGES_DIR = path.join(DATA_DIR, 'languages');
 
-export const DEFAULT_SETTINGS: Settings = { level: 'beginner', speechLevel: 'casual', strict: false, speechVoice: '', speechRate: DEFAULT_SPEECH_RATE, checkpointEvery: DEFAULT_CHECKPOINT_EVERY, targetLanguage: DEFAULT_LANGUAGE };
+export const DEFAULT_SETTINGS: Settings = { level: 'beginner', speechLevel: 'casual', strict: false, speechVoice: '', speechRate: DEFAULT_SPEECH_RATE, tutorSpeechEnabled: true, learnerSpeechEnabled: true, learnerSpeechVoice: '', learnerSpeechRate: DEFAULT_SPEECH_RATE, checkpointEvery: DEFAULT_CHECKPOINT_EVERY, targetLanguage: DEFAULT_LANGUAGE };
 
 function progressFile(language: LanguageCode) {
   return path.join(LANGUAGES_DIR, language, 'progress.json');
@@ -134,6 +134,10 @@ function normalizeProgress(raw: any, language: LanguageCode): Progress {
       strict: raw?.settings?.strict === true,
       speechVoice: str(raw?.settings?.speechVoice),
       speechRate: normalizeSpeechRate(raw?.settings?.speechRate),
+      tutorSpeechEnabled: raw?.settings?.tutorSpeechEnabled !== false,
+      learnerSpeechEnabled: raw?.settings?.learnerSpeechEnabled !== false,
+      learnerSpeechVoice: str(raw?.settings?.learnerSpeechVoice).slice(0, 500),
+      learnerSpeechRate: normalizeSpeechRate(raw?.settings?.learnerSpeechRate),
       checkpointEvery,
       targetLanguage: language,
     },

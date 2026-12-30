@@ -150,8 +150,14 @@ export function speakLanguage(
   events?: SpeechPlaybackEvents,
   options?: SpeechPlaybackOptions,
 ): void {
-  if (!text.trim()) return;
-  if (typeof window === 'undefined') return;
+  if (!text.trim()) {
+    events?.onEnd?.();
+    return;
+  }
+  if (typeof window === 'undefined') {
+    events?.onEnd?.();
+    return;
+  }
 
   const requestId = ++playbackId;
   speakWithBrowser(text, language, requestId, onError, onStatus, events, options);

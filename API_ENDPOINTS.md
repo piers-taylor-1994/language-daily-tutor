@@ -156,11 +156,16 @@ Preview endpoint for `/test-pathway`; it uses the same AI generation and respons
 | --- | --- | --- |
 | `setup` | `targetLanguage` | Updated `Progress`; selects an enabled language and starts placement (`placementComplete: false`) |
 | `activity` | — | Updated `Progress`; records a meaningful practice day for the streak |
-| `settings` | `settings` (`level`, `speechLevel`, `strict`, `speechVoice`, `speechRate`, `checkpointEvery`, optional `targetLanguage`) | Updated `Progress`; `speechRate` is clamped to 0.5–1.5× in 0.05 steps and defaults to 0.9×; `checkpointEvery` is clamped to 1–10 and defaults to 3 |
+| `settings` | `settings` (`level`, `speechLevel`, `strict`, `speechVoice`, `speechRate`, `checkpointEvery`, optional `targetLanguage`, `tutorSpeechEnabled`, `learnerSpeechEnabled`, `learnerSpeechVoice`, `learnerSpeechRate`) | Updated `Progress`; `speechRate` is clamped to 0.5–1.5× in 0.05 steps and defaults to 0.9×; `checkpointEvery` is clamped to 1–10 and defaults to 3; tutor/learner speech flags are preserved per language (`tutorSpeechEnabled` defaults to true; `learnerSpeechEnabled` defaults to true, `learnerSpeechVoice` to automatic, `learnerSpeechRate` to 0.9×) |
 | `review` | `id`, `remembered` | Updated `Progress` |
 | `add-cards` | `cards`, `source?`, `sessionId?` | Updated `Progress`; `sessionId` links cards to the normal lesson batch for follow-up probes |
 | `edit-card` | `id`, `card` | Updated `Progress` |
 | `add-piece` | `target` | Updated `Progress` |
 | `finish-session` | `record` (including `patternTarget`, optional `sessionId`) | Updated `Progress`; saves the session and streak, increments completed normal lessons toward the checkpoint cadence |
+
+### `/api/user-sprite`
+
+- `GET` returns the shared learner sprite appearance as a normalized `LearnerSpriteAppearance`. Missing or malformed fields fall back to defaults; this preference is shared across all languages and stored in `data/user-sprite.json`.
+- `POST` accepts a partial or complete `LearnerSpriteAppearance`, merges it over the saved appearance, validates every option ID against the catalog, persists the normalized result, and returns the saved appearance. Unknown option IDs are dropped in favor of the defaults. Headwear uses one logical `national` ID whose art is resolved from the active language at render time.
 
 `Progress` includes checkpoint persistence fields `checkpointLessons`, `checkpointDue`, `checkpointSnoozedUntil`, `checkpointRecent`, and `checkpointRetests`. Existing progress files without checkpoint fields are migrated as due immediately when `setupComplete` is not false. `Progress`, `Stage`, `Block`, `Lesson`, `RoleplayReply`, and `Summary` shapes are defined in [`lib/types.ts`](lib/types.ts).

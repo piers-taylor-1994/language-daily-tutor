@@ -67,6 +67,19 @@ export function VoiceSettingsContent({ progress, onProgressChange }: Props) {
     }
   }
 
+  async function toggleAutoplay(enabled: boolean) {
+    setError('');
+    setSaving(true);
+    try {
+      const settings: Settings = { ...progress.settings, tutorSpeechEnabled: enabled };
+      onProgressChange(await post<Progress>('/api/progress', { action: 'settings', settings }));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function choose(voiceURI: string) {
     setError('');
     setPreferredVoice(voiceURI);
@@ -90,6 +103,18 @@ export function VoiceSettingsContent({ progress, onProgressChange }: Props) {
 
   return (
     <>
+      <label className="switch-row">
+        <input
+          type="checkbox"
+          checked={progress.settings.tutorSpeechEnabled !== false}
+          onChange={(e) => void toggleAutoplay(e.target.checked)}
+          disabled={saving}
+        />
+        <span>
+          <strong>Read replies aloud</strong>
+          <span className="muted small"> Automatically speak the tutor&apos;s roleplay replies.</span>
+        </span>
+      </label>
       <div className="voice-speed">
         <div className="voice-speed-head">
           <label htmlFor="speech-speed">Speed</label>
