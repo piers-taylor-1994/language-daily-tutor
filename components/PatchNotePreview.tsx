@@ -4,6 +4,8 @@ import { languageDefinition, languageLocale, languageName } from '@/lib/language
 import type { PatchNotePreviewId } from '@/lib/patch-notes';
 import { DEFAULT_SPEECH_RATE, formatSpeechRate, MAX_SPEECH_RATE, MIN_SPEECH_RATE, SPEECH_RATE_STEP } from '@/lib/speech-rate';
 import { useTargetLanguage } from '@/lib/use-target-language';
+import { DEFAULT_LEARNER_APPEARANCE, effectiveLearnerArtAppearance } from '@/lib/user-sprite';
+import { LearnerSprite } from './LearnerSprite';
 import { RoleplaySprite } from './RoleplaySprite';
 
 function wordExample(language: ReturnType<typeof useTargetLanguage>) {
@@ -381,6 +383,35 @@ export function PatchNotePreview({ preview }: { preview: PatchNotePreviewId }) {
                     <span className="muted small"> Play chimes and effects during lessons.</span>
                   </span>
                 </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (preview === 'learner-sprite') {
+    const learnerAppearance = effectiveLearnerArtAppearance(DEFAULT_LEARNER_APPEARANCE, language, 80);
+    const greeting = languageDefinition(language).greeting;
+    return (
+      <div className="patch-notes-preview">
+        <span className="patch-notes-preview-label">Preview · Learner sprite in roleplay</span>
+        <div className="patch-preview-frame" aria-hidden="true">
+          <div className="chat roleplay-preview-chat">
+            <div className="roleplay-learner-row">
+              <div className="bubble learner">
+                <span className="target-text" lang={word.locale}>{greeting}</span>
+                <button type="button" className="icon-btn" tabIndex={-1}>🔊</button>
+              </div>
+              <LearnerSprite appearance={learnerAppearance} speaking={false} />
+            </div>
+            <div className="roleplay-teacher-row">
+              <RoleplaySprite language={language} speaking={false} mood="happy" />
+              <div className="bubble teacher">
+                <span className="target-text" lang={word.locale}>{word.target}</span>
+                <span className="small muted">{word.meaning}</span>
+                <button type="button" className="icon-btn" tabIndex={-1}>🔊</button>
               </div>
             </div>
           </div>

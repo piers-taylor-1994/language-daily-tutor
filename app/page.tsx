@@ -22,6 +22,7 @@ import { hasTargetScript, languageDefinition, languageDirection, languageGreetin
 import type { LanguageCode } from '@/lib/languages';
 import { pathStatus } from '@/lib/path';
 import { setPreferredRate, setPreferredVoice } from '@/lib/speech';
+import { DEFAULT_LEARNER_APPEARANCE, effectiveLearnerArtAppearance, type LearnerSpriteAppearance } from '@/lib/user-sprite';
 import { writeStoredLanguage } from '@/lib/use-target-language';
 import type { ChatTurn, DeckCard, DrillResult, Lesson, MessageFeedback, PathwayOption, Phrase, PracticeSet, Progress, Scenario, Stage } from '@/lib/types';
 
@@ -71,6 +72,7 @@ export default function Page() {
   const [pathwayError, setPathwayError] = useState('');
   const [pathwayRequest, setPathwayRequest] = useState('');
   const [startingPathwayId, setStartingPathwayId] = useState<string | null>(null);
+  const [userSprite, setUserSprite] = useState<LearnerSpriteAppearance | null>(null);
 
   const refresh = useCallback(async () => {
     const next = await api<Progress>('/api/progress');
@@ -88,6 +90,18 @@ export default function Page() {
   useEffect(() => {
     refresh().catch((e) => setError((e as Error).message));
   }, [refresh]);
+
+  useEffect(() => {
+    let active = true;
+    api<LearnerSpriteAppearance>('/api/user-sprite')
+      .then((saved) => {
+        if (active) setUserSprite(saved);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (progress) {
@@ -263,7 +277,12 @@ export default function Page() {
         </div>
         <div className="top-actions">
           <HelpChat />
-          <SettingsMenu progress={progress} onProgressChange={setProgress} />
+          <SettingsMenu
+            progress={progress}
+            onProgressChange={setProgress}
+            userSprite={userSprite}
+            onUserSpriteChange={setUserSprite}
+          />
           {inSession && <button type="button" className="ghost" onClick={view === 'pathways' ? () => setView('home') : finish}>{view === 'pathways' ? 'Back' : 'Leave'}</button>}
         </div>
       </header>
@@ -359,6 +378,15 @@ export default function Page() {
           language={progress.settings.targetLanguage}
           pattern={session.lesson.pattern}
           scenario={session.scenario}
+          learnerAppearance={effectiveLearnerArtAppearance(
+            userSprite ?? DEFAULT_LEARNER_APPEARANCE,
+            progress.settings.targetLanguage,
+            levelOf(progress.xp),
+          )}
+          tutorSpeechEnabled={progress.settings.tutorSpeechEnabled}
+          learnerSpeechEnabled={progress.settings.learnerSpeechEnabled}
+          learnerSpeechVoice={progress.settings.learnerSpeechVoice}
+          learnerSpeechRate={progress.settings.learnerSpeechRate}
           onDone={roleplayDone}
         />
       )}

@@ -4,41 +4,184 @@ import { useEffect, useRef, useState } from 'react';
 import { post } from '@/lib/api';
 import { speakLanguage } from '@/lib/speech';
 import { languageName, type LanguageCode } from '@/lib/languages';
+import type { LearnerSpriteArtAppearance } from '@/lib/user-sprite';
+import { LearnerSprite } from './LearnerSprite';
 import { RoleplaySprite } from './RoleplaySprite';
 import type { ChatTurn, MessageFeedback, Pattern, RoleplayReply, Scenario } from '@/lib/types';
-import { MicButton, SpeakButton } from './Speak';
+import { MicButton } from './Speak';
 import { Waiting } from './Waiting';
 
 const MAX_TURNS = 4;
+const REPLY_REVEAL_PAUSE_MS = 1000;
+const REPLY_REVEAL_FALLBACK_PAUSE_MS = 300;
+
+type LearnerSpeechOutcome = { started: boolean; endedAt: number };
 
 type Props = {
   language: LanguageCode;
   pattern: Pattern;
   scenario: Scenario;
+  learnerAppearance: LearnerSpriteArtAppearance;
+  tutorSpeechEnabled: boolean;
+  learnerSpeechEnabled: boolean;
+  learnerSpeechVoice: string;
+  learnerSpeechRate: number;
   onDone: (transcript: ChatTurn[], feedbacks: MessageFeedback[]) => void;
 };
 
-export function RoleplayPhase({ language, pattern, scenario, onDone }: Props) {
+export function RoleplayPhase({
+  language,
+  pattern,
+  scenario,
+  learnerAppearance,
+  tutorSpeechEnabled,
+  learnerSpeechEnabled,
+  learnerSpeechVoice,
+  learnerSpeechRate,
+  onDone,
+}: Props) {
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [feedbacks, setFeedbacks] = useState<MessageFeedback[]>([]);
   const [latest, setLatest] = useState<MessageFeedback | null>(null);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [autoplay, setAutoplay] = useState(true);
   const [speakingTurnIndex, setSpeakingTurnIndex] = useState<number | null>(null);
+  const [learnerSpeakingIndex, setLearnerSpeakingIndex] = useState<number | null>(null);
+  const [speechError, setSpeechError] = useState('');
+  const [speechStatus, setSpeechStatus] = useState('');
   const started = useRef(false);
   const transcriptEnd = useRef<HTMLDivElement>(null);
+  const playbackTokenRef = useRef(0);
+  const revealTimerRef = useRef<number | null>(null);
+  const revealResolveRef = useRef<(() => void) | null>(null);
+  const disposedRef = useRef(false);
+  const autoplayRef = useRef(tutorSpeechEnabled);
 
   const learnerTurns = turns.filter((t) => t.role === 'learner').length;
   const finished = learnerTurns >= MAX_TURNS;
 
+  useEffect(() => {
+    autoplayRef.current = tutorSpeechEnabled;
+  }, [tutorSpeechEnabled]);
+
+  useEffect(() => {
+    disposedRef.current = false;
+    return () => {
+      disposedRef.current = true;
+      playbackTokenRef.current += 1;
+      if (revealTimerRef.current !== null) window.clearTimeout(revealTimerRef.current);
+      revealTimerRef.current = null;
+      revealResolveRef.current?.();
+      revealResolveRef.current = null;
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  function beginPlayback(): number {
+    playbackTokenRef.current += 1;
+    const token = playbackTokenRef.current;
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      const synthesis = window.speechSynthesis;
+      if (synthesis.speaking || synthesis.pending) synthesis.cancel();
+    }
+    setSpeakingTurnIndex(null);
+    setLearnerSpeakingIndex(null);
+    setSpeechError('');
+    setSpeechStatus('');
+    return token;
+  }
+
+  function speakTutorLine(text: string, turnIndex: number, token: number) {
+    if (!text.trim()) return;
+    speakLanguage(text, language, (message) => {
+      if (playbackTokenRef.current === token) setSpeechError(message);
+    }, (message) => {
+      if (playbackTokenRef.current === token) setSpeechStatus(message);
+    }, {
+      onStart: () => {
+        if (playbackTokenRef.current === token) setSpeakingTurnIndex(turnIndex);
+      },
+      onEnd: () => {
+        if (playbackTokenRef.current === token) {
+          setSpeakingTurnIndex((current) => current === turnIndex ? null : current);
+        }
+      },
+    });
+  }
+
+  function speakLearnerLine(
+    text: string,
+    turnIndex: number,
+    token: number,
+    onEnd?: (started: boolean, endedAt: number) => void,
+  ) {
+    let startedSpeaking = false;
+    speakLanguage(text, language, (message) => {
+      if (playbackTokenRef.current === token) setSpeechError(message);
+    }, (message) => {
+      if (playbackTokenRef.current === token) setSpeechStatus(message);
+    }, {
+      onStart: () => {
+        startedSpeaking = true;
+        if (playbackTokenRef.current === token) setLearnerSpeakingIndex(turnIndex);
+      },
+      onEnd: () => {
+        if (playbackTokenRef.current === token) {
+          setLearnerSpeakingIndex((current) => current === turnIndex ? null : current);
+        }
+        onEnd?.(startedSpeaking, Date.now());
+      },
+    }, { voiceURI: learnerSpeechVoice, rate: learnerSpeechRate });
+  }
+
+  function waitForReveal(delayMs: number) {
+    if (delayMs <= 0) return Promise.resolve();
+    return new Promise<void>((resolve) => {
+      revealResolveRef.current = resolve;
+      revealTimerRef.current = window.setTimeout(() => {
+        revealTimerRef.current = null;
+        revealResolveRef.current = null;
+        resolve();
+      }, delayMs);
+    });
+  }
+
+  async function waitBeforeReveal(learnerDone: Promise<LearnerSpeechOutcome | null>) {
+    const outcome = await learnerDone;
+    if (!outcome) return;
+    const pause = outcome.started ? REPLY_REVEAL_PAUSE_MS : REPLY_REVEAL_FALLBACK_PAUSE_MS;
+    await waitForReveal(outcome.endedAt + pause - Date.now());
+  }
+
+  function replayTutor(text: string, turnIndex: number) {
+    const token = beginPlayback();
+    speakTutorLine(text, turnIndex, token);
+  }
+
+  function replayLearner(text: string, turnIndex: number) {
+    const token = beginPlayback();
+    speakLearnerLine(text, turnIndex, token);
+  }
+
   // previous = turns before this request. learnerMessage is the new message, if any.
-  async function requestReply(previous: ChatTurn[], learnerMessage?: string) {
+  async function requestReply(previous: ChatTurn[], learnerMessage?: string, speakLearner = false) {
     const base: ChatTurn[] = learnerMessage ? [...previous, { role: 'learner', text: learnerMessage }] : previous;
     setTurns(base);
     setBusy(true);
     setError('');
+
+    const token = beginPlayback();
+    const learnerIndex = learnerMessage ? base.length - 1 : -1;
+    let learnerDone: Promise<LearnerSpeechOutcome | null> = Promise.resolve(null);
+    if (learnerMessage && speakLearner) {
+      learnerDone = new Promise<LearnerSpeechOutcome>((resolve) => {
+        speakLearnerLine(learnerMessage, learnerIndex, token, (didStart, endedAt) => resolve({ started: didStart, endedAt }));
+      });
+    }
+
     try {
       const data = await post<RoleplayReply>('/api/roleplay', {
         scenario,
@@ -46,6 +189,8 @@ export function RoleplayPhase({ language, pattern, scenario, onDone }: Props) {
         history: previous,
         learnerMessage,
       });
+      await waitBeforeReveal(learnerDone);
+      if (disposedRef.current) return;
       const teacherTurn: ChatTurn = {
         role: 'teacher',
         text: data.reply.target,
@@ -58,28 +203,36 @@ export function RoleplayPhase({ language, pattern, scenario, onDone }: Props) {
         setLatest(judged);
         setFeedbacks((f) => [...f, judged]);
       }
-      if (autoplay) {
-        const replyIndex = base.length;
-        speakLanguage(data.reply.target, language, undefined, undefined, {
-          onStart: () => setSpeakingTurnIndex(replyIndex),
-          onEnd: () => setSpeakingTurnIndex((current) => current === replyIndex ? null : current),
-        });
+      if (autoplayRef.current) {
+        const tutorToken = beginPlayback();
+        speakTutorLine(data.reply.target, base.length, tutorToken);
       }
     } catch (e) {
+      if (disposedRef.current) return;
       setError((e as Error).message);
       // A failed request did not use up a reply: undo the optimistic learner turn
       // and put the text back in the input so the learner can retry.
       setTurns(previous);
-      if (learnerMessage) setInput(learnerMessage);
+      if (learnerMessage) {
+        setInput(learnerMessage);
+        if (playbackTokenRef.current === token) {
+          if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+          }
+          playbackTokenRef.current += 1;
+          setLearnerSpeakingIndex(null);
+          setSpeakingTurnIndex(null);
+        }
+      }
     } finally {
-      setBusy(false);
+      if (!disposedRef.current) setBusy(false);
     }
   }
 
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    requestReply([]);
+    void requestReply([]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -92,16 +245,13 @@ export function RoleplayPhase({ language, pattern, scenario, onDone }: Props) {
     if (!message || busy || finished) return;
     setLatest(null);
     setInput('');
-    requestReply(turns, message);
+    void requestReply(turns, message, learnerSpeechEnabled);
   }
 
   return (
     <section className="panel">
       <div className="panel-head">
         <h2>{scenario.title}</h2>
-        <label className="muted toggle">
-          <input type="checkbox" checked={autoplay} onChange={(e) => setAutoplay(e.target.checked)} /> Read replies aloud
-        </label>
       </div>
       <p className="muted small">{scenario.setting} Goal: {scenario.goal}</p>
       <p className="small">Try to use <strong className="target-text" lang={language}>{pattern.target}</strong> ({pattern.english}).</p>
@@ -113,23 +263,40 @@ export function RoleplayPhase({ language, pattern, scenario, onDone }: Props) {
             <div className="bubble teacher">
               <div className="target-text" lang={language}>{turn.text}</div>
               {turn.english && <div className="small muted">{turn.english}</div>}
-              <SpeakButton
-                text={turn.text}
-                language={language}
-                onPlaybackStart={() => setSpeakingTurnIndex(i)}
-                onPlaybackEnd={() => setSpeakingTurnIndex((current) => current === i ? null : current)}
-              />
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => replayTutor(turn.text, i)}
+                aria-label="Play tutor reply"
+                title="Play tutor reply"
+              >
+                🔊
+              </button>
             </div>
           </div>
         ) : (
-          <div key={i} className="bubble learner">
-            <div className="target-text" lang={language}>{turn.text}</div>
+          <div key={i} className="roleplay-learner-row">
+            <div className="bubble learner">
+              <div className="target-text" lang={language}>{turn.text}</div>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => replayLearner(turn.text, i)}
+                aria-label="Play my reply"
+                title="Play my reply"
+              >
+                🔊
+              </button>
+            </div>
+            <LearnerSprite appearance={learnerAppearance} speaking={learnerSpeakingIndex === i} />
           </div>
         ))}
         {busy && <div className="bubble teacher"><Waiting variant="dots" /></div>}
         <div ref={transcriptEnd} />
       </div>
 
+      {speechStatus && <p className="muted small" role="status">{speechStatus}</p>}
+      {speechError && <p className="error small" role="alert">{speechError}</p>}
       {error && <p className="error">{error}</p>}
 
       {latest && (
