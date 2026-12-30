@@ -12,22 +12,7 @@ type Props = {
   starting?: boolean;
 };
 
-function exampleBlocks(pathway: PathwayOption): Block[] {
-  const byTarget = new Map(pathway.blocks.map((block) => [block.target, block]));
-  const examples: Block[] = [];
-  for (const unit of pathway.units.slice(0, 3)) {
-    const block = unit.blocks.map((target) => byTarget.get(target)).find(Boolean);
-    if (block && !examples.some((item) => item.target === block.target)) examples.push(block);
-  }
-  for (const block of pathway.blocks) {
-    if (examples.length >= 3) break;
-    if (!examples.some((item) => item.target === block.target)) examples.push(block);
-  }
-  return examples.slice(0, 3);
-}
-
 export function PathwayCard({ pathway, index, language, onStart, starting }: Props) {
-  const examples = exampleBlocks(pathway);
   const byTarget = new Map(pathway.blocks.map((block) => [block.target, block]));
   const accent = `accent-${(index % 3) + 1}`;
 
@@ -56,12 +41,14 @@ export function PathwayCard({ pathway, index, language, onStart, starting }: Pro
 
       <div className="pathway-examples">
         <span className="pathway-section-label">Example lessons</span>
-        {examples.map((block) => (
-          <div className="pathway-example" key={block.target}>
-            <span className="pathway-example-emoji" aria-hidden="true">{block.emoji || '🧱'}</span>
+        {pathway.examples.map((example) => (
+          <div className="pathway-example" key={example.blockTarget}>
+            <span className="pathway-example-emoji" aria-hidden="true">{example.emoji || '💬'}</span>
             <div className="pathway-example-body">
-              <strong className="target-text" lang={language}>{block.target}</strong>
-              <small>{block.english}</small>
+              <strong>{example.title}</strong>
+              <span className="target-text" lang={language}>{example.target}</span>
+              <small>{example.english}</small>
+              <small className="muted">{example.goal}</small>
             </div>
           </div>
         ))}
@@ -85,7 +72,7 @@ export function PathwayCard({ pathway, index, language, onStart, starting }: Pro
       </details>
 
       <button className="primary" onClick={onStart} disabled={!onStart || starting}>
-        {starting ? <Waiting label="Saving…" /> : 'Start this path'}
+        {starting ? <Waiting label="Preparing your 16 lessons…" /> : 'Start this path'}
       </button>
     </article>
   );

@@ -17,6 +17,7 @@ type Props = {
   onRequestChange: (value: string) => void;
   onGenerate: () => void;
   onStart?: (pathway: PathwayOption) => void;
+  retryPathway?: PathwayOption | null;
   startingId?: string | null;
   onPractise?: () => void;
 };
@@ -33,6 +34,7 @@ export function NextPathways({
   onRequestChange,
   onGenerate,
   onStart,
+  retryPathway = null,
   startingId = null,
   onPractise,
 }: Props) {
@@ -88,7 +90,12 @@ export function NextPathways({
       {error && (
         <section className="panel center">
           <p className="error">{error}</p>
-          <button className="primary" onClick={onGenerate}>Try again</button>
+          <button
+            className="primary"
+            onClick={() => retryPathway && onStart ? onStart(retryPathway) : onGenerate()}
+          >
+            {retryPathway ? 'Retry lesson preparation' : 'Try again'}
+          </button>
         </section>
       )}
 

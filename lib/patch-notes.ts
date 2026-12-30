@@ -290,6 +290,27 @@ export const PATCH_RELEASES: PatchNoteRelease[] = [
           'Replay any learner or tutor message from its bubble.',
         ],
       },
+      {
+        heading: 'Fixes',
+        items: [
+          'Korean particle lessons now accept both forms of object and topic markers (을/를, 은/는), so lessons for 를 and 는 generate reliably.',
+        ],
+      },
+    ],
+  },
+  {
+    version: 'v3.0.1',
+    title: 'New courses arrive with their lessons prepared.',
+    sections: [
+      {
+        heading: 'Course previews and preparation',
+        items: [
+          'After placement, your first route gets a complete set of lessons prepared before you begin.',
+          'When you finish a route, each new pathway now includes a few compact lesson examples. Choose the pathway you like, and its full set of lessons is prepared around that theme and progression.',
+          'Prepared lessons are saved with the route, so they are ready as you move through the course.',
+        ],
+        preview: 'next-pathways',
+      },
     ],
   },
 ];

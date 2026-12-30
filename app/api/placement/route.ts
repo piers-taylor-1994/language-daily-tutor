@@ -61,7 +61,7 @@ function cleanUnits(raw: unknown, blocks: Block[]): LearningUnit[] {
 function cleanStage(raw: any, language: LanguageCode): Stage {
   const title = str(raw?.title);
   const blocks = cleanBlocks(raw?.blocks).filter((block) => hasTargetScript(block.target, language));
-  if (!title || blocks.length < 12) throw new Error('Placement route validation failed: the first route was too short.');
+  if (!title || blocks.length !== 16) throw new Error(`Placement route validation failed: the first route must contain 16 valid blocks; found ${blocks.length}.`);
   return {
     id: 'placement-stage',
     title,

@@ -127,7 +127,7 @@ export async function POST(request: Request) {
 
       const next = [...updated, stage];
       await writeStages(next, progress.settings.targetLanguage);
-      return NextResponse.json({ stages: next });
+      return NextResponse.json({ stages: next, stageId: stage.id });
     }
 
     if (body?.action === 'add-block') {

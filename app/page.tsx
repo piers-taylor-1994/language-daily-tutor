@@ -56,6 +56,8 @@ type SessionData = {
   practiceSet?: PracticeSet;
 };
 
+type PendingPathwaySetup = { pathway: PathwayOption; stageId: string };
+
 function newSessionId() {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
   return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -72,6 +74,7 @@ export default function Page() {
   const [pathwayError, setPathwayError] = useState('');
   const [pathwayRequest, setPathwayRequest] = useState('');
   const [startingPathwayId, setStartingPathwayId] = useState<string | null>(null);
+  const [pendingPathwaySetup, setPendingPathwaySetup] = useState<PendingPathwaySetup | null>(null);
   const [userSprite, setUserSprite] = useState<LearnerSpriteAppearance | null>(null);
 
   const refresh = useCallback(async () => {
@@ -136,6 +139,10 @@ export default function Page() {
   }
 
   async function generatePathwayIdeas(request = pathwayRequest) {
+    if (pendingPathwaySetup) {
+      setPathwayError('Finish preparing the selected pathway before generating another set of ideas.');
+      return;
+    }
     setPathwayLoading(true);
     setPathwayError('');
     try {
@@ -160,6 +167,7 @@ export default function Page() {
     });
     setPathwayRequest('');
     setPathwayError('');
+    setPendingPathwaySetup(null);
     setView('pathways');
     void generatePathwayIdeas('');
   }
@@ -167,21 +175,36 @@ export default function Page() {
   async function choosePathway(pathway: PathwayOption) {
     setStartingPathwayId(pathway.id);
     setPathwayError('');
+    let stageSaved = false;
     try {
-      await post('/api/curriculum', {
-        action: 'choose',
-        route: {
-          title: pathway.title,
-          summary: pathway.summary,
-          blocks: pathway.blocks,
-          units: pathway.units.map(({ title, goal, blocks }) => ({ title, goal, blocks })),
-        },
-      });
+      const samePendingPathway = pendingPathwaySetup
+        && pendingPathwaySetup.pathway.id === pathway.id
+        && JSON.stringify(pendingPathwaySetup.pathway) === JSON.stringify(pathway);
+      let stageId = samePendingPathway ? pendingPathwaySetup.stageId : '';
+      stageSaved = Boolean(stageId);
+      if (!stageId) {
+        const selected = await post<{ stageId: string }>('/api/curriculum', {
+          action: 'choose',
+          route: {
+            title: pathway.title,
+            summary: pathway.summary,
+            blocks: pathway.blocks,
+            units: pathway.units.map(({ title, goal, blocks }) => ({ title, goal, blocks })),
+          },
+        });
+        stageId = selected.stageId;
+        stageSaved = true;
+        setPendingPathwaySetup({ pathway, stageId });
+      }
+      await post('/api/lesson-set', { stageId, examples: pathway.examples });
       await refresh();
       setView('home');
       setPathwayData(null);
+      setPendingPathwaySetup(null);
     } catch (e) {
-      setPathwayError((e as Error).message);
+      setPathwayError(stageSaved
+        ? `The pathway is saved, but its full lesson set was not finished. Retry this pathway to resume preparation. ${(e as Error).message}`
+        : (e as Error).message);
     } finally {
       setStartingPathwayId(null);
     }
@@ -343,6 +366,7 @@ export default function Page() {
           onRequestChange={setPathwayRequest}
           onGenerate={() => void generatePathwayIdeas()}
           onStart={choosePathway}
+          retryPathway={pendingPathwaySetup?.pathway ?? null}
           startingId={startingPathwayId}
           onPractise={() => void startSession()}
         />

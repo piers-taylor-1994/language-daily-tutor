@@ -2,8 +2,8 @@ import { nextPathwaysPrompt, nextPathwaysRetryPrompt, learnerProfile } from './a
 import { askJson } from './openai';
 import { allBlocks, activeStages, BLOCK_KINDS, cleanBlocks, pathStatus } from './path';
 import { dueCards } from './srs';
-import type { Block, PathwayOption, PathwayUnit, Progress, Stage } from './types';
-import { hasTargetScript } from './languages';
+import type { Block, PathwayLessonPreview, PathwayOption, PathwayUnit, Progress, Stage } from './types';
+import { hasTargetScript, languageDefinition } from './languages';
 
 export type PathwayGenerationResult = {
   language: Progress['settings']['targetLanguage'];
@@ -36,14 +36,35 @@ function cleanPathwayUnits(raw: unknown, blocks: Block[]): PathwayUnit[] | null 
   return units as PathwayUnit[];
 }
 
+function cleanLessonPreviews(raw: unknown, blocks: Block[], language: Progress['settings']['targetLanguage']): PathwayLessonPreview[] | null {
+  if (!Array.isArray(raw) || raw.length !== 3) return null;
+  const targets = new Set(blocks.map((block) => block.target));
+  const usedBlocks = new Set<string>();
+  const latinScript = languageDefinition(language).script.toLowerCase().includes('latin');
+  const examples = raw.slice(0, 3).map((item: any): PathwayLessonPreview | null => {
+    const blockTarget = str(item?.blockTarget);
+    const title = short(item?.title, 90);
+    const target = short(item?.target, 140);
+    const english = short(item?.english, 140);
+    const goal = short(item?.goal, 160);
+    if (!targets.has(blockTarget) || usedBlocks.has(blockTarget) || !title || !target || !english || !goal) return null;
+    if (!hasTargetScript(target, language) || (!latinScript && hasTargetScript(english, language))) return null;
+    usedBlocks.add(blockTarget);
+    return { blockTarget, title, target, english, goal, emoji: str(item?.emoji) || '💬' };
+  });
+  if (examples.length !== 3 || examples.some((example) => !example)) return null;
+  return examples as PathwayLessonPreview[];
+}
+
 function cleanPathway(raw: any, index: number, language: Progress['settings']['targetLanguage'], taken: Set<string>): PathwayOption | null {
   const title = str(raw?.title);
   const summary = str(raw?.summary);
   const blocks = cleanBlocks(Array.isArray(raw?.blocks) ? raw.blocks : [], taken)
     .filter((block) => hasTargetScript(block.target, language));
   const units = cleanPathwayUnits(raw?.units, blocks);
+  const examples = cleanLessonPreviews(raw?.examples, blocks, language);
 
-  if (!title || !summary || blocks.length !== 16 || !units) return null;
+  if (!title || !summary || blocks.length !== 16 || !units || !examples) return null;
   if (new Set(blocks.map((block) => block.target)).size !== blocks.length) return null;
 
   return {
@@ -54,6 +75,7 @@ function cleanPathway(raw: any, index: number, language: Progress['settings']['t
     summary,
     units,
     blocks,
+    examples,
   };
 }
 
@@ -66,6 +88,7 @@ function pathwayValidationIssue(raw: unknown, index: number, language: Progress[
   if (!str(item.title)) issues.push('it needs a title');
   if (!str(item.summary)) issues.push('it needs a one-sentence summary');
   if (blocks.length !== 16) issues.push(`it has ${blocks.length} valid new blocks instead of 16`);
+  if (!cleanLessonPreviews(item.examples, blocks, language)) issues.push('it needs exactly 3 valid compact lesson previews tied to distinct blocks in the route');
   if (!Array.isArray(item.units) || item.units.length !== 4) {
     issues.push('it needs exactly 4 units');
   } else if (!cleanPathwayUnits(item.units, blocks)) {

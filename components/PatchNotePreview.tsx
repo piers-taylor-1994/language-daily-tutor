@@ -7,6 +7,7 @@ import { useTargetLanguage } from '@/lib/use-target-language';
 import { DEFAULT_LEARNER_APPEARANCE, effectiveLearnerArtAppearance } from '@/lib/user-sprite';
 import { LearnerSprite } from './LearnerSprite';
 import { RoleplaySprite } from './RoleplaySprite';
+import { Waiting } from './Waiting';
 
 function wordExample(language: ReturnType<typeof useTargetLanguage>) {
   const definition = languageDefinition(language);
@@ -165,6 +166,12 @@ export function PatchNotePreview({ preview }: { preview: PatchNotePreviewId }) {
   }
 
   if (preview === 'next-pathways') {
+    const sentence = sentenceExample(language);
+    const examples = [
+      { emoji: '👋', title: 'Open a conversation', target: languageDefinition(language).greeting, english: 'Hello', goal: 'Start with a natural greeting.' },
+      { emoji: '💡', title: 'Add a useful detail', target: word.target, english: word.meaning, goal: 'Use a new word in a short exchange.' },
+      { emoji: '💬', title: 'Say a little more', target: sentence.target, english: sentence.english, goal: 'Build toward a fuller everyday sentence.' },
+    ];
     return (
       <div className="patch-notes-preview">
         <span className="patch-notes-preview-label">Preview · Next pathway</span>
@@ -184,16 +191,20 @@ export function PatchNotePreview({ preview }: { preview: PatchNotePreviewId }) {
               ))}
             </div>
             <div className="pathway-examples">
-              <span className="pathway-section-label">Example lesson</span>
-              <div className="pathway-example">
-                <span className="pathway-example-emoji" aria-hidden="true">💡</span>
-                <div className="pathway-example-body">
-                  <strong className="target-text" lang={word.locale}>{word.target}</strong>
-                  <small>{word.meaning}</small>
+              <span className="pathway-section-label">A few lesson previews</span>
+              {examples.map((example) => (
+                <div className="pathway-example" key={example.title}>
+                  <span className="pathway-example-emoji" aria-hidden="true">{example.emoji}</span>
+                  <div className="pathway-example-body">
+                    <strong>{example.title}</strong>
+                    <span className="target-text" lang={word.locale}>{example.target}</span>
+                    <small>{example.english}</small>
+                    <small className="muted">{example.goal}</small>
+                  </div>
                 </div>
-              </div>
+              ))}
             </div>
-            <button className="primary" type="button" disabled>Start this path</button>
+            <button className="primary" type="button" disabled><Waiting label="Preparing your 16 lessons…" /></button>
           </article>
         </div>
       </div>

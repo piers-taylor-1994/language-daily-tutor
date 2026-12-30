@@ -36,6 +36,14 @@ export type LearningUnit = { title: string; goal: string; blocks: string[] };
 export type Stage = { id: string; title: string; summary: string; blocks: Block[]; units?: LearningUnit[]; abandoned?: boolean };
 
 export type PathwayUnit = { emoji: string; title: string; goal: string; blocks: string[] };
+export type PathwayLessonPreview = {
+  blockTarget: string;
+  title: string;
+  target: string;
+  english: string;
+  goal: string;
+  emoji: string;
+};
 export type PathwayOption = {
   id: string;
   theme: string;
@@ -44,6 +52,7 @@ export type PathwayOption = {
   summary: string;
   units: PathwayUnit[];
   blocks: Block[];
+  examples: PathwayLessonPreview[];
 };
 
 // "intro" teaches one new block. "puzzle" combines blocks the learner already knows.

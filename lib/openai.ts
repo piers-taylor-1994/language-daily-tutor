@@ -2,8 +2,12 @@ import OpenAI from 'openai';
 import { NextResponse } from 'next/server';
 
 export const MODEL = 'gpt-5.4';
-// Same model as MODEL for now. Set it to a different model to split roleplay from the other routes.
+// Roleplay can be split independently from the generic model if needed later.
 export const ROLEPLAY_MODEL = 'gpt-5.4';
+// Used only when authoring a complete 16-lesson course after placement or pathway selection.
+export const COURSE_MODEL = 'gpt-6.2-sol';
+
+export type ReasoningEffort = 'medium' | 'high';
 
 export class ConfigError extends Error {}
 
@@ -47,7 +51,7 @@ function extractJson(text: string): string {
 }
 
 // Sends one prompt and parses the JSON reply. The key is only read on the server.
-export async function askJson<T>(input: string, model: string = MODEL): Promise<T> {
+export async function askJson<T>(input: string, model: string = MODEL, options: { reasoningEffort?: ReasoningEffort } = {}): Promise<T> {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) throw new ConfigError('OPENAI_API_KEY is not set. Add it to .env.local and restart the dev server.');
 
@@ -56,6 +60,7 @@ export async function askJson<T>(input: string, model: string = MODEL): Promise<
     model,
     input,
     text: { format: { type: 'json_object' } },
+    ...(options.reasoningEffort ? { reasoning: { effort: options.reasoningEffort } } : {}),
   });
   return JSON.parse(extractJson(response.output_text)) as T;
 }

@@ -156,6 +156,9 @@ export function PlacementPhase({ language, onComplete }: Props) {
             setStarting(true);
             setError('');
             try {
+              if (route) {
+                await post('/api/lesson-set', { stageId: route.id, guidance: result.summary });
+              }
               await onComplete(result.progress, result.stages);
             } catch (e) {
               setError((e as Error).message);
@@ -163,7 +166,7 @@ export function PlacementPhase({ language, onComplete }: Props) {
             }
           }}
         >
-          {starting ? <Waiting label="Setting up…" /> : 'Start learning'}
+          {starting ? <Waiting label="Preparing your first 16 lessons…" /> : error ? 'Retry lesson preparation' : 'Start learning'}
         </button>
         {error && <p className="error">{error}</p>}
       </section>

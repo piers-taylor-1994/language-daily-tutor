@@ -4,7 +4,7 @@ All routes are local Next.js App Router handlers under `app/api/`. JSON errors u
 
 ## AI prompt editing
 
-AI instructions are centralized in [`lib/ai-prompts.ts`](lib/ai-prompts.ts). Language names, scripts, examples, spelling guidance, and writing prompts come from [`lib/language-mapping.json`](lib/language-mapping.json). Edit the named prompt builder or mapping entry to change how the tutor behaves; request validation and response shaping remain in the route handlers. The OpenAI key and model configuration stay server-side in `lib/openai.ts`.
+AI instructions are centralized in [`lib/ai-prompts.ts`](lib/ai-prompts.ts). Language names, scripts, examples, spelling guidance, and writing prompts come from [`lib/language-mapping.json`](lib/language-mapping.json). Edit the named prompt builder or mapping entry to change how the tutor behaves; request validation and response shaping remain in the route handlers. The OpenAI key and model configuration stay server-side in `lib/openai.ts`: GPT-5.4 handles general requests and pathway previews; GPT-6.2 Sol is used only by `/api/lesson-set` to author a complete course after placement or an explicit completed-route pathway choice.
 
 Target-language text uses the neutral `target` field throughout request and response JSON. Legacy `korean` / `chinese` fields are accepted where useful during migration.
 
@@ -16,7 +16,7 @@ Target-language text uses the neutral `target` field throughout request and resp
 { "repeatBlock": "먹자" }
 ```
 
-No fields are required for the next planned lesson. `repeatBlock` optionally regenerates a lesson for a previously learned block. Returns a `Lesson`: lesson mode, pattern, drills, vocabulary, and optional learning-unit context. Drills include `picture`, `choose`, `build`, `typeHint`, `typeStrict`, optional `script`, and the final `translate` and `listen` drills. `translate`/`listen` keep the target-language sentence in `sentence`; their `answer` and `alternatives` are English translations.
+No fields are required for the next planned lesson. Intro lessons prepared in a stored course set are returned from that set; legacy/ad-hoc routes and puzzle lessons are generated on demand with GPT-5.4. `repeatBlock` always generates a fresh practice lesson with GPT-5.4. Returns a `Lesson`: lesson mode, pattern, drills, vocabulary, and optional learning-unit context. Drills include `picture`, `choose`, `build`, `typeHint`, `typeStrict`, optional `script`, and the final `translate` and `listen` drills. `translate`/`listen` keep the target-language sentence in `sentence`; their `answer` and `alternatives` are English translations.
 
 ### `POST /api/practice-set`
 
@@ -57,7 +57,19 @@ Returns `{ "questions": PlacementQuestion[] }`: a short mix of multiple-choice a
 }
 ```
 
-Judges the answers, saves the estimated level to settings, writes a tailored first route, and marks placement complete. Returns `{ "level": "beginner|elementary|intermediate", "summary": string, "stages": Stage[], "progress": Progress }`.
+Judges the answers with GPT-5.4, saves the estimated level to settings, writes a tailored first route, and marks placement complete. Returns `{ "level": "beginner|elementary|intermediate", "summary": string, "stages": Stage[], "progress": Progress }`. When the learner presses **Start learning**, the client calls `/api/lesson-set` to prepare and persist the route's complete lesson set with GPT-6.2 Sol before entering Home.
+
+### `POST /api/lesson-set`
+
+```json
+{
+  "stageId": "stage-2",
+  "examples": [{ "blockTarget": "...", "title": "...", "target": "...", "english": "...", "goal": "...", "emoji": "💬" }],
+  "guidance": "Optional placement summary"
+}
+```
+
+Uses GPT-6.2 Sol at medium reasoning effort (high on validation retry) to prepare the complete intro lesson set for an active route, one lesson for each block in route order. Pathway examples and placement guidance are optional context. Valid lessons are saved incrementally in `data/languages/<code>/lesson-sets.json`, so retrying resumes from completed lessons. Returns `{ "stageId": string, "lessonCount": number }` when the full set is ready.
 
 
 ### `POST /api/check-answer`
@@ -126,7 +138,7 @@ All operations use the active language's curriculum file.
 | --- | --- | --- |
 | `routes` | `request?` | `{ "routes": Stage[] }` |
 | `suggestions` | — | `{ "blocks": Block[] }` |
-| `choose` | `route` | `{ "stages": Stage[] }` |
+| `choose` | `route` | `{ "stages": Stage[], "stageId": string }` |
 | `add-block` | `stageId`, `block` | `{ "stages": Stage[] }` |
 | `add-blocks` | `stageId`, `request` | `{ "stages": Stage[] }` |
 | `replace-block` | `stageId`, `target`, `request` | `{ "stages": Stage[] }` |
@@ -139,11 +151,11 @@ All operations use the active language's curriculum file.
 { "request": "travel and meeting people" }
 ```
 
-`request` is optional and limited to 300 characters. Available after every block in every active route has been learned; otherwise it returns HTTP 409. Generates three new personalized `PathwayOption`s using the active language, learner level, learned blocks, saved phrases, and recent lesson results and feedback. Each returned option is validated as 16 new blocks in four units of four. Returns `{ "language": LanguageCode, "routeTitle": string, "learnedCount": number, "dueCount": number, "pathways": PathwayOption[] }`. Generation does not write progress or curriculum. To save an option, pass its title, summary, blocks, and units to `/api/curriculum` with `action: "choose"`.
+`request` is optional and limited to 300 characters. Available after every block in every active route has been learned; otherwise it returns HTTP 409. GPT-5.4 generates three personalized pathway previews using the active language, learner level, learned blocks, saved phrases, and recent lesson results and feedback. Each option has 16 new blocks in four units of four, plus three compact example lessons. Returns `{ "language": LanguageCode, "routeTitle": string, "learnedCount": number, "dueCount": number, "pathways": PathwayOption[] }`. Generation does not write progress or curriculum. After a selection, the client saves the route with `/api/curriculum` and calls `/api/lesson-set` with its stage ID and examples; GPT-6.2 Sol then prepares all lessons.
 
 ### `/api/test-pathway` (`GET`, `POST`)
 
-Preview endpoint for `/test-pathway`; it uses the same AI generation and response shape as `POST /api/pathways` but simulates completion in memory by treating blocks in active routes as learned. It does not write learner data.
+Preview endpoint for `/test-pathway`; it uses the same GPT-5.4 preview generation and response shape as `POST /api/pathways` but simulates completion in memory by treating blocks in active routes as learned. It does not write learner data or call GPT-6.2 Sol.
 
 `POST /api/test-pathway` accepts the same optional `{ "request": string }` theme request as `/api/pathways` and regenerates the preview. The preview page disables pathway-start and practice actions, so it never changes the learner's course or starts a session.
 

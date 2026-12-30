@@ -187,8 +187,9 @@ export function lessonPrompt(input: {
   block?: Block;
   unit?: { title: string; goal: string; step?: number; total?: number };
   review?: boolean;
+  courseContext?: string;
 }): string {
-  const { progress, mode, block, unit, review } = input;
+  const { progress, mode, block, unit, review, courseContext } = input;
   const language = definition(progress.settings);
   const { word: languageExample, rule: ruleExample, construct: constructExample } = language.promptExamples;
   // A romanization-to-script drill only makes sense when the script differs from
@@ -218,6 +219,7 @@ export function lessonPrompt(input: {
 ${learnerProfile(progress.settings)}
 ${language.courseGuidance}
 ${unitContext}
+${courseContext ? `\nCOURSE-WIDE DIRECTION:\n${courseContext}\n` : ''}
 
 Patterns already taught (${review ? 'may be reused for this practice lesson' : 'do NOT repeat these'}): ${JSON.stringify(languageSessions.map((s) => ({ title: s.patternTitle, target: s.patternTarget })))}
 Recent struggles from past sessions: ${JSON.stringify(recentNotes)}
@@ -403,6 +405,7 @@ Design EXACTLY THREE distinct alternative pathways. Each pathway must have:
 - Each unit needs a short title, one practical conversation goal, one emoji, and exactly 4 target-language block strings in teaching order.
 - Each block must be one small piece: a pronoun, common noun or everyday word, verb or adjective, particle, ending, or form. Do not make blocks full sentences.
 - Each block needs target, English meaning, romanization, kind, one emoji, and a short sound-based mnemonic (max 14 words).
+- Give exactly three COMPACT LESSON PREVIEWS per pathway: one early, one middle, and one later lesson. Each preview needs blockTarget (an exact block target from this pathway), a short English title, a short natural target-language pattern in the target script, its plain English meaning, a one-line practical goal, and one emoji. These are previews only, not full lessons or drills. Make the three previews show how the route's conversational range grows.
 - kind must be one of: ${input.blockKinds.join(', ')}.
 - ${writingRule(language)}
 - ${spacingRule(language)}
@@ -410,14 +413,14 @@ Design EXACTLY THREE distinct alternative pathways. Each pathway must have:
 - ${language.courseGuidance}
 - Do not repeat any target-language building block from the used-course list, even if its meaning would fit the theme.
 
-Return ONLY JSON: {"pathways":[{"theme":"","emoji":"","title":"","summary":"","units":[{"emoji":"","title":"","goal":"","blocks":["exact target-language block"]}],"blocks":[{"target":"target-language text","english":"English meaning","romanization":"","kind":"","emoji":"","mnemonic":""}]}]}`;
+Return ONLY JSON: {"pathways":[{"theme":"","emoji":"","title":"","summary":"","units":[{"emoji":"","title":"","goal":"","blocks":["exact target-language block"]}],"blocks":[{"target":"target-language text","english":"English meaning","romanization":"","kind":"","emoji":"","mnemonic":""}],"examples":[{"blockTarget":"exact block target","title":"short English lesson title","target":"short target-language pattern","english":"plain English meaning","goal":"one-line practical goal","emoji":"one emoji"}]}]}`;
 }
 
 export function nextPathwaysRetryPrompt(prompt: string, validationIssue: string): string {
   return `${prompt}
 
 Your previous pathway response did not pass validation: ${validationIssue}
-Regenerate the complete response from scratch. Return exactly three pathway options. For EACH option, include exactly 16 distinct new target-language blocks, and exactly 4 units with exactly 4 block targets in each unit. Every unit target must match one of that option's block targets exactly, with each of the 16 targets assigned once and only once. Do not omit blocks or units. Return the complete JSON object in the requested shape.`;
+Regenerate the complete response from scratch. Return exactly three pathway options. For EACH option, include exactly 16 distinct new target-language blocks, exactly 4 units with exactly 4 block targets in each unit, and exactly 3 compact lesson previews tied to distinct exact block targets in that pathway. Every unit target must match one of that option's block targets exactly, with each of the 16 targets assigned once and only once. Do not omit blocks, units, or previews. Return the complete JSON object in the requested shape.`;
 }
 
 export function suggestionsPrompt(input: { language: LanguageCode; known: string[]; upcoming: string[]; taken: string[] }): string {
