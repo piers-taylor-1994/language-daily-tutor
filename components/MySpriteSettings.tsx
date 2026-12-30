@@ -34,7 +34,7 @@ import {
 import { LearnerSprite } from './LearnerSprite';
 import { RoleplaySprite } from './RoleplaySprite';
 
-const TUTOR_REPLY_PAUSE_MS = 650;
+const TUTOR_REPLY_PAUSE_MS = 1000;
 
 type SpriteSample = { target: string; english: string };
 

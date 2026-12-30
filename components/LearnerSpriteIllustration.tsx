@@ -14,29 +14,28 @@ function HairBack({ hair, color }: { hair: LearnerSpriteArtAppearance['hair']; c
 
 function HairShape({ hair, color }: { hair: LearnerSpriteArtAppearance['hair']; color: string }) {
   const common = { fill: color, stroke: INK, strokeWidth: 3, strokeLinejoin: 'round' as const };
+  const dome = 'M28 62C23 38 39 20 64 20s41 18 36 42';
 
-  if (hair === 'long') {
-    return <path {...common} d="M29 62C23 39 39 20 64 20s41 19 35 42c-9-7-17-10-24-9-4 7-8 10-11 12-7-2-12-6-16-12-7-1-13 2-19 9z" />;
-  }
-
-  const crown = 'M29 65C23 39 39 20 64 20s41 19 35 45c-7-10-13-14-19-15-4 7-10 11-17 12-7-1-13-5-17-12-6 1-12 5-17 15z';
   if (hair === 'short') {
-    return <path {...common} d={`${crown}M30 57q12-8 22-1l9-8 9 9q13-8 24 1l-2 10H31z`} />;
+    return <path {...common} d={`${dome}C97 58 93 55 88 54Q82 57 76 54Q71 51 66 56Q60 60 54 55Q48 52 42 54C37 55 33 58 28 62z`} />;
   }
   if (hair === 'sideParted') {
-    return <path {...common} d={`${crown}M29 57q20 2 37-19 4 15 30 17l-1 12H31z`} />;
+    return <path {...common} d={`${dome}C97 58 94 54 89 51Q79 47 68 50Q58 53 50 46Q44 42 38 47C34 51 31 57 28 62z`} />;
   }
   if (hair === 'curls') {
     return (
       <>
-        <path {...common} d={crown} />
+        <path {...common} d={`${dome}C97 58 93 54 88 52Q83 49 79 54Q75 60 70 54Q65 48 60 54Q55 60 50 54Q46 50 40 53C35 55 31 58 28 62z`} />
         {[32, 44, 57, 70, 83, 95].map((x, index) => (
           <circle key={x} cx={x} cy={index % 2 ? 29 : 34} r="8" fill={color} stroke={INK} strokeWidth="2.5" />
         ))}
       </>
     );
   }
-  return <path {...common} d={`${crown}M29 56q10-9 20-2 8-11 16-1 10-10 18 0 10-7 16 3l-1 12H30z`} />;
+  if (hair === 'long') {
+    return <path {...common} d={`${dome}C97 58 93 54 88 53Q83 52 79 56Q74 61 69 56Q64 51 59 56Q54 61 49 56Q45 52 40 53C35 55 31 58 28 62z`} />;
+  }
+  return <path {...common} d={`${dome}C97 58 93 54 88 52Q83 50 79 55Q75 61 70 55Q65 49 60 55Q55 61 50 55Q46 51 40 53C35 55 31 58 28 62z`} />;
 }
 
 function Headwear({ type, accent }: {
@@ -148,7 +147,6 @@ export function LearnerSpriteIllustration({
   mouthFrame?: number;
 }) {
   const clipId = `learner-face-clip-${useId().replaceAll(':', '')}`;
-  const hairClipId = `${clipId}-hair`;
   const skin = LEARNER_SKIN_OPTIONS.find((option) => option.id === appearance.skin)?.color ?? '#e9b99a';
   const hairColor = LEARNER_HAIR_COLOR_OPTIONS.find((option) => option.id === appearance.hairColor)?.color ?? '#38271f';
   const accent = `var(--learner-accent, #0f766e)`;
@@ -163,14 +161,11 @@ export function LearnerSpriteIllustration({
     <svg className="learner-avatar-svg" viewBox="0 0 128 128" aria-hidden="true" focusable="false">
       <defs>
         <clipPath id={clipId}><ellipse cx="64" cy="74" rx="36" ry="42" /></clipPath>
-        <clipPath id={hairClipId}><rect x="20" y="14" width="88" height="49" /></clipPath>
       </defs>
       {!hairTuckedUnderHeadwear && <HairBack hair={appearance.hair} color={hairColor} />}
       <Ears size={appearance.earSize} piercing={appearance.earPiercing} skin={skin} />
       <ellipse cx="64" cy="74" rx="36" ry="42" fill={skin} />
-      {!hairTuckedUnderHeadwear && (
-        <g clipPath={`url(#${hairClipId})`}><HairShape hair={appearance.hair} color={hairColor} /></g>
-      )}
+      {!hairTuckedUnderHeadwear && <HairShape hair={appearance.hair} color={hairColor} />}
       <g clipPath={`url(#${clipId})`}>
         <Eyebrows thickness={appearance.eyebrows} expression={appearance.expression} skin={skin} />
         <Eye kind={appearance.eyes} x={48} />

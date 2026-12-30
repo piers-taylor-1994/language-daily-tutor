@@ -12,8 +12,10 @@ import { MicButton } from './Speak';
 import { Waiting } from './Waiting';
 
 const MAX_TURNS = 4;
-const TUTOR_REPLY_PAUSE_MS = 650;
-const TUTOR_TRANSITION_PAUSE_MS = 300;
+const REPLY_REVEAL_PAUSE_MS = 1000;
+const REPLY_REVEAL_FALLBACK_PAUSE_MS = 300;
+
+type LearnerSpeechOutcome = { started: boolean; endedAt: number };
 
 type Props = {
   language: LanguageCode;
@@ -51,7 +53,9 @@ export function RoleplayPhase({
   const started = useRef(false);
   const transcriptEnd = useRef<HTMLDivElement>(null);
   const playbackTokenRef = useRef(0);
-  const pauseTimerRef = useRef<number | null>(null);
+  const revealTimerRef = useRef<number | null>(null);
+  const revealResolveRef = useRef<(() => void) | null>(null);
+  const disposedRef = useRef(false);
   const autoplayRef = useRef(tutorSpeechEnabled);
 
   const learnerTurns = turns.filter((t) => t.role === 'learner').length;
@@ -61,25 +65,24 @@ export function RoleplayPhase({
     autoplayRef.current = tutorSpeechEnabled;
   }, [tutorSpeechEnabled]);
 
-  useEffect(() => () => {
+  useEffect(() => {
+    disposedRef.current = false;
+    return () => {
+      disposedRef.current = true;
       playbackTokenRef.current += 1;
-      if (pauseTimerRef.current !== null) window.clearTimeout(pauseTimerRef.current);
+      if (revealTimerRef.current !== null) window.clearTimeout(revealTimerRef.current);
+      revealTimerRef.current = null;
+      revealResolveRef.current?.();
+      revealResolveRef.current = null;
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
+    };
   }, []);
-
-  function clearPauseTimer() {
-    if (pauseTimerRef.current !== null) {
-      window.clearTimeout(pauseTimerRef.current);
-      pauseTimerRef.current = null;
-    }
-  }
 
   function beginPlayback(): number {
     playbackTokenRef.current += 1;
     const token = playbackTokenRef.current;
-    clearPauseTimer();
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       const synthesis = window.speechSynthesis;
       if (synthesis.speaking || synthesis.pending) synthesis.cancel();
@@ -113,7 +116,7 @@ export function RoleplayPhase({
     text: string,
     turnIndex: number,
     token: number,
-    onEnd?: (started: boolean) => void,
+    onEnd?: (started: boolean, endedAt: number) => void,
   ) {
     let startedSpeaking = false;
     speakLanguage(text, language, (message) => {
@@ -129,9 +132,28 @@ export function RoleplayPhase({
         if (playbackTokenRef.current === token) {
           setLearnerSpeakingIndex((current) => current === turnIndex ? null : current);
         }
-        onEnd?.(startedSpeaking);
+        onEnd?.(startedSpeaking, Date.now());
       },
     }, { voiceURI: learnerSpeechVoice, rate: learnerSpeechRate });
+  }
+
+  function waitForReveal(delayMs: number) {
+    if (delayMs <= 0) return Promise.resolve();
+    return new Promise<void>((resolve) => {
+      revealResolveRef.current = resolve;
+      revealTimerRef.current = window.setTimeout(() => {
+        revealTimerRef.current = null;
+        revealResolveRef.current = null;
+        resolve();
+      }, delayMs);
+    });
+  }
+
+  async function waitBeforeReveal(learnerDone: Promise<LearnerSpeechOutcome | null>) {
+    const outcome = await learnerDone;
+    if (!outcome) return;
+    const pause = outcome.started ? REPLY_REVEAL_PAUSE_MS : REPLY_REVEAL_FALLBACK_PAUSE_MS;
+    await waitForReveal(outcome.endedAt + pause - Date.now());
   }
 
   function replayTutor(text: string, turnIndex: number) {
@@ -153,10 +175,10 @@ export function RoleplayPhase({
 
     const token = beginPlayback();
     const learnerIndex = learnerMessage ? base.length - 1 : -1;
-    let learnerDone: Promise<boolean> = Promise.resolve(false);
+    let learnerDone: Promise<LearnerSpeechOutcome | null> = Promise.resolve(null);
     if (learnerMessage && speakLearner) {
-      learnerDone = new Promise<boolean>((resolve) => {
-        speakLearnerLine(learnerMessage, learnerIndex, token, (didStart) => resolve(didStart));
+      learnerDone = new Promise<LearnerSpeechOutcome>((resolve) => {
+        speakLearnerLine(learnerMessage, learnerIndex, token, (didStart, endedAt) => resolve({ started: didStart, endedAt }));
       });
     }
 
@@ -167,6 +189,8 @@ export function RoleplayPhase({
         history: previous,
         learnerMessage,
       });
+      await waitBeforeReveal(learnerDone);
+      if (disposedRef.current) return;
       const teacherTurn: ChatTurn = {
         role: 'teacher',
         text: data.reply.target,
@@ -180,23 +204,11 @@ export function RoleplayPhase({
         setFeedbacks((f) => [...f, judged]);
       }
       if (autoplayRef.current) {
-        const replyIndex = base.length;
-        if (learnerMessage) {
-          void learnerDone.then((learnerStarted) => {
-            if (playbackTokenRef.current !== token) return;
-            const delay = learnerStarted ? TUTOR_REPLY_PAUSE_MS : TUTOR_TRANSITION_PAUSE_MS;
-            clearPauseTimer();
-            pauseTimerRef.current = window.setTimeout(() => {
-              pauseTimerRef.current = null;
-              if (playbackTokenRef.current !== token) return;
-              speakTutorLine(data.reply.target, replyIndex, token);
-            }, delay);
-          });
-        } else {
-          speakTutorLine(data.reply.target, replyIndex, token);
-        }
+        const tutorToken = beginPlayback();
+        speakTutorLine(data.reply.target, base.length, tutorToken);
       }
     } catch (e) {
+      if (disposedRef.current) return;
       setError((e as Error).message);
       // A failed request did not use up a reply: undo the optimistic learner turn
       // and put the text back in the input so the learner can retry.
@@ -204,7 +216,6 @@ export function RoleplayPhase({
       if (learnerMessage) {
         setInput(learnerMessage);
         if (playbackTokenRef.current === token) {
-          clearPauseTimer();
           if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
             window.speechSynthesis.cancel();
           }
@@ -214,7 +225,7 @@ export function RoleplayPhase({
         }
       }
     } finally {
-      setBusy(false);
+      if (!disposedRef.current) setBusy(false);
     }
   }
 

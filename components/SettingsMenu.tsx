@@ -26,6 +26,24 @@ const ALL_TABS: TabDefinition[] = [
 ];
 
 const APPEARANCE_TAB = ALL_TABS[ALL_TABS.length - 1];
+const SETTINGS_TAB_STORAGE_KEY = 'settings-tab';
+
+function storedSettingsTab(): SettingsTab | null {
+  try {
+    const value = localStorage.getItem(SETTINGS_TAB_STORAGE_KEY);
+    return ALL_TABS.some((item) => item.id === value) ? value as SettingsTab : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveSettingsTab(tab: SettingsTab) {
+  try {
+    localStorage.setItem(SETTINGS_TAB_STORAGE_KEY, tab);
+  } catch {
+    // Storage can be blocked; the selected tab still works for this page view.
+  }
+}
 
 type Props = {
   progress?: Progress | null;
@@ -54,7 +72,9 @@ export function SettingsMenu({ progress, onProgressChange, userSprite, onUserSpr
     if (!open) return;
     setTheme(currentTheme());
     setSound(sfxEnabled());
-  }, [open]);
+    const stored = storedSettingsTab();
+    if (stored && tabs.some((item) => item.id === stored)) setTab(stored);
+  }, [open, canUseProgress]);
 
   useEffect(() => {
     if (!tabs.some((item) => item.id === tab)) setTab('appearance');
@@ -70,6 +90,17 @@ export function SettingsMenu({ progress, onProgressChange, userSprite, onUserSpr
   }, [open]);
 
   const activeTab = tabs.find((item) => item.id === tab) ?? APPEARANCE_TAB;
+
+  function openSettings() {
+    const stored = storedSettingsTab();
+    if (stored && tabs.some((item) => item.id === stored)) setTab(stored);
+    setOpen(true);
+  }
+
+  function selectTab(next: SettingsTab) {
+    setTab(next);
+    saveSettingsTab(next);
+  }
 
   function chooseTheme(next: Theme) {
     setTheme(next);
@@ -91,7 +122,7 @@ export function SettingsMenu({ progress, onProgressChange, userSprite, onUserSpr
     if (nextIndex === null) return;
     event.preventDefault();
     const nextTab = tabs[nextIndex].id;
-    setTab(nextTab);
+    selectTab(nextTab);
     tabRefs.current[nextTab]?.focus();
   }
 
@@ -99,7 +130,7 @@ export function SettingsMenu({ progress, onProgressChange, userSprite, onUserSpr
 
   return (
     <>
-      <button className="icon-btn" onClick={() => setOpen(true)} aria-label="Open settings" title="Settings">⚙️</button>
+      <button className="icon-btn" onClick={openSettings} aria-label="Open settings" title="Settings">⚙️</button>
       {open && (
         <div className="modal-backdrop" onClick={() => setOpen(false)}>
           <div className={`modal settings-modal${activeTab.id === 'sprite' ? ' settings-modal-sprite' : ''}`} role="dialog" aria-modal="true" aria-labelledby="settings-modal-title" onClick={(e) => e.stopPropagation()}>
@@ -126,7 +157,7 @@ export function SettingsMenu({ progress, onProgressChange, userSprite, onUserSpr
                       aria-controls={`settings-panel-${item.id}`}
                       tabIndex={isSelected ? 0 : -1}
                       className="settings-tab"
-                      onClick={() => setTab(item.id)}
+                      onClick={() => selectTab(item.id)}
                       onKeyDown={(event) => onTabKeyDown(event, index)}
                     >
                       <span className="settings-tab-icon" aria-hidden="true">{item.icon}</span>
